@@ -43,8 +43,11 @@ typescript-eslint supports it.
 Node requirement is driven by Vitest 5 (`^22.12 || ^24 || >=26`), which is stricter than
 Vite (`^20.19 || >=22.12`).
 
-Deferred on purpose to avoid dependency churn: Tailwind (Day 2, when there is UI),
+Deferred on purpose to avoid dependency churn: Tailwind (added Day 2, see D-008),
 Playwright (Day 4), axe-core (Day 7).
+
+Day 2 addition: `tailwindcss` and `@tailwindcss/vite` 4.3.5 (MIT; the plugin's peer range
+includes Vite 8), installed as dev dependencies because they are build tooling.
 
 ## D-004: Loopback-only and local-target-only execution
 
@@ -72,6 +75,35 @@ Vitest (shares Vite config; jsdom + Testing Library for component tests). ESLint
 config with `typescript-eslint` recommended rules and `react-hooks`. Prettier for
 formatting. Strict TS flags beyond `strict`: `noUncheckedIndexedAccess`,
 `exactOptionalPropertyTypes`, `verbatimModuleSyntax`.
+
+## D-008: Day 2 frontend choices (Proposed)
+
+- **Hash router, no router library.** Eight flat routes. `#/projects` links need no server
+  configuration, and back/forward work. About 30 lines, unit-tested, and `routes.ts`
+  doubles as the nav definition. Alternative: React Router (8.5.4), the conventional
+  choice; rejected for now as unnecessary weight. **Revisit on Day 3** if journey detail
+  pages need nested or parameterised routes. Consequence: a same-page `#main-content`
+  skip link would collide with the router, so the skip link moves focus by script.
+- **Inline SVG icons, system font stack.** No icon library and no web-font requests, so
+  the app makes no network calls and has no extra dependency to audit.
+- **Tailwind v4 with tokens in `@theme`.** One place to change the palette. Palette: cool
+  neutrals, navy ink, a single blue accent, separate status and severity colours.
+- **Light theme only.** System dark mode was optional and would need a second audited
+  palette; it is deferred rather than half-done.
+- **Mobile table = contained horizontal scroll.** The table keeps real table semantics
+  (restyling table cells into blocks can drop them in some browsers). The scroll region is
+  focusable and labelled.
+- **Drawer uses `inert`** on the page behind it instead of a hand-written focus trap.
+- **Header owns the `<h1>`**, and receives focus after each navigation.
+
+## D-009: Demonstration data rules (Proposed)
+
+All Day 2 numbers are static and labelled on screen. Overview totals are derived from the
+demo lists by a tested function, never typed in separately. The interface avoids fake
+liveness (no "5 minutes ago", no spinners, no notification dots) and avoids controls that
+look functional but are not: the only buttons are the working menu open/close buttons.
+Visual-change images are drawn wireframes with no diff percentages, and there are no
+approve buttons. Data types in `src/data/types.ts` are placeholders that Day 3 replaces.
 
 ## Proposed architecture (for Days 2 to 8)
 

@@ -1,9 +1,15 @@
-// Day 1 placeholder. The real dashboard shell is built on Day 2.
+import { AppShell } from './app/AppShell';
+import type { RouteDef } from './app/routes';
+import { OverviewPage } from './features/overview/OverviewPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { PlaceholderPage } from './pages/PlaceholderPage';
+
+function renderPage(route: RouteDef | undefined) {
+  if (!route) return <NotFoundPage />;
+  if (route.id === 'overview') return <OverviewPage />;
+  return <PlaceholderPage route={route} />;
+}
+
 export function App() {
-  return (
-    <main>
-      <h1>JourneyLedger</h1>
-      <p>Project foundation (Day 1). No features are implemented yet.</p>
-    </main>
-  );
+  return <AppShell>{renderPage}</AppShell>;
 }
