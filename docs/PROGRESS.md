@@ -4,8 +4,7 @@
 
 **Intended milestone.** Research, architecture, repository and project foundation.
 
-**Status: complete pending owner review.** Not committed or pushed yet; the GitHub
-repository does not exist yet (checked: `rafsancoder/journey-ledger` returns not found).
+**Status: complete, approved by owner, pushed.** Private repo https://github.com/rafsancoder/journey-ledger (branch `main`).
 
 ### Changes made
 
@@ -45,7 +44,8 @@ dev server answered HTTP 200 on 127.0.0.1:5173.
 
 ### Commit SHA
 
-Not committed yet.
+`95ed029d404083ce7e7e55cbe157e14057d3e676` on `origin/main` (verified with `git ls-remote`). This SHA was recorded in a follow-up commit.
+
 
 ### Next planned milestone
 
