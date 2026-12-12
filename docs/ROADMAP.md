@@ -4,18 +4,18 @@ Ten separate development days. Each day ends at a reviewed, committed checkpoint
 day starts only on the owner's explicit instruction. If something slips, record the
 blocker in `PROGRESS.md` and adjust this plan openly.
 
-| Day | Milestone                                                         | Status          |
-| --- | ----------------------------------------------------------------- | --------------- |
-| 1   | Research, architecture, repository and project foundation         | Complete |
-| 2   | Responsive frontend foundation and dashboard shell (add Tailwind) | Not started     |
-| 3   | Local project and journey definitions (schema + validation)       | Not started     |
-| 4   | Playwright execution of bounded supported steps; local service    | Not started     |
-| 5   | Desktop/mobile screenshots and test metadata                      | Not started     |
-| 6   | Explicit visual baseline approval and comparison                  | Not started     |
-| 7   | Accessibility scanning with axe-core                              | Not started     |
-| 8   | Local HTML/Markdown evidence reports; Git commit association      | Not started     |
-| 9   | Integration testing, security hardening, UX improvements          | Not started     |
-| 10  | Final documentation, screenshots, demo and release                | Not started     |
+| Day | Milestone                                                         | Status      |
+| --- | ----------------------------------------------------------------- | ----------- |
+| 1   | Research, architecture, repository and project foundation         | Complete    |
+| 2   | Responsive frontend foundation and dashboard shell (add Tailwind) | Not started |
+| 3   | Local project and journey definitions (schema + validation)       | Not started |
+| 4   | Playwright execution of bounded supported steps; local service    | Not started |
+| 5   | Desktop/mobile screenshots and test metadata                      | Not started |
+| 6   | Explicit visual baseline approval and comparison                  | Not started |
+| 7   | Accessibility scanning with axe-core                              | Not started |
+| 8   | Local HTML/Markdown evidence reports; Git commit association      | Not started |
+| 9   | Integration testing, security hardening, UX improvements          | Not started |
+| 10  | Final documentation, screenshots, demo and release                | Not started |
 
 ## Acceptance criteria: Day 1
 
