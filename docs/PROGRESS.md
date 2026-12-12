@@ -5,7 +5,7 @@
 **Intended milestone.** Responsive frontend foundation and dashboard shell, using clearly
 labelled demonstration data.
 
-**Status: implemented and verified, awaiting owner review.** Not committed or pushed yet.
+**Status: implemented, verified, approved by owner and pushed** to `origin/main`.
 
 **Day 1 review.** Repository clean at `f73a34d`, `main` equal to `origin/main`, and
 `npm run check` passed before any change. No Day 1 blockers. Tailwind was not yet
@@ -55,7 +55,7 @@ no console errors. Details, and what was not verified, are in `docs/VALIDATION.m
 
 ### Commit SHA
 
-Not committed yet.
+`c7fb04c918cffd3701da83384bf35fab58aff31d` on `origin/main` (verified with `git ls-remote`). Recorded in a follow-up commit.
 
 ### Next planned milestone
 
