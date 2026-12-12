@@ -46,7 +46,6 @@ dev server answered HTTP 200 on 127.0.0.1:5173.
 
 `95ed029d404083ce7e7e55cbe157e14057d3e676` on `origin/main` (verified with `git ls-remote`). This SHA was recorded in a follow-up commit.
 
-
 ### Next planned milestone
 
 Day 2: responsive frontend foundation and dashboard shell. Add Tailwind, layout,
