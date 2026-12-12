@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+*.log
+
+# JourneyLedger local evidence: screenshots, run results and reports stay local
+# until reviewed. See docs/DECISIONS.md (D-005).
+.journeyledger/
+evidence/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
