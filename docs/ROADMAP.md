@@ -6,7 +6,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 
 | Day | Milestone                                                         | Status          |
 | --- | ----------------------------------------------------------------- | --------------- |
-| 1   | Research, architecture, repository and project foundation         | Awaiting review |
+| 1   | Research, architecture, repository and project foundation         | Complete |
 | 2   | Responsive frontend foundation and dashboard shell (add Tailwind) | Not started     |
 | 3   | Local project and journey definitions (schema + validation)       | Not started     |
 | 4   | Playwright execution of bounded supported steps; local service    | Not started     |
