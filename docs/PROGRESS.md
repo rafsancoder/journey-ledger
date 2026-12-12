@@ -1,5 +1,66 @@
 # Progress log
 
+## Day 2: 2026-12-12
+
+**Intended milestone.** Responsive frontend foundation and dashboard shell, using clearly
+labelled demonstration data.
+
+**Status: implemented and verified, awaiting owner review.** Not committed or pushed yet.
+
+**Day 1 review.** Repository clean at `f73a34d`, `main` equal to `origin/main`, and
+`npm run check` passed before any change. No Day 1 blockers. Tailwind was not yet
+installed, as planned in D-003.
+
+### Changes made
+
+- Added Tailwind CSS 4.3.5 (dev dependencies) and design tokens in `src/index.css`.
+- Replaced the placeholder `App` with an `AppShell` (sidebar, header, main), a hash router
+  and eight routes. Overview is complete; the other seven are honest placeholders that
+  cite the roadmap day. Unknown addresses show a not-found page.
+- Mobile navigation drawer with Escape/close button, focus management and `inert` page.
+- Overview: four summary cards (derived from demo data), recent-runs table, example visual
+  changes panel (drawn wireframes), example accessibility panel. Everything labelled as
+  demonstration data.
+- Reusable components: `SummaryCard`, `StatusBadge`, `SeverityBadge`, `DemoBadge`,
+  `EmptyState`, `Panel`, `Icon`.
+- Demo data separated into `src/data/` with TypeScript types and two tested pure helpers.
+- Documentation: README rewritten; D-008 and D-009 added; VALIDATION updated.
+
+### Files changed
+
+New: `src/index.css`, `src/app/{AppShell,Header,Sidebar,routes,routes.test,useHash}`,
+`src/components/{DemoBadge,EmptyState,Icon,Panel,SeverityBadge,StatusBadge,SummaryCard,badges.test}`,
+`src/data/{demoData,format,format.test,summarise,summarise.test,types}`,
+`src/features/overview/{AccessibilityPanel,OverviewPage,RecentRunsTable,VisualChangesPanel}`,
+`src/pages/{NotFoundPage,PlaceholderPage}`, `src/test/setup.ts`.
+Modified: `package.json`, `package-lock.json`, `vite.config.ts` (Tailwind plugin, test
+setup file), `src/App.tsx`, `src/App.test.tsx`, `src/main.tsx`, `README.md`,
+`docs/{DECISIONS,PROGRESS,ROADMAP,VALIDATION}.md`.
+
+### Tests executed and actual results
+
+Typecheck, lint, format check, build: all exit 0. Vitest: 5 files, 48 tests passed.
+Browser inspection at 1440, 768 and 375px: no page overflow, drawer and navigation work,
+no console errors. Details, and what was not verified, are in `docs/VALIDATION.md`.
+
+### Known issues and limitations
+
+- All data is static demo data; no execution, capture, comparison or scanning exists.
+- Light theme only. Dark mode deferred (D-008).
+- One browser engine, emulated viewports, no screen reader, no automated a11y scan.
+- Drawer backdrop click and hover states not manually verified.
+- Phones scroll the runs table sideways within its box instead of reflowing it.
+- Demo data types are placeholders; Day 3 will replace them with the real journey model.
+- Hash router may need replacing if Day 3 needs nested routes (D-008).
+
+### Commit SHA
+
+Not committed yet.
+
+### Next planned milestone
+
+Day 3: local project and journey definitions (schema and validation). Not started.
+
 ## Day 1: 2026-12-12
 
 **Intended milestone.** Research, architecture, repository and project foundation.
