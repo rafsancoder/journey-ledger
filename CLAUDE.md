@@ -1,0 +1,55 @@
+# CLAUDE.md: working agreement for JourneyLedger
+
+JourneyLedger is a local-first visual QA and user-journey evidence tool for small
+development teams. The owner is the developer; the assistant is an engineering aid, not an
+autonomous replacement for their judgement.
+
+## Read first, every session
+
+1. `git status`, current branch, `git remote -v`.
+2. `docs/ROADMAP.md` (the plan), `docs/PROGRESS.md` (what is actually done),
+   `docs/DECISIONS.md` (why), `docs/VALIDATION.md` (what is verified).
+
+## Rules
+
+- **One roadmap day at a time.** Never start a later day without explicit instruction.
+- **Never fabricate results.** Only report tests/commands that were actually run.
+  A day that misses its acceptance criteria is labelled incomplete.
+- **Docs describe reality**, not intent. Update `docs/PROGRESS.md` every day.
+- **Commit and push only after the owner approves the checkpoint.** No force-push or
+  history rewrite without explicit approval.
+- Small scope, simple architecture, strict TypeScript, real tests for real logic.
+- Verify package versions and APIs against official docs before adopting them. Check
+  licences before reusing any third-party code.
+- Explain significant decisions and alternatives; record them in `docs/DECISIONS.md`.
+
+## Security boundaries (non-negotiable for the MVP)
+
+- Tests run only against explicitly configured **local** URLs (`localhost`, `127.0.0.1`,
+  `[::1]`). No open remote browser-testing endpoint.
+- Local services bind to loopback only.
+- No arbitrary shell execution, uploaded scripts, unrestricted file access or untrusted
+  URL fetching. Journey files are data validated against a fixed set of step types.
+- No credentials collected or stored. No cloud services, paid APIs, auth, databases,
+  Docker or Kubernetes without approved justification.
+- Screenshots and run data stay local (`.journeyledger/` and `evidence/` are gitignored).
+  Never publish evidence to GitHub without review. The demo app uses synthetic data only.
+
+## Commands
+
+| Command                | Purpose                                                         |
+| ---------------------- | --------------------------------------------------------------- |
+| `npm run dev`          | Vite dev server on `http://127.0.0.1:5173`                      |
+| `npm run build`        | Typecheck, then production build                                |
+| `npm run typecheck`    | `tsc --noEmit`                                                  |
+| `npm run lint`         | ESLint                                                          |
+| `npm run format:check` | Prettier check (`npm run format` to fix)                        |
+| `npm test`             | Vitest, single run                                              |
+| `npm run check`        | typecheck + lint + format:check + test (run before checkpoints) |
+
+## Conventions
+
+- TypeScript `strict` plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
+- Prettier: single quotes, trailing commas, width 90. ESLint flat config.
+- Tests live next to the code as `*.test.ts(x)`.
+- Commit style: `day-NN: short imperative summary`.
