@@ -5,7 +5,7 @@
 **Intended milestone.** Project and test-journey management with reliable local JSON
 persistence, replacing the Day 2 demonstration data.
 
-**Status: implemented and verified; awaiting owner review. Not committed or pushed yet.**
+**Status: implemented, verified, approved by owner and pushed** to `origin/main`.
 
 **Day 2 review.** `main` equal to `origin/main` at `9762266`; `npm run check` passed (48
 tests) before any change.
@@ -59,7 +59,7 @@ _not_ checked: `docs/VALIDATION.md`.
 
 ### Commit SHA
 
-Not committed yet (awaiting approval).
+`d5df87c7002805ea89b2538440eb0c62b5736b3f` on `origin/main` (verified with `git ls-remote`). This SHA was recorded in a follow-up commit.
 
 ### Next planned milestone
 
