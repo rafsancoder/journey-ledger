@@ -7,6 +7,8 @@ import { ProjectCreatePage, ProjectEditPage } from './features/projects/ProjectF
 import { ProjectsPage } from './features/projects/ProjectsPage';
 import { RunDetailPage } from './features/runs/RunDetailPage';
 import { RunsPage } from './features/runs/RunsPage';
+import { ComparisonDetailPage } from './features/visual/ComparisonDetailPage';
+import { VisualChangesPage } from './features/visual/VisualChangesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 
@@ -28,6 +30,10 @@ function renderPage(location: AppLocation | undefined) {
     case 'runs':
       if (view.kind === 'detail') return <RunDetailPage key={view.id} id={view.id} />;
       return <RunsPage />;
+    case 'visual-changes':
+      if (view.kind === 'detail')
+        return <ComparisonDetailPage key={view.id} id={view.id} />;
+      return <VisualChangesPage />;
     default:
       return <PlaceholderPage route={route} />;
   }

@@ -1,5 +1,80 @@
 # Progress log
 
+## Day 6: 2026-12-14
+
+**Intended milestone.** Explicit baseline approval and visual comparison: review a screenshot
+from a passed run, approve it as a baseline, run again, compare, inspect baseline / current /
+difference, approve an intended change as a new version, and reopen older comparisons
+unchanged. Functional result, screenshot availability and visual result stay separate.
+
+**Status: implemented and verified; awaiting owner approval before the commit.**
+
+**Day 5 review.** `main` equal to `origin/main` at `15f76b1`, tree clean. `npm run check`
+passed (202 tests) before any Day 6 change; Day 5 screenshots surviving a restart is covered by
+its restart tests and was also seen in the browser on Day 5. `AGENTS.md` does not exist.
+
+### What was done
+
+- Dependencies (licences and versions checked with `npm view`, `npm audit` 0 vulnerabilities):
+  `pixelmatch` 8.0.0 (ISC), `pngjs` 7.0.0 (MIT), dev `@types/pngjs` 6.0.5. D-018.
+- `shared/visual.ts`: comparison policy, execution fingerprint definition (versioned `fp1`),
+  match scope key, capture-context extraction and compatibility rules, baseline and comparison
+  types, visual states, run-level summary. Store schema 3 (versions 1 and 2 still read).
+- `server/visual/compare.ts`: bounded PNG decode, pixelmatch, never resizes; settings and
+  library versions recorded. `visualManager.ts`: approval eligibility, immutable image copy,
+  expected-active-version conflict check, sequential comparison flow, per-run state.
+- `server/store.ts`: baselines (append-only), `activeBaselines` (separate pointer), comparisons
+  (append-only), shape validation, runs used by a comparison are not dropped by the 200-run cap.
+  `app.ts`: baseline, comparison and visual routes; artifact route also serves baseline and
+  difference images; 409 `baseline_conflict`.
+- Demo fixture: the demo site has a `changed` look (button and heading colour; same selectors
+  and texts), switched with `npm run demo:theme` or `JOURNEYLEDGER_DEMO_THEME`.
+- UI: per-step review-and-approve panel, compare actions, run-level "Functional checks passed ·
+  visual changes detected" with coverage, a real Visual Changes page, a comparison viewer
+  (`#/visual-changes/<id>`) with baseline, current, difference, colour legend, settings and
+  original-resolution links, and a replace-baseline action. Overview panel and sidebar text
+  updated.
+- Decisions D-018 to D-022.
+
+### Files changed
+
+New: `shared/visual.ts`, `server/visual/{compare,visualManager,fixtures}.ts`,
+`server/visual/{compare,baselines,endToEnd}.test.ts`, `server/demo/themeCli.ts`,
+`src/features/visual/{labels,ApprovalReview,VisualSection,ComparisonDetailPage,VisualChangesPage}.tsx`,
+`src/features/visual/visual.test.tsx`.
+Changed: `shared/types.ts`, `server/{store,app,artifacts}.ts`, `server/runner/runManager.ts`,
+`server/demo/{demoServer,main}.ts`, `src/api/client.ts`, `src/App.tsx`, `src/app/{routes,Sidebar}.ts(x)`,
+`src/features/{overview/OverviewPage,runs/RunDetailPage,runs/Evidence}.tsx`, three existing
+tests (schema version 3, two wording changes), `package.json`, lockfile, README and docs.
+
+### Tests executed and actual results
+
+`npm run check` exit 0: 18 files, **249 tests passed** (202 before: 47 new — 6 comparison
+arithmetic, 28 baseline/comparison workflow, 10 UI, 3 real-browser). `npm run build` exit 0.
+`npm audit`: 0 vulnerabilities. Real-browser A to G (automated, real Chromium) and a manual
+walkthrough in the browser pane with a temporary data file; see `docs/VALIDATION.md`.
+
+### Known issues and limitations
+
+- Pixel comparison only: no ignore regions, masks, sliders or auto-tolerance. A step-2
+  screenshot taken right after a click can legitimately differ run to run.
+- One Chromium on one Windows machine was exercised; cross-machine rendering differences are
+  documented, not measured. No reviewer identity exists (no accounts).
+- No way to retire or delete a baseline, comparison or image (by design for now); storage grows.
+- Comparison runs in the service process (bounded, one at a time); very large images are
+  refused rather than processed.
+- Baselines are not scoped by the tested application's revision (it is unknown).
+- Windows and one Chromium-based browser pane only.
+
+### Commit SHA
+
+Not committed yet (awaiting approval).
+
+### Next planned milestone
+
+Day 7: accessibility scanning with axe-core on the same pages, kept separate from functional
+and visual results. Not started.
+
 ## Day 5: 2026-12-14
 
 **Intended milestone.** Screenshot evidence and capture metadata: a run keeps a PNG after

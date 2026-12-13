@@ -44,6 +44,7 @@ autonomous replacement for their judgement.
 | ------------------------- | --------------------------------------------------------------- |
 | `npm run dev`             | Service (:8787) + demo site (:4180) + Vite (:5173), loopback    |
 | `npm run demo:seed`       | Add the demo project and example journeys (service running)     |
+| `npm run demo:theme -- X` | Switch the running demo site's look (`changed` / `default`)     |
 | `npm run browser:install` | Download Chromium for Playwright (one time)                     |
 | `npm run build`           | Typecheck, then production build                                |
 | `npm run typecheck`       | `tsc --noEmit`                                                  |

@@ -5,7 +5,14 @@ import { summariseRun } from '../shared/types.ts';
 import { isLoopbackHostname } from '../shared/validation.ts';
 import type { RunManager } from './runner/runManager.ts';
 import { RunnerBusyError, RunRejectedError } from './runner/runManager.ts';
-import { JsonStore, NotFoundError, StoreCorruptError, ValidationError } from './store.ts';
+import {
+  ConflictError,
+  JsonStore,
+  NotFoundError,
+  StoreCorruptError,
+  ValidationError,
+} from './store.ts';
+import { VisualError, VisualManager } from './visual/visualManager.ts';
 
 /**
  * The local HTTP API.
@@ -132,6 +139,16 @@ function sendError(res: http.ServerResponse, error: unknown): void {
   } else if (error instanceof RunRejectedError) {
     status = 422;
     body = { code: error.code, message: error.message };
+  } else if (error instanceof VisualError) {
+    status = error.status;
+    body = {
+      code: error.code,
+      message: error.message,
+      ...(error.fields ? { fields: error.fields } : {}),
+    };
+  } else if (error instanceof ConflictError) {
+    status = 409;
+    body = { code: 'baseline_conflict', message: error.message };
   } else if (error instanceof NotFoundError) {
     status = 404;
     body = { code: 'not_found', message: error.message };
@@ -149,6 +166,7 @@ const ID_IN_PATH = /^[A-Za-z0-9_-]{1,64}$/;
 async function route(
   store: JsonStore,
   runner: RunManager,
+  visual: VisualManager,
   req: http.IncomingMessage,
   res: http.ServerResponse,
 ): Promise<void> {
@@ -166,6 +184,23 @@ async function route(
 
   if (segments[0] !== 'api') throw new HttpError(404, 'not_found', 'Not found.');
   const [, resource, idPart, ...extra] = segments;
+
+  // Visual review: GET /api/visual (overview) and GET /api/visual/runs/:id (one run's rows).
+  if (resource === 'visual') {
+    if (method !== 'GET') return methodNotAllowed(['GET']);
+    if (idPart === undefined) return sendJson(res, 200, await visual.overview());
+    const runId = extra[0];
+    if (
+      idPart === 'runs' &&
+      runId !== undefined &&
+      extra.length === 1 &&
+      ID_IN_PATH.test(runId)
+    ) {
+      return sendJson(res, 200, await visual.runVisual(runId));
+    }
+    throw new HttpError(404, 'not_found', 'Not found.');
+  }
+
   if (extra.length > 0) throw new HttpError(404, 'not_found', 'Not found.');
   if (idPart !== undefined && !ID_IN_PATH.test(idPart))
     throw new HttpError(404, 'not_found', 'Not found.');
@@ -217,18 +252,37 @@ async function route(
     return sendJson(res, 200, runner.info());
   }
 
+  if (resource === 'baselines') {
+    // POST only: approving is an explicit action. Nothing approves a baseline automatically.
+    if (idPart !== undefined || method !== 'POST') return methodNotAllowed(['POST']);
+    return sendJson(res, 201, await visual.approveBaseline(await readJsonBody(req)));
+  }
+
+  if (resource === 'comparisons') {
+    if (idPart === undefined) {
+      if (method !== 'POST') return methodNotAllowed(['POST']);
+      // Compares screenshots that already exist. It never starts a browser or recaptures.
+      return sendJson(res, 201, {
+        results: await visual.compare(await readJsonBody(req)),
+      });
+    }
+    if (method !== 'GET') return methodNotAllowed(['GET']);
+    return sendJson(res, 200, await visual.comparisonDetail(idPart));
+  }
+
   if (resource === 'artifacts') {
     // GET /api/artifacts/:id[?download=1] returns the PNG. The id is looked up in the store; the
     // file path is built by the server from the stored run id and artifact id, never from input.
     if (idPart === undefined) throw new HttpError(404, 'not_found', 'Not found.');
     if (method !== 'GET') return methodNotAllowed(['GET']);
-    const record = await store.findScreenshot(idPart);
-    if (record.status !== 'captured') {
+    // A run screenshot, a baseline's own copy, or a difference image: all found by id.
+    const record = await store.findArtifact(idPart);
+    if (!record.hasImage) {
       throw new HttpError(404, 'not_found', 'This capture has no image.');
     }
     let bytes: Buffer;
     try {
-      bytes = await readFile(runner.artifacts.resolve(record.runId, record.id));
+      bytes = await readFile(runner.artifacts.resolve(record.folder, idPart));
     } catch {
       throw new HttpError(
         404,
@@ -237,7 +291,7 @@ async function route(
       );
     }
     const download = url.searchParams.get('download') === '1';
-    const fileName = `journeyledger-run-${record.runId.slice(0, 8)}-step-${record.position}-${record.kind}.png`;
+    const fileName = `journeyledger-${record.label}.png`;
     res.writeHead(200, {
       'Content-Type': 'image/png',
       'Content-Length': bytes.length,
@@ -283,12 +337,16 @@ async function route(
 }
 
 /** Build the HTTP server without starting it to listen. */
-export function createApiServer(store: JsonStore, runner: RunManager): http.Server {
+export function createApiServer(
+  store: JsonStore,
+  runner: RunManager,
+  visual: VisualManager = new VisualManager({ store, artifacts: runner.artifacts }),
+): http.Server {
   return http.createServer((req, res) => {
     void (async () => {
       try {
         assertLoopbackRequest(req);
-        await route(store, runner, req, res);
+        await route(store, runner, visual, req, res);
       } catch (error) {
         sendError(res, error);
       }

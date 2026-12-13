@@ -61,7 +61,7 @@ describe('first launch and persistence', () => {
     const store = new JsonStore({ filePath: file });
     await store.createProject(project);
     const onDisk = JSON.parse(await readFile(file, 'utf8')) as { schemaVersion: number };
-    expect(onDisk.schemaVersion).toBe(2);
+    expect(onDisk.schemaVersion).toBe(3);
     expect(await readdir(path.dirname(file))).toEqual(['journeyledger.json']);
   });
 });

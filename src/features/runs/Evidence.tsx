@@ -15,7 +15,7 @@ import { formatDateTime, formatDuration } from '../../data/format';
  * Screenshot evidence on the run details page.
  *
  * A screenshot shows what the page looked like at one moment. It is NOT compared with anything:
- * there is no baseline and no visual check yet (Day 6), so nothing here says "matches".
+ * the screenshots are only compared with approved baselines in the separate visual section, so nothing here says "matches".
  */
 
 const viewportLabel = (viewport: string) =>
@@ -180,10 +180,10 @@ export function EvidenceSection({ run }: { run: TestRun }) {
         {headline}
       </p>
       <p className="text-xs text-muted">
-        This is what the page looked like, not a check. Nothing here is compared with an
-        approved baseline; visual comparison is not available yet. The journey result
-        above does not depend on the screenshots, and the screenshots do not prove the
-        page is correct.
+        This is what the page looked like. A screenshot is compared with a baseline only
+        after you approve one and run a comparison (see Visual comparison below). The
+        journey result above does not depend on the screenshots, and the screenshots do
+        not prove the page is correct.
       </p>
 
       {env && settings ? (

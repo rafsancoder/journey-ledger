@@ -7,6 +7,7 @@ import { Panel } from '../../components/Panel';
 import { StatusBadge } from '../../components/StatusBadge';
 import { SummaryCard } from '../../components/SummaryCard';
 import { formatDateTime } from '../../data/format';
+import { VisualBadge } from '../visual/labels';
 
 function NotAvailable({ children }: { children: string }) {
   return <p className="px-4 py-8 text-center text-sm text-muted sm:px-5">{children}</p>;
@@ -22,7 +23,8 @@ export function OverviewPage() {
     );
   }
 
-  const { projects, journeys, runs } = state.data;
+  const { projects, journeys, runs, visual } = state.data;
+  const recentComparisons = visual.comparisons.slice(0, 5);
   const count = (status: string) => runs.filter((r) => r.status === status).length;
   const runCaption =
     runs.length === 0
@@ -59,8 +61,9 @@ export function OverviewPage() {
       <Notice tone="info" title="What works today">
         <p>
           You can create projects and journeys, run them in Chromium against approved
-          local targets, and see each run's saved step results and screenshots. Visual
-          comparison and accessibility scans are not available yet.
+          local targets, and see each run's saved step results and screenshots, approve
+          baselines and compare later runs with them. Accessibility scans are not
+          available yet.
         </p>
       </Notice>
 
@@ -126,10 +129,30 @@ export function OverviewPage() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title="Visual changes">
-          <NotAvailable>
-            No comparisons are available yet. Screenshots are saved with each run, but
-            baselines and comparison are planned for Day 6.
-          </NotAvailable>
+          {recentComparisons.length === 0 ? (
+            <NotAvailable>
+              {visual.baselines.length === 0
+                ? 'No baselines approved yet. Open a passed run, review a screenshot, and approve it as a baseline.'
+                : 'No comparisons yet. Run a journey again and compare it with its baselines.'}
+            </NotAvailable>
+          ) : (
+            <ul className="divide-y divide-border">
+              {recentComparisons.map(({ comparison: c, journeyName }) => (
+                <li
+                  key={c.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm sm:px-5"
+                >
+                  <a
+                    href={`#/visual-changes/${c.id}`}
+                    className="inline-flex min-h-11 items-center font-medium text-accent underline"
+                  >
+                    {journeyName}, step {c.candidate.stepPosition}
+                  </a>
+                  <VisualBadge state={c.status} />
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
         <Panel title="Accessibility overview">
           <NotAvailable>

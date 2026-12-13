@@ -1,5 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, open, readdir, rename, rm, stat, unlink } from 'node:fs/promises';
+import {
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  unlink,
+} from 'node:fs/promises';
 import path from 'node:path';
 
 /**
@@ -68,6 +77,16 @@ export class ArtifactStore {
       await unlink(tempPath).catch(() => undefined);
       throw error;
     }
+  }
+
+  /** Read a whole image. Rejects with ENOENT when the file is missing. */
+  async read(runId: string, artifactId: string): Promise<Buffer> {
+    return readFile(this.resolve(runId, artifactId));
+  }
+
+  /** Delete ONE image. Used only to undo a file written moments ago when its record failed. */
+  async remove(runId: string, artifactId: string): Promise<void> {
+    await unlink(this.resolve(runId, artifactId)).catch(() => undefined);
   }
 
   /** Size in bytes, or null when the file is missing. */

@@ -2,11 +2,13 @@
 
 A local-first visual QA and user-journey evidence tool for small development teams.
 
-> **Status: Day 5 of 10 — runs now keep screenshot evidence.** A local Playwright runner
-> executes Navigate, Click and Assert text steps against approved local targets, records a
-> result for every step, and saves a PNG screenshot after each successful step (and a
-> best-effort one of a failed step). Screenshots are **evidence, not a visual check**: there
-> is no baseline, image comparison, accessibility scanning or report generation yet. See
+> **Status: Day 6 of 10 — approved visual baselines and screenshot comparison.** A local
+> Playwright runner executes Navigate, Click and Assert text steps against approved local
+> targets and saves a PNG after each successful step. You can now review one of those
+> screenshots, **explicitly approve it as a baseline**, run the journey again, and compare the
+> new screenshot with the baseline (baseline, current and difference images). Functional
+> results, screenshot availability and visual comparison are three separate things.
+> Accessibility scanning and report generation do not exist yet. See
 > [docs/PROGRESS.md](docs/PROGRESS.md) for what is implemented and verified.
 
 ## Goal (planned, not yet built)
@@ -19,7 +21,7 @@ Product hypothesis, to be tested rather than assumed: a lightweight, local-first
 workflow can be useful for students and small teams. JourneyLedger is not a replacement
 for Playwright, Argos or Chromatic; see [docs/DECISIONS.md](docs/DECISIONS.md) (D-001).
 
-## What works today (Day 5)
+## What works today (Day 6)
 
 | Area               | Status                                                                           |
 | ------------------ | -------------------------------------------------------------------------------- |
@@ -30,7 +32,8 @@ for Playwright, Argos or Chromatic; see [docs/DECISIONS.md](docs/DECISIONS.md) (
 | Demo website       | **Works.** `npm run demo`; example journeys via `npm run demo:seed`.             |
 | Overview dashboard | **Works.** Real project, journey and run counts.                                 |
 | Screenshots        | **Works.** One PNG per executed step; view, open and download on the run page.   |
-| Visual baselines   | **Not available** (planned Day 6), and no image comparison of any kind.          |
+| Visual baselines   | **Works.** Explicit approval, versions, replace; nothing is approved for you.    |
+| Visual comparison  | **Works.** Pixel comparison of saved PNGs; baseline, current and difference.     |
 | Accessibility scan | **Not available** (planned Day 7).                                               |
 | Reports            | **Not available** (planned Day 8).                                               |
 | Settings           | **Not available.**                                                               |
@@ -90,6 +93,7 @@ Press Ctrl+C once to stop them all. If you skip the browser install, a run ends 
 | `npm run server`          | Only the local service                                                  |
 | `npm run demo`            | Only the demo website                                                   |
 | `npm run demo:seed`       | Add the demo project and two example journeys (service must run)        |
+| `npm run demo:theme -- X` | Switch the running demo site's look: `changed` or `default`             |
 | `npm run dev:web`         | Only the web app (it will show "cannot reach the service")              |
 | `npm run browser:install` | Download Chromium for Playwright                                        |
 | `npm run check`           | typecheck + lint + format check + tests (runs real Chromium)            |
@@ -155,9 +159,97 @@ reliable provides it, and JourneyLedger's own commit says nothing about the site
 Older runs from Day 4 have no screenshots and are shown as "Screenshots were not captured
 for this run." (not as damaged). Images of runs that are no longer kept are deleted with them.
 
-**Not a visual regression test.** These images are not compared with anything; there is no
-approved baseline and no "matches" result. They are not guaranteed to be pixel-identical on
-another computer, browser version or font set. Comparison starts on Day 6.
+**A screenshot alone is not a visual check.** It is only compared with something after you
+approve a baseline and ask for a comparison (next section). Screenshots are not guaranteed to
+be pixel-identical on another computer, browser version or font set.
+
+### Visual baselines and comparison (Day 6)
+
+**What a baseline is.** A screenshot you looked at and explicitly approved as "this is what
+the page should look like" for one step of one journey at one viewport. Nothing becomes a
+baseline automatically: not a passing run, not a first run, not a comparison. The button is
+**Review to approve as baseline** on a run page; it opens a review panel (the image, project,
+journey, step, viewport, capture conditions, and whether it is the first baseline or replaces
+version N) and only **Approve as baseline** saves it. There are no accounts, so JourneyLedger
+records **when** it was approved and an optional note, but **not who** approved it.
+
+**What can be approved** (checked again by the service, whatever the page showed): the run
+finished and **passed**; the step passed; the image is that step's successful **after-step**
+screenshot and belongs to that run and step; the PNG exists, is valid and has the run's
+viewport size; and the capture conditions were fully recorded. Failure screenshots and files
+that are missing or damaged are refused with a reason.
+
+**Matching scope.** A baseline applies to the same project, journey, step, viewport **and
+execution definition**. The definition is the ordered executable steps with their inputs
+(path, selector, expected text), the viewport and the project's address, taken from the
+**saved run**, not from the journey as you have edited it since. Renaming a journey or
+editing descriptions does not change it. **Changing a step's selector, text or path, adding,
+removing or reordering steps, or changing the project's address does**: the old baselines
+then no longer apply and every screenshot of the new definition is "Unreviewed" until you
+approve it. Reason: an edited journey may reach a different state, so an old picture would be
+the wrong reference. Another viewport is never used as a fallback.
+
+**Capture conditions must agree** before two images are compared: viewport size, device scale
+factor, capture settings, browser and its **major** version, operating system family and
+architecture, locale, time zone and colour scheme. If any of that was not recorded, or they
+differ, the result is **Not comparable**, with the reason, instead of a guess. (A different
+minor browser build or OS release is allowed and noted.) The tested application's own
+revision is not part of matching: a change in the application is what the comparison exists
+to detect.
+
+**Versions.** Approving a replacement creates **version 2** (3, ...); older versions and their
+images are kept, and each version records its source run, step and screenshot, approval time,
+capture conditions and note. If someone else approved in the meantime, you get a conflict
+message and nothing is overwritten. A baseline keeps **its own copy** of the image, so it
+survives the clean-up of old runs.
+
+**Comparing.** **Compare run with baselines** (or **Compare with baseline** per step) only
+reads two PNG files that already exist: it starts no browser, takes no new screenshot, changes
+no image and approves nothing. Every comparison is saved as a new record with the exact
+baseline version used, the settings, the counts and a difference image, and is **never
+rewritten**: reopen it any time from **Visual Changes** and it shows the same result and the
+same baseline version, even after newer baselines exist. Images are never resized, cropped or
+stretched; different sizes are reported as **Not comparable**. The baseline's own source
+screenshot is not compared with itself.
+
+**Result states.** Functional status stays as it was; the visual state is separate:
+**Unreviewed** (no baseline for this scope), **Matched** ("matched within the configured
+tolerance"), **Visual change detected**, **Not comparable** (sizes or capture conditions
+differ), **Comparison error** (a file is missing, damaged or could not be saved) and **Not
+compared**. A run is only called matched when **every** eligible screenshot matched; the run
+page shows coverage, e.g. "Functional checks passed · visual changes detected" or "Coverage: 3
+screenshots eligible · 2 matched · 1 unreviewed".
+
+**Settings** (recorded with each result together with the library versions): pixelmatch 8.0.0
+and pngjs 7.0.0, per-pixel **sensitivity 0.1**, anti-aliasing differences **ignored**, and **0
+differing pixels allowed**. Sensitivity is how different one pixel must be to count; the
+allowed count is how many counted pixels still pass. They are separate and these values are
+starting points, not universal ones. The percentage is differing pixels divided by width ×
+height. There are no sliders, ignore regions or masks.
+
+**A visual change is not necessarily a bug**: it may be an intended redesign (approve it as a
+new baseline) or noise. A match is not proof the page is correct either. Common sources of
+noise are fonts and text rendering that differ between machines, browser updates, display
+scaling, animations or content still changing when the screenshot was taken (for example a
+picture taken right after a click, before the page settles), time-dependent text and
+anti-aliasing. JourneyLedger does not disable animations or retake pictures to hide this.
+
+**Try it (about three minutes).** With `npm run dev` and `npm run demo:seed` done:
+
+1. Run "Demo: start task (should pass)" and open the run page. Under **Visual comparison**
+   every screenshot is **Unreviewed**. Press **Review to approve as baseline** on steps 1 and
+   3, check the picture, **Approve as baseline** (v1).
+2. Run the journey again and press **Compare run with baselines**: steps 1 and 3 are
+   **Matched** (step 2, a picture taken mid-change, is Unreviewed unless you approve it too).
+3. In a second terminal: `npm run demo:theme -- changed` (the button and heading colours
+   change; every selector and text stays the same). Run the journey again, compare: the run
+   still says "Functional checks passed", and steps 1 and 3 say **Visual change detected**.
+   Press **View comparison** for baseline, current and difference images.
+4. If the change is intended: on the comparison page press **Review to approve as new
+   baseline version** (v2). Run again and compare: **Matched** against v2.
+5. Reopen the first comparison from **Visual Changes**: it still reports "changed" against v1.
+6. `npm run demo:theme -- default` restores the normal page (it is also the default whenever
+   the demo site starts; `JOURNEYLEDGER_DEMO_THEME=changed npm run demo` starts it changed).
 
 ### Approved targets and limits
 
@@ -195,7 +287,11 @@ Only one run can be active at a time. Starting another while one is running is r
 projects, journeys **and run results**; screenshots are PNG files in the `artifacts` folder
 beside it. Both are **git-ignored** and never committed. To start from scratch, stop the app
 and delete the `data` folder. There is no automatic seeding. The newest 200 runs are kept;
-older finished runs (and their images) are dropped.
+older finished runs (and their images) are dropped, **except** runs that a saved comparison
+used as its "current" image. Baseline images (`artifacts/baselines/`) and difference images
+(`artifacts/comparisons/`) are never removed automatically. Baselines, the active-version
+pointers and comparison records live in the same JSON file (version 3; versions 1 and 2 are
+still read). No image is ever deleted by JourneyLedger apart from the run clean-up above.
 
 Files written by Day 3 (version 1, no runs) are still read; the first save upgrades them.
 If the file is damaged (not valid JSON, or the wrong shape) the app reports the problem and
@@ -210,7 +306,11 @@ server/artifacts.ts      ArtifactStore: screenshot files, safe ids, atomic write
 server/runner/           config.ts (limits, approved origins), executeRun.ts (Playwright,
                          screenshot capture), runManager.ts (one active run, persistence,
                          recovery, run environment record)
-server/demo/             demoServer.ts (the demo website), seed.ts (example journeys)
+server/visual/           compare.ts (pngjs + pixelmatch, bounds), visualManager.ts (approval
+                         eligibility, versions, comparison flow, per-run visual state)
+shared/visual.ts         baseline/comparison types, execution fingerprint, capture-context
+                         compatibility, state summary (browser and service)
+server/demo/             demoServer.ts (the demo website + fixture theme), seed.ts, themeCli.ts
 scripts/dev.mjs          starts service + Vite together
 src/
   main.tsx, App.tsx      entry point; maps a location to a page
@@ -222,6 +322,8 @@ src/
   features/journeys/     list page, create/edit form, StepEditor, stepDraft
   features/runs/         RunsPage, RunDetailPage (polls while running), RunJourneyButton,
                          Evidence (screenshot viewer, capture settings)
+  features/visual/       VisualChangesPage, ComparisonDetailPage, VisualSection (per run),
+                         ApprovalReview, labels (state wording)
   pages/                 PlaceholderPage, NotFoundPage
   test/                  setup, helpers, apiHarness (real service behind fake fetch)
 docs/                    ROADMAP, PROGRESS, DECISIONS, VALIDATION
@@ -258,6 +360,19 @@ How it fits together:
   The id is looked up in the store, and the file path is built by the service from the
   stored run id and artifact id. Unknown ids, captures without an image and unsafe ids give
   404; a file that was deleted gives 404 `image_missing`. No response contains a file path.
+
+Visual review (Day 6):
+
+- `POST /api/baselines` with `{runId, stepId, artifactId, expectedActiveVersionId, note?}`
+  approves a screenshot (201 with the new version). 400 invalid, 404 unknown run or step, 409
+  `baseline_conflict`, 422 `not_eligible`, `image_missing`, `image_invalid` or
+  `context_unknown`.
+- `POST /api/comparisons` with `{runId, stepId?}` compares existing images and returns
+  `results` per step (a saved record, or a skipped step with its state and reason). 409
+  `compare_busy` if another comparison is being processed.
+- `GET /api/comparisons/:id` (the record plus the exact baseline version it used),
+  `GET /api/visual` (overview), `GET /api/visual/runs/:id` (per-step state for a run).
+- `GET /api/artifacts/:id` also serves baseline and difference images by id.
 
 There is no delete, and no endpoint accepts a URL, file path, browser path, command or
 script. Errors look like

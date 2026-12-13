@@ -5,6 +5,8 @@
  * the server runs it directly with Node's built-in TypeScript type stripping.
  */
 
+import type { BaselineVersion, ComparisonRecord } from './visual.ts';
+
 export type Viewport = 'desktop' | 'mobile';
 
 export const VIEWPORTS: readonly Viewport[] = ['desktop', 'mobile'];
@@ -89,7 +91,9 @@ export interface JourneyInput {
  * 2 added `runs`. Version 1 files (Day 3, no runs) are still read: `runs` is then empty and the
  * next save writes version 2.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
+/** Older files that are still read (and upgraded on the next write). */
+export const READABLE_SCHEMA_VERSIONS: readonly number[] = [1, 2, 3];
 
 /** The whole contents of the JSON file. */
 export interface StoreData {
@@ -97,6 +101,12 @@ export interface StoreData {
   projects: Project[];
   journeys: TestJourney[];
   runs: TestRun[];
+  /** Every approved baseline version ever made. Append-only. */
+  baselines: BaselineVersion[];
+  /** Scope key -> id of the version that is active now. Kept apart from the history above. */
+  activeBaselines: Record<string, string>;
+  /** Every finished comparison. Append-only. */
+  comparisons: ComparisonRecord[];
 }
 
 /**

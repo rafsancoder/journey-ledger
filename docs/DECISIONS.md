@@ -369,6 +369,92 @@ declared (aspect ratio kept, thumbnail capped in height), a link that opens the 
 new tab, and a download link. No viewer library. A missing file shows a message, a failed or
 skipped capture shows its reason, and the page always says screenshots are not a comparison.
 
+## D-018: Comparison libraries (Day 6)
+
+**Decision.** `pixelmatch` 8.0.0 (ISC) to count differing pixels and draw the difference
+image, `pngjs` 7.0.0 (MIT) to decode and encode PNG, dev-only `@types/pngjs`. Versions are
+pinned by the lockfile and recorded with every result (`effectiveSettings()`).
+
+**Why.** Small, widely used, permissive licences, no native build step, Node-compatible,
+`npm audit` clean; pixelmatch works on raw RGBA buffers, so JourneyLedger controls every
+decision around it. Playwright's own `toHaveScreenshot` was not used: it is tied to the test
+runner and snapshot files, while approval, versions and history here are application data.
+Nothing was copied from another project.
+
+**Rejected.** Writing a pixel comparer (more code to get wrong than a tiny, well-known
+library); full-image diff services (cloud, paid, out of scope).
+
+## D-019: Matching scope and the execution fingerprint (Day 6)
+
+**Decision.** A baseline applies to project + journey + step + viewport + a fingerprint.
+The fingerprint is a SHA-256 of the canonical JSON of: the format version (`fp1`), the
+project's normalised address, the viewport, and the ordered steps with their type and inputs.
+It is computed from the **saved run snapshot**. Excluded: run, artifact and step ids, names,
+descriptions, timestamps, image contents, and the tested application's revision (unknown, and
+the very thing a comparison is meant to detect).
+
+**Why.** Conservative on purpose: any change to what the browser is told to do means an earlier
+step may reach a different state, so a different picture is not a regression. Even an
+unchanged step 1 of an edited journey is "Unreviewed". A false "needs review" costs one click;
+a false "matched" hides a regression. A rename or description edit changes nothing the browser
+does, so it does not invalidate baselines. A baseline is never borrowed from another viewport,
+browser, capture profile or definition; when compatibility data is missing the result is
+"Not comparable" with the reason.
+
+**Capture conditions** compared at comparison time (from what the run recorded, not requested):
+viewport size, device scale factor, format / scope / scale / caret / animations, browser and
+major version, OS family and architecture, locale, time zone, colour scheme. Minor browser
+build and OS release differences are allowed and noted. If anything is unrecorded the baseline
+cannot be approved and comparison is refused.
+
+## D-020: Versions, approval and conflicts (Day 6)
+
+**Decision.** Approval is only the explicit action. The service re-checks eligibility (passed
+run and step, the step's successful after-step screenshot belonging to that run and step,
+valid PNG of the viewport size, recorded capture context) and copies the PNG into
+`artifacts/baselines/` with a SHA-256, so a baseline outlives run clean-up and tampering is
+detected. Versions are append-only records; the active version is a separate map
+(`activeBaselines`: scope key to version id) so history is never edited. A replacement states
+the version the person saw (`expectedActiveVersionId`); a mismatch is a 409 and nothing is
+written. The copy is removed if the record could not be saved. There is no reviewer identity:
+JourneyLedger has no accounts, so it records approval time and an optional note and does not
+pretend to know who approved.
+
+**Retention.** No deletion or retention workflow: baseline and difference images are never
+removed; runs used as a comparison's current image are exempt from the 200-run cap. Storage
+only grows; revisit on Day 9.
+
+## D-021: Comparison policy and states (Day 6)
+
+**Decision.** Initial policy: pixelmatch threshold 0.1 (per-pixel colour sensitivity),
+anti-aliasing ignored, **0 differing pixels allowed** (a separate setting). Differing pixels,
+total = width × height, percent = differing / total × 100. Matched means "within the
+configured tolerance", never "identical". Images are never resized, cropped or padded;
+a size difference is `incompatible`. Comparison reads existing files only (no browser, no new
+capture, no image or approval changes), runs one request at a time in the service process, and
+refuses images over 10 MB or 8 megapixels before decoding. A diff that could not be saved is an
+`error`, never a success. Records are immutable and each comparison pins the exact baseline
+version before processing; a repeat comparison is a new record.
+
+**States.** unreviewed, matched, changed, incompatible, error, not-compared. Unreviewed and
+missing are never a pass; the baseline's own source screenshot is not compared with itself; a
+run is "matched" only if every eligible screenshot matched. The functional status is never
+altered. A change means "a visual change was detected", not a defect.
+
+**Not done (on purpose).** Sliders, auto-tolerance, ignore regions, masks, disabling
+animations or retaking screenshots to hide noise (Day 5 capture is unchanged).
+
+## D-022: Demo fixture theme (Day 6)
+
+**Decision.** The demo site has a `default` look (HTML byte-for-byte the Day 5 page, asserted in
+a test) and a `changed` look that only recolours the button and heading, so selectors and text
+(and therefore the functional result) are unchanged. It is held in memory, starts from
+`JOURNEYLEDGER_DEMO_THEME`, and is switched by `POST /__fixture/theme` (JSON only, loopback
+Host, 1 KB body) via `npm run demo:theme`. It restores to `default` on restart.
+
+**Why.** Shows a deliberate visual change without editing code, using the same real-browser
+path as any other run.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```
