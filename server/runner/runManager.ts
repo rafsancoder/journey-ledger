@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
 import type { RunnerInfo, TestRun } from '../../shared/types.ts';
-import { VIEWPORT_SIZES } from '../../shared/types.ts';
+import { SCREENSHOT_PROFILE, VIEWPORT_SIZES } from '../../shared/types.ts';
+import { ArtifactStore } from '../artifacts.ts';
 import type { JsonStore } from '../store.ts';
 import type { RunnerLimits } from './config.ts';
 import { checkTarget } from './config.ts';
@@ -34,6 +38,21 @@ export interface RunManagerOptions {
   /** Test seam, forwarded to the executor. */
   launchBrowser?: ExecuteDeps['launchBrowser'];
   newId?: () => string;
+  /** Where screenshots go. Default: an `artifacts` folder next to the data file. */
+  artifacts?: ArtifactStore;
+  /** Revision of JourneyLedger itself (NOT of the tested site), when known. */
+  journeyLedgerRevision?: string;
+  /** Test seam, forwarded to the executor. */
+  newArtifactId?: () => string;
+}
+
+function playwrightVersion(): string | undefined {
+  try {
+    const require = createRequire(import.meta.url);
+    return (require('playwright/package.json') as { version?: string }).version;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -50,6 +69,9 @@ export class RunManager {
   readonly #limits: RunnerLimits;
   readonly #launchBrowser: ExecuteDeps['launchBrowser'];
   readonly #newId: () => string;
+  readonly artifacts: ArtifactStore;
+  readonly #revision: string | undefined;
+  readonly #newArtifactId: (() => string) | undefined;
   #reserved = false;
   #activeRunId: string | null = null;
   #done: Promise<void> = Promise.resolve();
@@ -60,6 +82,11 @@ export class RunManager {
     this.#limits = options.limits;
     this.#launchBrowser = options.launchBrowser;
     this.#newId = options.newId ?? (() => randomUUID());
+    this.artifacts =
+      options.artifacts ??
+      new ArtifactStore(path.join(path.dirname(options.store.filePath), 'artifacts'));
+    this.#revision = options.journeyLedgerRevision;
+    this.#newArtifactId = options.newArtifactId;
   }
 
   info(): RunnerInfo {
@@ -114,8 +141,29 @@ export class RunManager {
         startedAt: new Date().toISOString(),
         steps: newStepResults(journey.steps),
         notes: [],
+        evidence: {
+          environment: {
+            viewport: { name: journey.viewport, ...VIEWPORT_SIZES[journey.viewport] },
+            deviceScaleFactor: 1,
+            settings: { ...SCREENSHOT_PROFILE },
+            browserName: 'chromium',
+            os: `${os.type()} ${os.release()} (${os.arch()})`,
+            // The tested application's revision is unknown: nothing reliable provides it.
+            targetRevision: 'unknown',
+            ...(playwrightVersion()
+              ? { playwrightVersion: playwrightVersion() as string }
+              : {}),
+            ...(this.#revision ? { journeyLedgerRevision: this.#revision } : {}),
+          },
+          screenshots: [],
+        },
       };
       await this.#store.createRun(run);
+      // Image folders of runs the store just dropped (it keeps only the newest) are removed.
+      void this.#store
+        .listRunIds()
+        .then((keep) => this.artifacts.removeRunsExcept(keep))
+        .catch(() => undefined);
     } catch (error) {
       this.#reserved = false;
       throw error;
@@ -132,6 +180,8 @@ export class RunManager {
         await executeRun(run, {
           limits: this.#limits,
           approvedOrigins: this.#approved,
+          artifacts: this.artifacts,
+          ...(this.#newArtifactId ? { newArtifactId: this.#newArtifactId } : {}),
           onProgress: (current) => this.#persist(current),
           ...(this.#launchBrowser ? { launchBrowser: this.#launchBrowser } : {}),
         });
@@ -181,11 +231,13 @@ export class RunManager {
       steps: run.steps,
       error: run.error,
       notes: run.notes,
+      evidence: run.evidence,
     });
     await this.#store.updateRun(run.id, (stored) => {
       stored.status = snapshot.status;
       stored.steps = snapshot.steps;
       stored.notes = snapshot.notes;
+      if (snapshot.evidence !== undefined) stored.evidence = snapshot.evidence;
       if (snapshot.finishedAt !== undefined) stored.finishedAt = snapshot.finishedAt;
       if (snapshot.durationMs !== undefined) stored.durationMs = snapshot.durationMs;
       if (snapshot.error !== undefined) stored.error = snapshot.error;

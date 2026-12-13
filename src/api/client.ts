@@ -90,6 +90,9 @@ export const startRun = (journeyId: string) =>
 export const listRuns = () => request<RunSummary[]>('GET', '/runs');
 export const getRun = (id: string) =>
   request<TestRun>('GET', `/runs/${encodeURIComponent(id)}`);
+/** URL of a stored screenshot. Only a server-made id is used; the service finds the file. */
+export const artifactUrl = (id: string, download = false) =>
+  `/api/artifacts/${encodeURIComponent(id)}${download ? '?download=1' : ''}`;
 export const getRunnerInfo = () => request<RunnerInfo>('GET', '/runner');
 
 /** Projects and journeys together: what the list pages and the overview need. */

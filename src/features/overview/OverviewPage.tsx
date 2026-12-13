@@ -59,7 +59,7 @@ export function OverviewPage() {
       <Notice tone="info" title="What works today">
         <p>
           You can create projects and journeys, run them in Chromium against approved
-          local targets, and see each run's saved step results. Screenshots, visual
+          local targets, and see each run's saved step results and screenshots. Visual
           comparison and accessibility scans are not available yet.
         </p>
       </Notice>
@@ -127,8 +127,8 @@ export function OverviewPage() {
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title="Visual changes">
           <NotAvailable>
-            No comparisons are available yet. Screenshots and baselines are planned for
-            Days 5 and 6.
+            No comparisons are available yet. Screenshots are saved with each run, but
+            baselines and comparison are planned for Day 6.
           </NotAvailable>
         </Panel>
         <Panel title="Accessibility overview">

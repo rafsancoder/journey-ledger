@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { createApiServer } from './app.ts';
 import { approvedOriginsFromEnv, limitsFromEnv } from './runner/config.ts';
@@ -26,12 +27,29 @@ const store = new JsonStore({ filePath: path.resolve(dataFile) });
 // Which local origins the runner may visit, and its time limits, are set here by the operator
 // (environment variables), never by a request. A typo stops startup rather than approving
 // the wrong thing.
+// Revision of JourneyLedger itself, recorded with each run. Optional: if git is missing or this
+// is not a checkout it is simply left out. (It says nothing about the site being tested.)
+let journeyLedgerRevision: string | undefined;
+try {
+  journeyLedgerRevision =
+    execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+      cwd: path.resolve(import.meta.dirname, '..'),
+      timeout: 3000,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+      .toString()
+      .trim() || undefined;
+} catch {
+  journeyLedgerRevision = undefined;
+}
+
 let runner: RunManager;
 try {
   runner = new RunManager({
     store,
     approvedOrigins: approvedOriginsFromEnv(),
     limits: limitsFromEnv(),
+    ...(journeyLedgerRevision ? { journeyLedgerRevision } : {}),
   });
 } catch (error) {
   console.error(`Invalid runner configuration: ${(error as Error).message}`);
@@ -63,6 +81,7 @@ server.on('error', (error: NodeJS.ErrnoException) => {
 server.listen(port, HOST, () => {
   console.log(`JourneyLedger local service: http://${HOST}:${port}`);
   console.log(`Data file: ${store.filePath}`);
+  console.log(`Screenshots: ${runner.artifacts.root}`);
   console.log(`Approved run targets: ${runner.info().approvedOrigins.join(', ')}`);
 });
 

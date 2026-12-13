@@ -16,6 +16,7 @@ import type {
 
 export const DEMO_PROJECT_NAME = 'JourneyLedger demo site';
 export const DEMO_PASSING_NAME = 'Demo: start task (should pass)';
+export const DEMO_MOBILE_PASSING_NAME = 'Demo: start task on mobile (should pass)';
 export const DEMO_FAILING_NAME = 'Demo: wrong expected text (should fail)';
 
 const STATUS = '[data-testid="status"]';
@@ -29,6 +30,18 @@ export function demoJourneys(projectId: string): JourneyInput[] {
       description:
         'Opens the demo page, clicks the button, and waits for the delayed status message.',
       viewport: 'desktop',
+      steps: [
+        { type: 'navigate', path: '/' },
+        { type: 'click', selector: BUTTON },
+        { type: 'assert-text', selector: STATUS, expectedText: 'Task complete' },
+      ],
+    },
+    {
+      projectId,
+      name: DEMO_MOBILE_PASSING_NAME,
+      description:
+        'The same passing steps at the mobile viewport, so desktop and mobile screenshots can be compared by eye.',
+      viewport: 'mobile',
       steps: [
         { type: 'navigate', path: '/' },
         { type: 'click', selector: BUTTON },

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { StepResult, TestRun } from '../../../shared/types.ts';
-import { VIEWPORT_SIZES } from '../../../shared/types.ts';
+import { summariseEvidence, VIEWPORT_SIZES } from '../../../shared/types.ts';
 import { getRun } from '../../api/client';
 import { usePolledLoad } from '../../api/usePolledLoad';
 import { LoadFailure, Loading } from '../../components/LoadStates';
@@ -9,6 +9,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { buttonSecondary } from '../../components/styles';
 import { formatDateTime, formatDuration } from '../../data/format';
 import { STEP_TYPE_LABELS } from '../journeys/stepDraft';
+import { EvidenceSection, evidenceNote, StepEvidence } from './Evidence';
 
 const isRunning = (run: TestRun) => run.status === 'running';
 
@@ -38,7 +39,7 @@ function StepInput({ step }: { step: StepResult }) {
   );
 }
 
-function StepRow({ step }: { step: StepResult }) {
+function StepRow({ step, run }: { step: StepResult; run: TestRun }) {
   const failed = step.status === 'failed';
   return (
     <li
@@ -62,6 +63,7 @@ function StepRow({ step }: { step: StepResult }) {
           {step.message}
         </p>
       ) : null}
+      <StepEvidence run={run} step={step} />
     </li>
   );
 }
@@ -69,6 +71,8 @@ function StepRow({ step }: { step: StepResult }) {
 function RunView({ run }: { run: TestRun }) {
   const size = VIEWPORT_SIZES[run.viewport];
   const failedStep = run.steps.find((s) => s.status === 'failed');
+  // "Passed · screenshots incomplete": the result and the evidence are reported separately.
+  const note = evidenceNote(summariseEvidence(run), run.status === 'running');
   return (
     <div className="space-y-6">
       <div>
@@ -88,7 +92,12 @@ function RunView({ run }: { run: TestRun }) {
               {run.project.name} · {run.project.baseUrl}
             </p>
           </div>
-          <StatusBadge status={run.status} />
+          <div className="flex flex-col items-end gap-1">
+            <StatusBadge status={run.status} />
+            {note ? (
+              <span className="text-xs font-medium text-sev-moderate">{note}</span>
+            ) : null}
+          </div>
         </div>
         <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div>
@@ -163,10 +172,12 @@ function RunView({ run }: { run: TestRun }) {
         </h2>
         <ol className="space-y-3">
           {run.steps.map((step) => (
-            <StepRow key={step.stepId} step={step} />
+            <StepRow key={step.stepId} step={step} run={run} />
           ))}
         </ol>
       </section>
+
+      <EvidenceSection run={run} />
 
       {run.notes.length > 0 ? (
         <section aria-labelledby="notes-heading">

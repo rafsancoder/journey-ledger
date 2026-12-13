@@ -1,5 +1,73 @@
 # Progress log
 
+## Day 5: 2026-12-14
+
+**Intended milestone.** Screenshot evidence and capture metadata: a run keeps a PNG after
+each successful step and a best-effort one of a failed step, with the capture settings and
+environment, viewable, openable and downloadable, and still there after a restart.
+
+**Status: implemented and verified; awaiting owner review. Not committed or pushed yet.**
+
+**Day 4 review.** `main` equal to `origin/main` at `0d8f39d`, tree clean. `npm run check`
+passed (181 tests, including real Chromium runs) before any Day 5 change, so Day 4 was not
+assumed.
+
+### What was done
+
+- `shared/types.ts`: `RunEvidence`, `ScreenshotRecord`, `CaptureEnvironment`,
+  `SCREENSHOT_PROFILE`, `summariseEvidence`; `RunSummary` carries evidence completeness.
+  Schema stays 2; `evidence` is optional so Day 4 runs still load.
+- `server/artifacts.ts`: `ArtifactStore` (safe ids, atomic write, PNG size, cleanup of
+  dropped runs).
+- `server/runner/executeRun.ts`: `capture()` after each successful step and after a failed
+  step; skips (with reasons) near the deadline or if the page is closed; never changes the
+  step result. `runManager.ts` records the environment (OS, Playwright, revision, settings)
+  and persists evidence with progress. `main.ts` reads the JourneyLedger revision once.
+- `server/app.ts`: `GET /api/artifacts/:id` (`?download=1`).
+- UI (`src/features/runs/Evidence.tsx`): screenshot beside each step, failure label, capture
+  errors and skips, open original, download PNG, "Passed · screenshots incomplete" note on
+  the run page and list, collapsible capture settings and environment, "not captured for
+  this run" for older runs, missing-file message.
+- Demo seed gains a mobile passing journey (desktop pass, mobile pass, mobile fail).
+- Decisions D-016 and D-017.
+
+### Files changed
+
+New: `server/artifacts.ts`, `server/runner/evidence.test.ts`,
+`src/features/runs/Evidence.tsx`, `src/features/runs/evidence.test.tsx`.
+Changed: `shared/types.ts`, `server/store.ts`, `server/app.ts`, `server/main.ts`,
+`server/runner/{executeRun,runManager}.ts`, `server/demo/seed.ts`, `src/api/client.ts`,
+`src/features/runs/{RunDetailPage,RunsPage}.tsx`, `src/app/Sidebar.tsx`,
+`src/features/overview/OverviewPage.tsx`, README and docs.
+
+### Tests executed and actual results
+
+`npm run check` exit 0: 14 files, **202 tests passed** (181 before; 13 new backend tests with
+real Chromium, 8 new viewer tests). `npm run build` exit 0. Real runs in the browser pane:
+desktop pass, mobile pass, mobile fail; the PNGs were opened and looked at. See
+`docs/VALIDATION.md`.
+
+### Known issues and limitations
+
+- Viewport-only images, not compared with anything; may differ between computers.
+- The "too little time left" skip path and a real disk-full are not exercised by a test
+  (write failure is simulated; see VALIDATION).
+- A thumbnail is capped in height, so on a phone-sized screen it is small; the original is one
+  click away.
+- No size limit on `data/artifacts` beyond the 200-run retention.
+- Windows and one Chromium-based browser pane only.
+
+### Commit SHA
+
+Not committed yet (awaiting approval).
+
+### Next planned milestone
+
+Day 6: baseline approval and visual comparison. Choose a saved screenshot as an approved
+baseline for a journey step and viewport, compare later runs against it, and show differences.
+Day 5 already stores the step id, viewport, real pixel size and capture profile that a
+comparison needs. Not started; nothing of it exists.
+
 ## Day 4: 2026-12-14
 
 **Intended milestone.** The first working local Playwright runner: run a saved journey in

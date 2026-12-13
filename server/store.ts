@@ -4,12 +4,15 @@ import path from 'node:path';
 import type {
   JourneyStep,
   Project,
+  ScreenshotRecord,
   StepInput,
   StoreData,
   TestJourney,
   TestRun,
 } from '../shared/types.ts';
 import {
+  CAPTURE_KINDS,
+  CAPTURE_STATUSES,
   RUN_ERROR_CODES,
   RUN_STATUSES,
   SCHEMA_VERSION,
@@ -213,6 +216,10 @@ function describeRunProblem(entry: unknown): string | null {
       return 'bad error';
     }
   }
+  if (entry.evidence !== undefined) {
+    const problem = describeEvidenceProblem(entry.evidence);
+    if (problem !== null) return `bad evidence: ${problem}`;
+  }
   if (!Array.isArray(entry.steps)) return 'steps must be an array';
   for (const step of entry.steps as unknown[]) {
     if (
@@ -224,6 +231,28 @@ function describeRunProblem(entry: unknown): string | null {
       !(STEP_STATUSES as readonly unknown[]).includes(step.status)
     ) {
       return 'bad step result';
+    }
+  }
+  return null;
+}
+
+/** Shape check for screenshot evidence. Runs without it (older runs) never reach this. */
+function describeEvidenceProblem(evidence: unknown): string | null {
+  if (!isRecord(evidence)) return 'not an object';
+  if (!isRecord(evidence.environment)) return 'missing environment';
+  if (!Array.isArray(evidence.screenshots)) return 'screenshots must be an array';
+  for (const shot of evidence.screenshots as unknown[]) {
+    if (
+      !isRecord(shot) ||
+      !isString(shot.id) ||
+      !isString(shot.runId) ||
+      !isString(shot.stepId) ||
+      typeof shot.position !== 'number' ||
+      !(CAPTURE_KINDS as readonly unknown[]).includes(shot.kind) ||
+      !(CAPTURE_STATUSES as readonly unknown[]).includes(shot.status) ||
+      !isIsoDate(shot.capturedAt)
+    ) {
+      return 'bad screenshot record';
     }
   }
   return null;
@@ -434,6 +463,22 @@ export class JsonStore {
       if (!run) throw new NotFoundError('Run not found.');
       return run;
     });
+  }
+
+  /** Find a screenshot record by its artifact id, or throw NotFoundError. */
+  findScreenshot(id: string): Promise<ScreenshotRecord> {
+    return this.#run(async () => {
+      for (const run of (await this.#load()).runs) {
+        const found = run.evidence?.screenshots.find((s) => s.id === id);
+        if (found) return found;
+      }
+      throw new NotFoundError('Screenshot not found.');
+    });
+  }
+
+  /** Ids of every stored run (used to clean up image folders of runs that were dropped). */
+  listRunIds(): Promise<Set<string>> {
+    return this.#run(async () => new Set((await this.#load()).runs.map((r) => r.id)));
   }
 
   /** Save a new run (normally `running`). Oldest finished runs beyond the cap are dropped. */

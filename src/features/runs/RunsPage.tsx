@@ -5,6 +5,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { LoadFailure, Loading } from '../../components/LoadStates';
 import { StatusBadge } from '../../components/StatusBadge';
 import { formatDateTime, formatDuration } from '../../data/format';
+import { evidenceNote } from './Evidence';
 
 const hasRunning = (runs: RunSummary[]) => runs.some((r) => r.status === 'running');
 
@@ -36,6 +37,11 @@ export function RunSummaryCard({ run }: { run: RunSummary }) {
         ) : null}
       </p>
       {run.error ? <p className="mt-1 text-sm text-muted">{run.error.message}</p> : null}
+      {evidenceNote(run.evidence, run.status === 'running') ? (
+        <p className="mt-1 text-sm font-medium text-sev-moderate">
+          {evidenceNote(run.evidence, run.status === 'running')}
+        </p>
+      ) : null}
       <p className="mt-2 text-xs text-muted">
         <time dateTime={run.startedAt}>{formatDateTime(run.startedAt)}</time>
         {run.durationMs === undefined

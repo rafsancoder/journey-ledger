@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import type { ApiErrorBody } from '../shared/types.ts';
 import { summariseRun } from '../shared/types.ts';
@@ -214,6 +215,40 @@ async function route(
   if (resource === 'runner' && idPart === undefined) {
     if (method !== 'GET') return methodNotAllowed(['GET']);
     return sendJson(res, 200, runner.info());
+  }
+
+  if (resource === 'artifacts') {
+    // GET /api/artifacts/:id[?download=1] returns the PNG. The id is looked up in the store; the
+    // file path is built by the server from the stored run id and artifact id, never from input.
+    if (idPart === undefined) throw new HttpError(404, 'not_found', 'Not found.');
+    if (method !== 'GET') return methodNotAllowed(['GET']);
+    const record = await store.findScreenshot(idPart);
+    if (record.status !== 'captured') {
+      throw new HttpError(404, 'not_found', 'This capture has no image.');
+    }
+    let bytes: Buffer;
+    try {
+      bytes = await readFile(runner.artifacts.resolve(record.runId, record.id));
+    } catch {
+      throw new HttpError(
+        404,
+        'image_missing',
+        'The image file is missing from the local artifact folder.',
+      );
+    }
+    const download = url.searchParams.get('download') === '1';
+    const fileName = `journeyledger-run-${record.runId.slice(0, 8)}-step-${record.position}-${record.kind}.png`;
+    res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Content-Length': bytes.length,
+      'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${fileName}"`,
+      // Not cached: if the file is later deleted the viewer must say so, not show a stale copy.
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    });
+    res.end(bytes);
+    return;
   }
 
   if (resource === 'runs') {

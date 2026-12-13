@@ -2,6 +2,87 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 5: commands run (2026-12-14, Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19)
+
+| Command                  | Result                                                          |
+| ------------------------ | --------------------------------------------------------------- |
+| `npm run check` (before) | exit 0, 12 files, 181 tests passed (Day 4 baseline)             |
+| `npm run check` (after)  | exit 0 (typecheck, lint, format check), 14 files, **202 tests** |
+| `npm run build`          | exit 0; CSS 24.0 kB (5.5 kB gzip), JS 280 kB (84.7 kB gzip)     |
+
+New automated coverage (real Chromium and the real demo site unless noted):
+
+- **Capture:** three after-step PNGs for a passing desktop run, each linked to its step id,
+  1280×800 read from the file and equal to the recorded size, byte size equal to the file, the
+  first and last image differ; mobile is a separate run with 390×844 images and its own ids;
+  no image data in the JSON file; environment fields present (browser version, Playwright
+  version, time zone, scale factor 1, tested revision `unknown`).
+- **Failure image:** failing assertion gives two after-step images and exactly one `failure`
+  image for step 3, none for skipped step 4.
+- **Capture failure:** a store whose writes always fail (simulated disk full): the run stays
+  `passed`, all three captures are `failed` with the reason, evidence is `incomplete 0 of 3`,
+  and the run summary still says `passed`. Failing run plus failing failure-capture: still
+  `failed`, original assertion text unchanged and not replaced by the disk error.
+- **Timeout:** run limit 2.5 s on a hanging page: `error/run_timeout`, finished well inside
+  15 s, browser disconnected, the cut-off step has no image, step 1 does, evidence
+  `incomplete`; a following run passes with three images.
+- **API:** image by id (200, `image/png`, inline; `?download=1` attachment with an id-built name;
+  bytes equal the file); the same image and run after building a brand-new store, manager and
+  server on the same folder ("restart"); unknown id, six traversal spellings (`..`, encoded
+  slashes and backslashes, a run-id/artifact-id pair, a drive path), no id, wrong method:
+  404 or 405 as JSON; a deleted file: 404 `image_missing` with neither the temp folder nor
+  the word "artifacts" in the body; a capture that failed has no image (404).
+- **Store and older data:** unsafe ids rejected, atomic write leaves no `.tmp`, folders of runs
+  no longer stored are removed, a run without `evidence` loads and reports status `none`, a
+  malformed `evidence` is reported as a damaged file and the file is left in place.
+- **Viewer (jsdom, runs written straight into the data file):** one image per step with alt
+  text, real width and height, open-in-new-tab with `noopener`, download link; no wording that
+  claims a comparison passed; settings list with "Unknown" tested revision and "Not recorded"
+  for a missing value; "Passed" with "Screenshots incomplete (1 of 3)", failed and skipped
+  reasons, also on the run list; failure label and no image for a skipped step; older run with
+  no evidence (no alert, no settings); missing image file; running run.
+
+### Real runs (Browser pane, `npm run dev` with a temporary data file; the real `data/` folder was not touched)
+
+1. `npm run demo:seed` added the project and three journeys.
+2. Ran, from the Test Journeys page: desktop pass, mobile pass, mobile fail. Results: Passed 3/3,
+   Passed 3/3, Failed at step 3 (step 4 skipped).
+3. **The PNGs were opened and looked at.** Desktop step 1 shows "Idle", step 2 "Working...",
+   step 3 "Task complete" (1280×800); mobile step 1 shows "Idle" at 390×844; the failure image
+   of the failing mobile run shows "Task complete" while the assertion expected "Task finished
+   successfully", i.e. the real page at the time of failure. The recorded sizes in the store
+   (1280×800, 390×844) match the images. Identical steps gave byte-identical files across
+   the two mobile runs (9286, 9935, 10232 bytes), which is an observation on this machine only.
+4. Stored environment: Chromium 160.0.8195.19, Playwright 1.66.0, Windows_NT 10.0.26300 (x64),
+   en-US, a local time zone, light scheme, scale factor 1, JourneyLedger revision `0d8f39d`,
+   tested application revision `unknown`. The JSON file contains no PNG data.
+5. Endpoint through both the Vite proxy and the service: 200 `image/png`, attachment name
+   `journeyledger-run-c343932c-step-3-failure.png`, `nosniff`; unknown id and traversal
+   spellings gave 404.
+6. Stopped and restarted the whole stack: all three runs, their "complete 3/3" evidence and
+   the images were still served.
+7. Deleted one PNG behind the app's back: the run page showed "The image file is missing" for
+   that step, with the rest of the page intact. (A first version cached images for an hour and
+   still showed the deleted one; changed to `no-store` and re-verified.)
+8. 375 px: no horizontal overflow, original aspect ratio kept (177×384 thumbnails of 390×844
+   images). The only target measured under 44 px was the "Capture settings" toggle (20 px);
+   it was then given a 44 px minimum height. That last change was **not re-measured** in the
+   browser.
+9. Stack stopped by its process id; no listeners left on 5173, 8787, 4180 and no Chromium
+   processes left.
+
+### Not verified on Day 5
+
+- The "less than 300 ms of the run budget left" skip path and a screenshot that really times out
+  at 3 s: the code exists but no test produces those conditions reliably.
+- A genuine full disk or permission error (write failure is simulated), and a page that crashes
+  while a screenshot is taken.
+- A very tall or very long page, high-DPI displays (device scale factor is always 1) and
+  pages with animations or web fonts; only the small demo page was captured.
+- Keyboard-only and screen-reader use of the viewer (focus styles reviewed by eye only).
+- Identical output on another computer, browser version or operating system (not claimed).
+- Firefox/WebKit, macOS/Linux, and the Day 4 items already listed below.
+
 ## Day 4: commands run (2026-12-14, Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 1259)
 
 | Command                           | Result                                                      |

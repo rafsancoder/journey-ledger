@@ -2,10 +2,11 @@
 
 A local-first visual QA and user-journey evidence tool for small development teams.
 
-> **Status: Day 4 of 10 — saved journeys can be run in Chromium and the results are saved.**
-> A local Playwright runner executes Navigate, Click and Assert text steps against approved
-> local targets and records a result for every step. There is no screenshot capture, visual
-> comparison, accessibility scanning or report generation yet. See
+> **Status: Day 5 of 10 — runs now keep screenshot evidence.** A local Playwright runner
+> executes Navigate, Click and Assert text steps against approved local targets, records a
+> result for every step, and saves a PNG screenshot after each successful step (and a
+> best-effort one of a failed step). Screenshots are **evidence, not a visual check**: there
+> is no baseline, image comparison, accessibility scanning or report generation yet. See
 > [docs/PROGRESS.md](docs/PROGRESS.md) for what is implemented and verified.
 
 ## Goal (planned, not yet built)
@@ -18,7 +19,7 @@ Product hypothesis, to be tested rather than assumed: a lightweight, local-first
 workflow can be useful for students and small teams. JourneyLedger is not a replacement
 for Playwright, Argos or Chromatic; see [docs/DECISIONS.md](docs/DECISIONS.md) (D-001).
 
-## What works today (Day 4)
+## What works today (Day 5)
 
 | Area               | Status                                                                           |
 | ------------------ | -------------------------------------------------------------------------------- |
@@ -28,8 +29,8 @@ for Playwright, Argos or Chromatic; see [docs/DECISIONS.md](docs/DECISIONS.md) (
 | Run results        | **Works.** Saved per step; survive refresh and restart; Test Runs page + detail. |
 | Demo website       | **Works.** `npm run demo`; example journeys via `npm run demo:seed`.             |
 | Overview dashboard | **Works.** Real project, journey and run counts.                                 |
-| Screenshots        | **Not available** (planned Day 5).                                               |
-| Visual baselines   | **Not available** (planned Day 6).                                               |
+| Screenshots        | **Works.** One PNG per executed step; view, open and download on the run page.   |
+| Visual baselines   | **Not available** (planned Day 6), and no image comparison of any kind.          |
 | Accessibility scan | **Not available** (planned Day 7).                                               |
 | Reports            | **Not available** (planned Day 8).                                               |
 | Settings           | **Not available.**                                                               |
@@ -97,19 +98,66 @@ Press Ctrl+C once to stop them all. If you skip the browser install, a run ends 
 ### Try it (about two minutes)
 
 1. With `npm run dev` running, in a second terminal: `npm run demo:seed`. It adds a project
-   "JourneyLedger demo site" and two journeys. Running it again adds nothing twice, and it
-   never changes records you created yourself.
+   "JourneyLedger demo site" and three journeys (desktop pass, mobile pass, mobile fail).
+   Running it again adds nothing twice, and it never changes records you created yourself.
 2. Open **Test Journeys**. Press **Run journey** on "Demo: start task (should pass)". You
    land on the result page, which updates by itself: three steps, all **Passed**. Step 3
    takes about a second because the demo page changes its message 600 ms after the click
    and the assertion waits for it.
 3. Run "Demo: wrong expected text (should fail)". Step 3 **Failed** after 5 s, showing the
    expected text and what the page actually said; step 4 is **Skipped**.
-4. Open **Test Runs**, refresh, or stop and restart `npm run dev`: both results are still
-   there. Edit a journey afterwards and the old results keep the steps they ran.
+4. Run "Demo: start task on mobile (should pass)". Same steps, a 390×844 window: its images
+   are narrow phone-shaped pictures. Desktop and mobile are two separate runs.
+5. Scroll each run page: every step shows its screenshot. Press **Open original** for the
+   full-size PNG or **Download PNG** to save it. The failing run's step 3 shows a **Failure
+   screenshot** and step 4 (skipped) has none.
+6. Open **Test Runs**, refresh, or stop and restart `npm run dev`: all results and images are
+   still there. Edit a journey afterwards and the old results keep the steps they ran.
 
 To test your own app instead: create a project whose base URL is an **approved target**
 (below), create a journey, and press Run journey.
+
+### Screenshot evidence
+
+**When a screenshot is taken.** After every step that **succeeds**, and once, as a
+best-effort picture, after a step that **fails**. Skipped steps get none, and a failing last
+step gets one image, not two. Each run has one viewport (desktop 1280×800 or mobile
+390×844); to compare, run two journeys. The picture is taken of the page exactly as it is,
+in the same browser window: the runner never reloads the page, repeats the failed click or
+waits for a failed assertion to become true, because that would no longer show the failure.
+
+**Capture profile** (recorded with every run and shown under "Capture settings and
+environment"): PNG; the visible viewport only, not the whole scrollable page; one image
+pixel per CSS pixel; text caret hidden; animations left running (nothing is fast-forwarded,
+no element is hidden or changed); at most 3 s per screenshot, and never more than the run's
+remaining time. No fixed sleeps and no waiting for the network to go quiet: a screenshot is
+taken as soon as the step's own completion condition is met.
+
+**Result and evidence are separate.** The run's status (Passed, Failed, ...) comes only
+from the steps. A screenshot that cannot be saved never changes it: a passed step stays
+passed and a failed step keeps its original error. Instead the run page and the run list say,
+for example, **"Passed · screenshots incomplete (2 of 3)"**, and the step shows why ("no space
+left on device", "the run time limit was reached", ...).
+
+**Why a failed run may have no failure screenshot.** The picture is skipped, never forced,
+when the run time limit has expired or is nearly gone (under 0.3 s left), the page or browser
+has crashed or closed, or the screenshot itself failed or timed out. A step cut off by the
+run time limit gets no picture. Shutdown is never delayed to take one.
+
+**Where it is stored.** Images are PNG files in `data/artifacts/<run id>/<artifact id>.png`
+(next to the data file; git-ignored). The JSON store holds only metadata, never image data:
+artifact id, run and step ids, kind (`after-step` or `failure`), status, time, real pixel
+size read from the file, page address, duration and, if missing, the reason. Per run it also
+records the viewport, device scale factor, browser name and version, Playwright version,
+operating system, locale, time zone, colour scheme, the capture settings and the
+JourneyLedger revision. The **tested application's revision is always "unknown"**: nothing
+reliable provides it, and JourneyLedger's own commit says nothing about the site tested.
+Older runs from Day 4 have no screenshots and are shown as "Screenshots were not captured
+for this run." (not as damaged). Images of runs that are no longer kept are deleted with them.
+
+**Not a visual regression test.** These images are not compared with anything; there is no
+approved baseline and no "matches" result. They are not guaranteed to be pixel-identical on
+another computer, browser version or font set. Comparison starts on Day 6.
 
 ### Approved targets and limits
 
@@ -144,9 +192,10 @@ Only one run can be active at a time. Starting another while one is running is r
 ### Where data is stored
 
 `data/journeyledger.json` in the project folder, written by the local service. It holds
-projects, journeys **and run results**. It is **git-ignored** and never committed. To start
-from scratch, stop the app and delete that file. There is no automatic seeding. The newest
-200 runs are kept; older finished runs are dropped.
+projects, journeys **and run results**; screenshots are PNG files in the `artifacts` folder
+beside it. Both are **git-ignored** and never committed. To start from scratch, stop the app
+and delete the `data` folder. There is no automatic seeding. The newest 200 runs are kept;
+older finished runs (and their images) are dropped.
 
 Files written by Day 3 (version 1, no runs) are still read; the first save upgrades them.
 If the file is damaged (not valid JSON, or the wrong shape) the app reports the problem and
@@ -157,8 +206,10 @@ If the file is damaged (not valid JSON, or the wrong shape) the app reports the 
 ```
 shared/                  types.ts, validation.ts  (used by browser AND service)
 server/                  store.ts (JSON store), app.ts (HTTP API), main.ts (entry)
-server/runner/           config.ts (limits, approved origins), executeRun.ts (Playwright),
-                         runManager.ts (one active run, persistence, recovery)
+server/artifacts.ts      ArtifactStore: screenshot files, safe ids, atomic writes, PNG size
+server/runner/           config.ts (limits, approved origins), executeRun.ts (Playwright,
+                         screenshot capture), runManager.ts (one active run, persistence,
+                         recovery, run environment record)
 server/demo/             demoServer.ts (the demo website), seed.ts (example journeys)
 scripts/dev.mjs          starts service + Vite together
 src/
@@ -169,7 +220,8 @@ src/
   features/overview/     OverviewPage (real counts)
   features/projects/     list page, create/edit form
   features/journeys/     list page, create/edit form, StepEditor, stepDraft
-  features/runs/         RunsPage, RunDetailPage (polls while running), RunJourneyButton
+  features/runs/         RunsPage, RunDetailPage (polls while running), RunJourneyButton,
+                         Evidence (screenshot viewer, capture settings)
   pages/                 PlaceholderPage, NotFoundPage
   test/                  setup, helpers, apiHarness (real service behind fake fetch)
 docs/                    ROADMAP, PROGRESS, DECISIONS, VALIDATION
@@ -202,6 +254,10 @@ How it fits together:
   `too_many_steps`.
 - `GET /api/runs` (newest first, summaries), `GET /api/runs/:id` (full result with steps).
 - `GET /api/runner` (active run id, approved origins, limits).
+- `GET /api/artifacts/:id` returns a screenshot PNG (`?download=1` sends it as an attachment).
+  The id is looked up in the store, and the file path is built by the service from the
+  stored run id and artifact id. Unknown ids, captures without an image and unsafe ids give
+  404; a file that was deleted gives 404 `image_missing`. No response contains a file path.
 
 There is no delete, and no endpoint accepts a URL, file path, browser path, command or
 script. Errors look like
@@ -234,6 +290,10 @@ What the runner protects, and what it does not (D-015):
   redirect to another local port is blocked and that port receives no request.
 - Service workers are blocked, popups and navigation away from the approved origin fail the
   step, downloads are off, and each run gets a fresh browser context (no shared cookies).
+- Screenshots stay on your computer in a service-owned folder. Their file names come only
+  from server-made ids (letters, digits, `-`, `_`), so a name or URL can never become a
+  path, and nothing is uploaded or published. Pages can show sensitive data; **review
+  `data/artifacts` before sharing it**. It is excluded from Git.
 - This is a safety net for pages **you** run locally. It is **not a sandbox for hostile
   websites**: it does not cover WebSockets or other non-HTTP traffic, and it cannot protect
   against a browser vulnerability. Do not point the runner at untrusted pages.
@@ -246,7 +306,12 @@ Details in [CLAUDE.md](CLAUDE.md) and D-010 to D-015.
 - Viewport checks only: "Mobile" is a 390×844 window, not device emulation or a real phone.
 - Three step types only; no typing, waiting, hovering or login. Selectors are CSS, checked
   for unsupported syntax but not for being valid CSS.
-- No screenshots, visual comparison, accessibility scanning or reports yet (Days 5 to 8).
+- Screenshots show only the visible viewport (not below the fold), are not compared with
+  anything, may differ slightly between computers, and are not captured when the time
+  budget is nearly spent. No full-page, per-element or video capture, no mask for sensitive
+  areas, no automatic desktop-and-mobile matrix, and the artifact folder is not size-limited
+  beyond keeping the newest 200 runs.
+- No visual comparison, accessibility scanning or reports yet (Days 6 to 8).
 - The request guard buffers whole responses (fine for local dev pages; not for streaming).
 - No delete for projects, journeys or runs; a journey cannot move to another project.
 - A single file store: fine for one person, not for several users or computers. Editing the

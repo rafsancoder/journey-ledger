@@ -1,6 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import type { Browser, BrowserContext, Page } from 'playwright';
 import { chromium, errors } from 'playwright';
-import type { JourneyStep, RunError, StepResult, TestRun } from '../../shared/types.ts';
+import type {
+  CaptureKind,
+  JourneyStep,
+  RunError,
+  ScreenshotRecord,
+  StepResult,
+  TestRun,
+} from '../../shared/types.ts';
+import { SCREENSHOT_PROFILE } from '../../shared/types.ts';
+import type { ArtifactStore } from '../artifacts.ts';
+import { readPngSize } from '../artifacts.ts';
 import type { RunnerLimits } from './config.ts';
 import { checkTarget, resolveStepUrl } from './config.ts';
 
@@ -32,7 +43,16 @@ export interface ExecuteDeps {
   onProgress?: (run: TestRun) => Promise<void>;
   /** Test seam: start the browser. Defaults to headless Chromium. */
   launchBrowser?: (launchTimeoutMs: number) => Promise<Browser>;
+  /** Where screenshots are saved. Without it (and without `run.evidence`) nothing is captured. */
+  artifacts?: ArtifactStore;
+  /** Test seam: artifact id generator. */
+  newArtifactId?: () => string;
 }
+
+/** A capture needs at least this much of the run's time budget left, or it is skipped. */
+const MIN_CAPTURE_BUDGET_MS = 300;
+/** Kept back from the budget so a capture can never be the reason the run times out. */
+const CAPTURE_SAFETY_MS = 150;
 
 /** A failure that belongs to the step being executed. */
 class StepFailure extends Error {}
@@ -82,6 +102,96 @@ export async function executeRun(run: TestRun, deps: ExecuteDeps): Promise<void>
   let runError: RunError | undefined;
   let currentIndex = -1;
 
+  /**
+   * Screenshot of the page exactly as it is now, in the existing context. It never reopens the
+   * page, repeats an action or waits for anything, so a failure image shows the real failure.
+   * It never throws: a capture problem is recorded next to the step, and the step's own result
+   * (and any assertion or navigation error) is left exactly as it was.
+   *
+   * The screenshot has its own Playwright timeout (not a Promise.race that would leave the
+   * browser working), limited by what is left of the run's time budget. If the budget is
+   * nearly gone, the page is closed, or the run has ended, the capture is skipped and the
+   * reason is recorded, so required shutdown is never delayed.
+   */
+  const capture = async (page: Page, result: StepResult, kind: CaptureKind) => {
+    const evidence = run.evidence;
+    if (!evidence || !deps.artifacts) return;
+    const id = deps.newArtifactId ? deps.newArtifactId() : randomUUID();
+    const base = {
+      id,
+      runId: run.id,
+      stepId: result.stepId,
+      position: result.position,
+      kind,
+      capturedAt: new Date().toISOString(),
+    };
+    const record = (
+      extra: Partial<ScreenshotRecord> & Pick<ScreenshotRecord, 'status'>,
+    ) => {
+      evidence.screenshots.push({ ...base, ...extra });
+    };
+
+    const remaining = limits.runMs - (Date.now() - startedAtMs);
+    if (finished || timedOut) {
+      return record({
+        status: 'skipped',
+        reason: 'The run time limit was reached, so no screenshot was taken.',
+      });
+    }
+    if (remaining < MIN_CAPTURE_BUDGET_MS) {
+      return record({
+        status: 'skipped',
+        reason: 'Too little of the run time limit was left to take a screenshot.',
+      });
+    }
+    if (page.isClosed() || !browser?.isConnected()) {
+      return record({
+        status: 'skipped',
+        reason: 'The page or browser was already closed, so no screenshot was taken.',
+      });
+    }
+
+    const timeout = Math.max(
+      1,
+      Math.min(SCREENSHOT_PROFILE.timeoutMs, remaining - CAPTURE_SAFETY_MS),
+    );
+    const started = Date.now();
+    try {
+      const pageUrl = page.url();
+      const png = await page.screenshot({
+        type: 'png',
+        fullPage: false,
+        scale: SCREENSHOT_PROFILE.scale,
+        caret: SCREENSHOT_PROFILE.caret,
+        animations: SCREENSHOT_PROFILE.animations,
+        timeout,
+      });
+      const size = readPngSize(png);
+      // The record is added only after the file is safely on disk.
+      await deps.artifacts.write(run.id, id, png);
+      record({
+        status: 'captured',
+        durationMs: Date.now() - started,
+        width: size.width,
+        height: size.height,
+        byteSize: png.length,
+        pageUrl,
+      });
+    } catch (error) {
+      record({
+        status: 'failed',
+        durationMs: Date.now() - started,
+        reason: timedOut
+          ? 'The run time limit was reached while taking the screenshot.'
+          : `Screenshot failed: ${
+              error instanceof errors.TimeoutError
+                ? `it did not finish within ${seconds(timeout)}`
+                : errorText(error)
+            }`,
+      });
+    }
+  };
+
   try {
     const target = checkTarget(run.project.baseUrl, deps.approvedOrigins);
     if (!target.ok) throw new SetupFailure(target.message);
@@ -96,6 +206,7 @@ export async function executeRun(run: TestRun, deps: ExecuteDeps): Promise<void>
       throw new LaunchFailure(describeLaunchError(error));
     }
     if (timedOut) throw new RunTimedOut();
+    if (run.evidence) run.evidence.environment.browserVersion = browser.version();
 
     // 2. Fresh isolated context: no cookies or storage shared with any other run.
     context = await browser.newContext({
@@ -180,6 +291,28 @@ export async function executeRun(run: TestRun, deps: ExecuteDeps): Promise<void>
       );
     }
 
+    // Record what the page actually reports (not what we hoped to configure). Fixed code, no
+    // user input; a problem here is ignored because it only affects optional metadata.
+    if (run.evidence) {
+      try {
+        const effective = await page.evaluate(() => ({
+          locale: navigator.language,
+          timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          colorScheme: matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light',
+          deviceScaleFactor: window.devicePixelRatio,
+        }));
+        const env = run.evidence.environment;
+        env.locale = effective.locale;
+        env.timezoneId = effective.timezoneId;
+        env.colorScheme = effective.colorScheme;
+        env.deviceScaleFactor = effective.deviceScaleFactor;
+      } catch {
+        run.notes.push('Could not read the browser locale, time zone or colour scheme.');
+      }
+    }
+
     // 4b. Steps.
     for (let index = 0; index < run.steps.length; index += 1) {
       currentIndex = index;
@@ -197,6 +330,8 @@ export async function executeRun(run: TestRun, deps: ExecuteDeps): Promise<void>
         );
         result.status = 'passed';
         result.durationMs = Date.now() - stepStart;
+        // Evidence is separate from the result: a capture problem cannot change `passed`.
+        await capture(page, result, 'after-step');
       } catch (error) {
         result.durationMs = Date.now() - stepStart;
         if (timedOut) throw new RunTimedOut();
@@ -208,6 +343,9 @@ export async function executeRun(run: TestRun, deps: ExecuteDeps): Promise<void>
         if (!(error instanceof StepFailure) && browser && !browser.isConnected()) {
           throw new InternalFailure('The browser closed unexpectedly during the run.');
         }
+        // One best-effort picture of the page as it is right now, before cleanup. Never
+        // reopens the page or repeats the failed action.
+        await capture(page, result, 'failure');
         break; // stop; remaining steps are marked skipped below
       }
       await progress();

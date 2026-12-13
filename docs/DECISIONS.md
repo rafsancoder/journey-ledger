@@ -282,6 +282,93 @@ because its result does not depend on CSS. Selectors that match several elements
 Playwright locators, so a CSS selector may use Playwright's CSS extensions (for example
 `:has-text()`); engine prefixes such as `xpath=` are still rejected at save time.
 
+## D-016: Screenshot capture policy (Day 5)
+
+What and when: one PNG of the **visible viewport** (not the full page) after each step that
+succeeded, plus one best-effort PNG after a step that failed, taken before cleanup. Skipped
+steps get nothing and a failed last step gets one image (the failure image replaces the
+after-step image; it is never captured twice). One viewport per run: desktop and mobile
+evidence come from two separate runs, with no automatic matrix and no parallel runs.
+
+Same scene, not a recreated one: capture uses the existing page in the existing context. It
+never reloads the page, repeats the failed action or waits for a failed assertion to become
+true, because any of those would no longer be the original failure.
+
+Profile (`SCREENSHOT_PROFILE` in `shared/types.ts`, checked against the installed Playwright
+1.66 typings): `type: png`, `fullPage: false`, `scale: css` (one image pixel per CSS pixel, so
+image size equals the viewport size and does not depend on a display's scale), `caret: hide`
+(the Playwright default; a blinking caret would randomly appear in some images and not
+others), `animations: allow` (Playwright's default; we do not fast-forward or cancel page
+animations, nor hide elements or edit content). The profile and the values actually seen
+(locale, time zone, colour scheme and device scale factor read from the page itself) are
+saved with each run. Rejected: `animations: disabled` (it would change what the page does
+while we collect evidence; revisit with Day 6 comparisons), masks, full-page capture, JPEG.
+
+No extra waiting: a capture happens as soon as the step's own completion condition is met
+(navigation `load`, click actionability, assertion found or failed). No sleeps and no
+`networkidle`. The demo site is deterministic (local assets, a 600 ms status change), which is
+why images of the same step are byte-identical between runs on this machine. That is observed
+here, not promised: other machines, browser versions and font sets may differ.
+
+Time and cleanup: each capture uses Playwright's own `timeout` (3 s, never more than the
+run's remaining budget minus 150 ms), so the operation really stops; no `Promise.race` is used
+to abandon a screenshot that keeps running. Capture is skipped, with the reason recorded, if
+the run timer has fired, under 300 ms remain, or the page or browser is closed. The run
+orchestrator still alone closes the context and browser in its `finally`; capture never
+closes anything, and capture finishes before cleanup starts, so they cannot race.
+
+Result and evidence are separate: a capture never throws into the step logic. A passed step
+stays passed if its picture fails, and a failed step keeps its assertion or navigation error
+if its failure picture also fails (tested with a store whose writes always fail). A hard run
+timeout follows the unchanged D-014 rules and the cut-off step gets no picture. Completeness
+is derived, not stored (`summariseEvidence`): `complete` when every executed step has an
+image, `incomplete` otherwise, `none` for runs with no evidence record. The UI shows it
+beside the result, e.g. "Passed · screenshots incomplete (2 of 3)".
+
+## D-017: Artifact storage, retrieval and environment record (Day 5)
+
+Files on disk, metadata in JSON: `<data folder>/artifacts/<run id>/<artifact id>.png`, next to
+the data file (so tests and a custom `JOURNEYLEDGER_DATA_FILE` stay isolated and one `data/`
+folder holds everything). Never Base64 in the JSON (it would bloat every read and write of
+the single store file). `data/` is already git-ignored.
+
+Ids: artifact ids are random UUIDs made by the server. Ids and run ids must match
+`[A-Za-z0-9_-]{1,64}`, so `..`, slashes, dots, backslashes and drive letters cannot occur, and
+the resolved path is also checked to still lie inside the artifact root. User-entered names
+and URLs never reach a path. A write goes to a temporary name, is flushed, and is renamed into
+place; the JSON record is added only after that, so a half-written file is never published as
+a completed artifact. The record keeps the real pixel size read from the PNG header (not an
+assumption from the viewport), byte size, page address, capture time and duration.
+
+Retrieval: `GET /api/artifacts/:id` finds the record in the store, builds the path from its
+stored run id and artifact id, and returns `image/png` with `nosniff`, a restrictive CSP and
+`Cache-Control: no-store`. Not cached on purpose: an early version used a one-hour cache and
+the real browser kept showing a deleted image; with `no-store` a deleted file shows "The image
+file is missing". `?download=1` only switches `Content-Disposition` to `attachment`; the file
+name is built from ids and position. Errors never include a path.
+
+Schema: still version 2. `evidence` is an optional field on a run, so Day 4 runs load unchanged
+and show "Screenshots were not captured for this run". A malformed `evidence` is reported as a
+damaged file (and never overwritten), the same as other shape problems (D-013).
+
+Environment per run (`CaptureEnvironment`): viewport, device scale factor, browser name and
+version (`browser.version()`), Playwright version, OS (`os.type/release/arch`), locale, time
+zone and colour scheme (read from the page by fixed code with no user input), settings. The
+**JourneyLedger revision** is `git rev-parse --short HEAD` of this checkout, read once at
+startup with a fixed command (no user input) and left out if unavailable. The **tested
+application's revision is always `unknown`**: nothing reliable provides it, and JourneyLedger's
+commit does not identify the site tested; the UI says so. Optional fields show "Not recorded"
+rather than a guess.
+
+Retention: the store keeps the newest 200 runs (D-013). When a run is dropped its image folder
+is deleted too (only direct children of the artifact root with safe names, and only using ids
+of a store that was just read successfully). There is no other size limit yet.
+
+Viewer: reuses existing components; images are plain `<img>` with their real width and height
+declared (aspect ratio kept, thumbnail capped in height), a link that opens the original in a
+new tab, and a download link. No viewer library. A missing file shows a message, a failed or
+skipped capture shows its reason, and the page always says screenshots are not a comparison.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```
