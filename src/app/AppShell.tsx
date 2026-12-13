@@ -1,21 +1,26 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
-import { routeFromHash, type RouteDef } from './routes';
+import { resolveLocation, type AppLocation } from './routes';
 import { useHash } from './useHash';
 
 const DESKTOP_QUERY = '(min-width: 1024px)'; // Tailwind `lg`
 
 interface AppShellProps {
-  /** Receives the resolved route (or `undefined` for an unknown hash) and renders the page. */
-  children: (route: RouteDef | undefined) => ReactNode;
+  /** Receives the resolved location (or `undefined` for an unknown hash) and renders the page. */
+  children: (location: AppLocation | undefined) => ReactNode;
 }
 
 export function AppShell({ children }: AppShellProps) {
   const hash = useHash();
-  const route = routeFromHash(hash);
-  const pageTitle = route?.title ?? 'Page not found';
-  const routeKey = route?.id ?? `unknown:${hash}`;
+  const location = resolveLocation(hash);
+  const route = location?.route;
+  const pageTitle = location?.title ?? 'Page not found';
+  // Changes whenever the visible page changes (including list -> new -> edit), so focus
+  // moves to the new heading each time.
+  const routeKey = location
+    ? `${location.route.id}:${location.view.kind}:${location.view.kind === 'edit' ? location.view.id : ''}`
+    : `unknown:${hash}`;
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
@@ -126,7 +131,7 @@ export function AppShell({ children }: AppShellProps) {
           tabIndex={-1}
           className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8"
         >
-          {children(route)}
+          {children(location)}
         </main>
       </div>
     </div>

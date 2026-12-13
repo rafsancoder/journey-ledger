@@ -1,0 +1,359 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
+import path from 'node:path';
+import type {
+  JourneyStep,
+  Project,
+  StepInput,
+  StoreData,
+  TestJourney,
+} from '../shared/types.ts';
+import { SCHEMA_VERSION } from '../shared/types.ts';
+import type { FieldErrors } from '../shared/validation.ts';
+import { validateJourneyInput, validateProjectInput } from '../shared/validation.ts';
+
+/** Input failed validation. `fields` maps a field path to a message. */
+export class ValidationError extends Error {
+  readonly fields: FieldErrors;
+  constructor(fields: FieldErrors) {
+    super('The submitted data is not valid.');
+    this.name = 'ValidationError';
+    this.fields = fields;
+  }
+}
+
+export class NotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'NotFoundError';
+  }
+}
+
+/** The data file exists but cannot be trusted. It is never overwritten automatically. */
+export class StoreCorruptError extends Error {
+  readonly filePath: string;
+  constructor(filePath: string, detail: string) {
+    super(
+      `The data file ${filePath} could not be read: ${detail} Fix or move the file; JourneyLedger will not overwrite it.`,
+    );
+    this.name = 'StoreCorruptError';
+    this.filePath = filePath;
+  }
+}
+
+export interface StoreOptions {
+  /** Absolute path of the JSON file. Chosen by the server operator, never by a client. */
+  filePath: string;
+  /** Injectable for tests. */
+  now?: () => Date;
+  newId?: () => string;
+}
+
+const emptyData = (): StoreData => ({
+  schemaVersion: SCHEMA_VERSION,
+  projects: [],
+  journeys: [],
+});
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const isIsoDate = (v: unknown): v is string =>
+  typeof v === 'string' && !Number.isNaN(Date.parse(v));
+
+const isString = (v: unknown): v is string => typeof v === 'string' && v !== '';
+
+/**
+ * Check a parsed file against the schema, reusing the same validators as the API so there is
+ * one definition of "valid". Throws StoreCorruptError describing the first problem found.
+ */
+function parseStoreData(raw: unknown, filePath: string): StoreData {
+  const fail = (detail: string): never => {
+    throw new StoreCorruptError(filePath, detail);
+  };
+  if (!isRecord(raw)) return fail('The top level is not a JSON object.');
+  if (raw.schemaVersion !== SCHEMA_VERSION) {
+    return fail(
+      `Unsupported schemaVersion ${JSON.stringify(raw.schemaVersion)} (expected ${SCHEMA_VERSION}).`,
+    );
+  }
+  if (!Array.isArray(raw.projects) || !Array.isArray(raw.journeys)) {
+    return fail('"projects" and "journeys" must both be arrays.');
+  }
+
+  const projects: Project[] = [];
+  const projectIds = new Set<string>();
+  raw.projects.forEach((entry: unknown, index: number) => {
+    if (
+      !isRecord(entry) ||
+      !isString(entry.id) ||
+      !isIsoDate(entry.createdAt) ||
+      !isIsoDate(entry.updatedAt)
+    ) {
+      return fail(`projects[${index}] is missing a valid id, createdAt or updatedAt.`);
+    }
+    const checked = validateProjectInput(entry);
+    if (!checked.ok)
+      return fail(`projects[${index}] is invalid (${Object.values(checked.errors)[0]}).`);
+    if (projectIds.has(entry.id))
+      return fail(`projects[${index}] repeats id ${entry.id}.`);
+    projectIds.add(entry.id);
+    projects.push({
+      id: entry.id,
+      ...checked.value,
+      createdAt: entry.createdAt,
+      updatedAt: entry.updatedAt,
+    });
+  });
+
+  const journeys: TestJourney[] = [];
+  const journeyIds = new Set<string>();
+  raw.journeys.forEach((entry: unknown, index: number) => {
+    if (
+      !isRecord(entry) ||
+      !isString(entry.id) ||
+      !isIsoDate(entry.createdAt) ||
+      !isIsoDate(entry.updatedAt)
+    ) {
+      return fail(`journeys[${index}] is missing a valid id, createdAt or updatedAt.`);
+    }
+    const checked = validateJourneyInput(entry);
+    if (!checked.ok)
+      return fail(`journeys[${index}] is invalid (${Object.values(checked.errors)[0]}).`);
+    if (journeyIds.has(entry.id))
+      return fail(`journeys[${index}] repeats id ${entry.id}.`);
+    if (!projectIds.has(checked.value.projectId)) {
+      return fail(`journeys[${index}] refers to a project that does not exist.`);
+    }
+    journeyIds.add(entry.id);
+    const steps: JourneyStep[] = checked.value.steps.map((step, stepIndex) => {
+      if (step.id === undefined)
+        return fail(`journeys[${index}].steps[${stepIndex}] has no id.`);
+      return step as JourneyStep;
+    });
+    const { projectId, name, description, viewport } = checked.value;
+    journeys.push({
+      id: entry.id,
+      projectId,
+      name,
+      ...(description === undefined ? {} : { description }),
+      viewport,
+      steps,
+      createdAt: entry.createdAt,
+      updatedAt: entry.updatedAt,
+    });
+  });
+
+  return { schemaVersion: SCHEMA_VERSION, projects, journeys };
+}
+
+/**
+ * Server-owned JSON persistence.
+ *
+ * - Every operation (reads included) runs through one promise queue, so a read-modify-write
+ *   can never interleave with another and lose its changes.
+ * - Writes go to a temporary file in the same directory and are then renamed over the live
+ *   file, so a crash mid-write cannot leave a half-written data file.
+ * - A missing file is an empty store. A malformed file is an error and is left untouched.
+ */
+export class JsonStore {
+  readonly filePath: string;
+  readonly #now: () => Date;
+  readonly #newId: () => string;
+  #queue: Promise<unknown> = Promise.resolve();
+
+  constructor(options: StoreOptions) {
+    this.filePath = options.filePath;
+    this.#now = options.now ?? (() => new Date());
+    this.#newId = options.newId ?? (() => randomUUID());
+  }
+
+  #run<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.#queue.then(task);
+    // A failed task must not poison the queue for the next caller.
+    this.#queue = result.catch(() => undefined);
+    return result;
+  }
+
+  async #load(): Promise<StoreData> {
+    let text: string;
+    try {
+      text = await readFile(this.filePath, 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyData();
+      throw error;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch (error) {
+      throw new StoreCorruptError(
+        this.filePath,
+        `It is not valid JSON (${(error as Error).message}).`,
+      );
+    }
+    return parseStoreData(parsed, this.filePath);
+  }
+
+  async #save(data: StoreData): Promise<void> {
+    const directory = path.dirname(this.filePath);
+    await mkdir(directory, { recursive: true });
+    const tempPath = `${this.filePath}.${process.pid}.${randomUUID()}.tmp`;
+    try {
+      const handle = await open(tempPath, 'w');
+      try {
+        await handle.writeFile(`${JSON.stringify(data, null, 2)}\n`, 'utf8');
+        await handle.sync(); // flush to disk before the rename makes it the live file
+      } finally {
+        await handle.close();
+      }
+      await renameWithRetry(tempPath, this.filePath);
+    } catch (error) {
+      await unlink(tempPath).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  /** Read-modify-write under the queue. `change` mutates the data it is given. */
+  #mutate<T>(change: (data: StoreData) => T): Promise<T> {
+    return this.#run(async () => {
+      const data = await this.#load();
+      const result = change(data);
+      await this.#save(data);
+      return result;
+    });
+  }
+
+  listProjects(): Promise<Project[]> {
+    return this.#run(async () => (await this.#load()).projects);
+  }
+
+  getProject(id: string): Promise<Project> {
+    return this.#run(async () => {
+      const project = (await this.#load()).projects.find((p) => p.id === id);
+      if (!project) throw new NotFoundError('Project not found.');
+      return project;
+    });
+  }
+
+  createProject(raw: unknown): Promise<Project> {
+    const checked = validateProjectInput(raw);
+    if (!checked.ok) return Promise.reject(new ValidationError(checked.errors));
+    return this.#mutate((data) => {
+      const timestamp = this.#now().toISOString();
+      const project: Project = {
+        id: this.#newId(),
+        ...checked.value,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      data.projects.push(project);
+      return project;
+    });
+  }
+
+  /** Replaces the editable fields. `id` and `createdAt` are always preserved. */
+  updateProject(id: string, raw: unknown): Promise<Project> {
+    const checked = validateProjectInput(raw);
+    if (!checked.ok) return Promise.reject(new ValidationError(checked.errors));
+    return this.#mutate((data) => {
+      const index = data.projects.findIndex((p) => p.id === id);
+      const existing = data.projects[index];
+      if (!existing) throw new NotFoundError('Project not found.');
+      const updated: Project = {
+        id: existing.id,
+        ...checked.value,
+        createdAt: existing.createdAt,
+        updatedAt: this.#now().toISOString(),
+      };
+      data.projects[index] = updated;
+      return updated;
+    });
+  }
+
+  listJourneys(projectId?: string): Promise<TestJourney[]> {
+    return this.#run(async () => {
+      const { journeys } = await this.#load();
+      return projectId === undefined
+        ? journeys
+        : journeys.filter((j) => j.projectId === projectId);
+    });
+  }
+
+  getJourney(id: string): Promise<TestJourney> {
+    return this.#run(async () => {
+      const journey = (await this.#load()).journeys.find((j) => j.id === id);
+      if (!journey) throw new NotFoundError('Journey not found.');
+      return journey;
+    });
+  }
+
+  createJourney(raw: unknown): Promise<TestJourney> {
+    const checked = validateJourneyInput(raw);
+    if (!checked.ok) return Promise.reject(new ValidationError(checked.errors));
+    return this.#mutate((data) => {
+      if (!data.projects.some((p) => p.id === checked.value.projectId)) {
+        throw new ValidationError({ projectId: 'The selected project does not exist.' });
+      }
+      const timestamp = this.#now().toISOString();
+      const { steps, ...rest } = checked.value;
+      const journey: TestJourney = {
+        id: this.#newId(),
+        ...rest,
+        steps: this.#withStepIds(steps),
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      data.journeys.push(journey);
+      return journey;
+    });
+  }
+
+  /** `id`, `createdAt` and `projectId` are preserved; moving a journey between projects is not supported. */
+  updateJourney(id: string, raw: unknown): Promise<TestJourney> {
+    const checked = validateJourneyInput(raw);
+    if (!checked.ok) return Promise.reject(new ValidationError(checked.errors));
+    return this.#mutate((data) => {
+      const index = data.journeys.findIndex((j) => j.id === id);
+      const existing = data.journeys[index];
+      if (!existing) throw new NotFoundError('Journey not found.');
+      if (checked.value.projectId !== existing.projectId) {
+        throw new ValidationError({
+          projectId: 'A journey cannot be moved to a different project.',
+        });
+      }
+      const { steps, ...rest } = checked.value;
+      const updated: TestJourney = {
+        id: existing.id,
+        ...rest,
+        steps: this.#withStepIds(steps),
+        createdAt: existing.createdAt,
+        updatedAt: this.#now().toISOString(),
+      };
+      data.journeys[index] = updated;
+      return updated;
+    });
+  }
+
+  /** Give each step a stable id: keep the client's, generate one when it is missing. */
+  #withStepIds(steps: StepInput[]): JourneyStep[] {
+    return steps.map(
+      (step) => ({ ...step, id: step.id ?? this.#newId() }) as JourneyStep,
+    );
+  }
+}
+
+/** On Windows an antivirus scanner can briefly hold the target open; retry a few times. */
+async function renameWithRetry(from: string, to: string): Promise<void> {
+  const transient = new Set(['EPERM', 'EBUSY', 'EACCES']);
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? '';
+      if (attempt >= 4 || !transient.has(code)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+    }
+  }
+}

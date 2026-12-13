@@ -1,5 +1,72 @@
 # Progress log
 
+## Day 3: 2026-12-13
+
+**Intended milestone.** Project and test-journey management with reliable local JSON
+persistence, replacing the Day 2 demonstration data.
+
+**Status: implemented and verified; awaiting owner review. Not committed or pushed yet.**
+
+**Day 2 review.** `main` equal to `origin/main` at `9762266`; `npm run check` passed (48
+tests) before any change.
+
+### What was done
+
+- Data model and validation shared by browser and service (`shared/`): `Project`,
+  `TestJourney`, three step types as a discriminated union with stable ids, a
+  `schemaVersion`. Loopback-only base URLs, relative navigate paths, CSS-only selectors,
+  literal "contains" text assertions, length limits (D-012).
+- Local service (`server/`, plain `node:http`, 127.0.0.1:8787) with a JSON file store:
+  serialised read-modify-write, temp-file + fsync + rename, retry on Windows file locks,
+  missing file = empty app, malformed file = clear error and never overwritten (D-010,
+  D-011).
+- Projects: list, create, edit, empty/loading/saving/success/error states, field errors
+  beside fields, input kept on failure, no delete.
+- Journeys: list (project, viewport, step summary, "Not run"), create, edit, project select,
+  viewport, ordered step editor (add, choose type, move up/down, remove) with plain controls
+  and a live-region announcement; server re-validates everything.
+- Overview now shows persisted counts; runs, comparisons and scans say "none yet". Demo
+  data, the `DemoBadge` and the demo panels were deleted (supersedes D-009).
+- Hash router extended with `#/projects/<id>` style routes (resolves the D-008 "revisit").
+- `npm run dev` starts service and web app together. Docs updated.
+
+### Files changed
+
+New: `shared/*`, `server/*`, `scripts/dev.mjs`, `src/api/*`, `src/features/projects/*`,
+`src/features/journeys/*`, `src/components/{Field,Notice,LoadStates,styles}`,
+`src/test/{apiHarness,helpers}.ts`, `src/features/workflow.test.tsx`.
+Rewritten: `src/App.tsx`, `src/App.test.tsx`, `src/app/routes.ts(+test)`, `AppShell`,
+`OverviewPage`, `README.md`, docs. Deleted: `src/data/{demoData,summarise}(+test)`,
+`RecentRunsTable`, `VisualChangesPanel`, `AccessibilityPanel`, `DemoBadge`.
+Config: `package.json` (scripts, engines), `tsconfig.json`, `vite.config.ts`,
+`eslint.config.js`, `.gitignore` (`data/`, `*.tmp`).
+
+### Tests executed and actual results
+
+`npm run check`: exit 0, 9 files, **151 tests passed**. `npm run build` exit 0. Manual
+browser walkthrough including a real restart of the application. Details and what was
+_not_ checked: `docs/VALIDATION.md`.
+
+### Known issues and limitations
+
+- Nothing can run yet; journeys have no results.
+- No delete; a journey's project cannot change; last save wins across two tabs.
+- Selectors are screened for unsupported syntax, not validated as CSS; Day 4 must handle
+  selector errors at run time.
+- Tightening a validation rule later can make old saved data unreadable (strict read
+  validation); that needs a `schemaVersion` bump (D-012).
+- Windows and one Chromium-based browser only. Node must be 22.18+ (type stripping).
+
+### Commit SHA
+
+Not committed yet (awaiting approval).
+
+### Next planned milestone
+
+Day 4: a Playwright runner that executes a saved journey's steps against the project's
+local base URL. It reads the journeys saved today and must keep the loopback allowlist.
+Not started.
+
 ## Day 2: 2026-12-12
 
 **Intended milestone.** Responsive frontend foundation and dashboard shell, using clearly

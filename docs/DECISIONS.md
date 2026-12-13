@@ -105,6 +105,73 @@ look functional but are not: the only buttons are the working menu open/close bu
 Visual-change images are drawn wireframes with no diff percentages, and there are no
 approve buttons. Data types in `src/data/types.ts` are placeholders that Day 3 replaces.
 
+## D-008 update (Day 3)
+
+The "revisit on Day 3" note is resolved: the dependency-free hash router was kept and
+extended with parameterised locations (`#/projects/new`, `#/projects/<id>`, same for
+journeys) in `resolveLocation`. Still about 60 lines and unit-tested. React Router remains
+unnecessary for one level of detail pages.
+
+## D-009 superseded (Day 3)
+
+The demonstration data, its labels and the derived-totals function were deleted. The
+dashboard shows persisted counts only; unbuilt areas say "No runs yet", "No comparisons are
+available yet" and "No scans run yet". Mixing demo and real numbers was rejected as
+misleading. Data types now live in `shared/types.ts`.
+
+## D-010: Local service and its security boundary (Day 3)
+
+A plain `node:http` service (no framework) bound to `127.0.0.1` only, default port 8787.
+Protections: refuse any `Host` that is not loopback (DNS rebinding), refuse any `Origin`
+that is not loopback, send no CORS headers (the browser reaches it through Vite's same-origin
+`/api` proxy), require `application/json` on writes (415), cap bodies at 256 KB (413),
+404 for bad ids, 405 for bad methods. Errors never include stack traces; an unexpected failure returns a generic message. The one deliberate exception is the corrupt-store error, which names the data file so the owner can repair it (acceptable on a loopback-only service). No
+endpoint fetches a URL, reads arbitrary files, or runs anything. Node runs the `.ts` files
+directly (type stripping), so `engines` is `^22.18.0 || ^24.0.0 || >=26.0.0` and the code
+avoids enums and parameter properties (`erasableSyntaxOnly`). Alternative rejected: Express
+or Fastify, because five routes do not justify a dependency to audit.
+Limit: loopback binding protects against other machines, not against other programs or
+users on the same computer. There is no authentication by design (CLAUDE.md).
+
+## D-011: JSON file store (Day 3)
+
+One file, `data/journeyledger.json` (override with `JOURNEYLEDGER_DATA_FILE`), owned by the
+service; not `localStorage`, so data does not depend on the browser profile and Day 4's
+runner can read it. Every operation is queued so overlapping creates cannot lose records
+(verified by a test that fails when the queue is removed). Writes go to a temp file, are
+flushed, then renamed over the target; rename is retried on Windows `EPERM/EBUSY/EACCES`.
+A missing file is an empty store. A file that is not valid JSON, has the wrong shape, or
+contains a journey whose project is missing is reported as a corrupt store and is **never
+overwritten**; the owner repairs or moves it. `data/` and `*.tmp` are git-ignored; nothing
+reseeds it. Alternatives rejected: SQLite or another database (needs approval, overkill
+for this size), one file per record (harder to keep consistent). Limits: single user, last
+save wins, whole file rewritten on each save.
+
+## D-012: Data model and step semantics (Day 3)
+
+- `Project { id, name, description?, baseUrl, createdAt, updatedAt }`; `TestJourney { id,
+projectId, name, description?, viewport: desktop|mobile, steps[], createdAt, updatedAt }`;
+  store has `schemaVersion: 1`. No migration framework until a second version exists.
+- Steps are data, a discriminated union with a stable id: `navigate{path}`,
+  `click{selector}`, `assert-text{selector, expectedText}`. No script, shell, or regex step.
+- `assert-text` means "the element's text contains `expectedText`", exact and case-sensitive.
+- Selectors are plain CSS. Engine prefixes (`xpath=`, `text=`, `internal:role=`), leading
+  `//` or `..`, and `>>` chaining are rejected so Playwright-specific syntax cannot be
+  smuggled in. This screens syntax; it does not prove the CSS is valid.
+- Navigate paths start with a single `/`; `//`, backslashes, `://`, whitespace and `.`/`..`
+  segments are rejected so a path cannot leave the project's base URL.
+- Base URLs: http/https, host `localhost`, `127.0.0.1` or `[::1]`, no credentials, query or
+  hash, stored without trailing slash.
+- Limits: name 100, description 500, base URL 200, path 500, selector 300, expected text
+  500, at most 50 steps; control characters rejected. Unknown properties are dropped.
+- Editing preserves `id` and `createdAt` and changes `updatedAt`; step ids survive reorder.
+  A journey's `projectId` is immutable (avoids orphan and cross-project surprises).
+- The same validators run on write and on read of the file. Consequence: **tightening a
+  rule later can make previously saved data unreadable**, so it needs a `schemaVersion` bump
+  and a conversion step.
+- No delete in Day 3: deleting a project would need a decision about its journeys, runs and
+  evidence. Deferred, not forgotten.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```
@@ -117,6 +184,6 @@ Local JSON store              -- journeys/ (committed), .journeyledger/ (ignored
 Reports (HTML + Markdown)     -- stamped with `git rev-parse HEAD` when available
 ```
 
-Data model sketch (finalised Day 3): `Project { name, baseUrl }`,
+Data model (finalised Day 3, see D-012): `Project { name, baseUrl }`,
 `Journey { id, name, steps[] }`, `Run { id, commit?, results[] }`,
 `Baseline { journeyId, viewport, approvedAt, file }`.

@@ -1,13 +1,31 @@
 import { AppShell } from './app/AppShell';
-import type { RouteDef } from './app/routes';
+import type { AppLocation } from './app/routes';
+import { JourneyCreatePage, JourneyEditPage } from './features/journeys/JourneyFormPage';
+import { JourneysPage } from './features/journeys/JourneysPage';
 import { OverviewPage } from './features/overview/OverviewPage';
+import { ProjectCreatePage, ProjectEditPage } from './features/projects/ProjectFormPage';
+import { ProjectsPage } from './features/projects/ProjectsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 
-function renderPage(route: RouteDef | undefined) {
-  if (!route) return <NotFoundPage />;
-  if (route.id === 'overview') return <OverviewPage />;
-  return <PlaceholderPage route={route} />;
+function renderPage(location: AppLocation | undefined) {
+  if (!location) return <NotFoundPage />;
+  const { route, view } = location;
+
+  switch (route.id) {
+    case 'overview':
+      return <OverviewPage />;
+    case 'projects':
+      if (view.kind === 'new') return <ProjectCreatePage />;
+      if (view.kind === 'edit') return <ProjectEditPage key={view.id} id={view.id} />;
+      return <ProjectsPage />;
+    case 'journeys':
+      if (view.kind === 'new') return <JourneyCreatePage />;
+      if (view.kind === 'edit') return <JourneyEditPage key={view.id} id={view.id} />;
+      return <JourneysPage />;
+    default:
+      return <PlaceholderPage route={route} />;
+  }
 }
 
 export function App() {

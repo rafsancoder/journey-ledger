@@ -1,0 +1,219 @@
+import http from 'node:http';
+import type { ApiErrorBody } from '../shared/types.ts';
+import { isLoopbackHostname } from '../shared/validation.ts';
+import { JsonStore, NotFoundError, StoreCorruptError, ValidationError } from './store.ts';
+
+/**
+ * The local HTTP API.
+ *
+ * Security boundary (see CLAUDE.md and docs/DECISIONS.md D-010):
+ * - The caller binds it to 127.0.0.1 only.
+ * - Requests whose Host or Origin is not a loopback name are refused. This blocks DNS
+ *   rebinding (a web page re-pointing its own hostname at 127.0.0.1) and other websites
+ *   trying to call the API from the user's browser.
+ * - No CORS headers are ever sent, so browsers will not let other origins read responses.
+ * - Writes must be application/json, which a plain cross-site HTML form cannot send.
+ * - Request bodies are size-limited. The data file path is fixed by the server, not clients.
+ */
+
+export const MAX_BODY_BYTES = 256 * 1024;
+
+class HttpError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly fields: Record<string, string> | undefined;
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    fields?: Record<string, string>,
+  ) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+  }
+}
+
+/** `[::1]:8787` -> `[::1]`, `localhost:5173` -> `localhost`. */
+function hostnameOf(hostHeader: string): string {
+  if (hostHeader.startsWith('[')) return hostHeader.slice(0, hostHeader.indexOf(']') + 1);
+  return hostHeader.split(':', 1)[0] ?? '';
+}
+
+function assertLoopbackRequest(req: http.IncomingMessage): void {
+  const host = req.headers.host;
+  if (typeof host !== 'string' || !isLoopbackHostname(hostnameOf(host))) {
+    throw new HttpError(
+      403,
+      'forbidden_host',
+      'This service only answers requests addressed to localhost.',
+    );
+  }
+  const origin = req.headers.origin;
+  if (origin !== undefined) {
+    let originHost: string;
+    try {
+      originHost = new URL(origin).hostname;
+    } catch {
+      throw new HttpError(403, 'forbidden_origin', 'Request origin is not allowed.');
+    }
+    if (!isLoopbackHostname(originHost)) {
+      throw new HttpError(403, 'forbidden_origin', 'Request origin is not allowed.');
+    }
+  }
+}
+
+async function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
+  const contentType = req.headers['content-type'] ?? '';
+  if (!contentType.toLowerCase().startsWith('application/json')) {
+    throw new HttpError(
+      415,
+      'unsupported_media_type',
+      'Send the body as application/json.',
+    );
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buffer = chunk as Buffer;
+    size += buffer.length;
+    if (size > MAX_BODY_BYTES)
+      throw new HttpError(413, 'payload_too_large', 'The request body is too large.');
+    chunks.push(buffer);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new HttpError(400, 'invalid_json', 'The request body is not valid JSON.');
+  }
+}
+
+function sendJson(
+  res: http.ServerResponse,
+  status: number,
+  body: unknown,
+  extra: http.OutgoingHttpHeaders = {},
+): void {
+  const payload = JSON.stringify(body);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(payload),
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    ...extra,
+  });
+  res.end(payload);
+}
+
+function sendError(res: http.ServerResponse, error: unknown): void {
+  let status = 500;
+  let body: ApiErrorBody['error'] = {
+    code: 'internal_error',
+    message: 'Something went wrong on the local service.',
+  };
+  if (error instanceof HttpError) {
+    status = error.status;
+    body = {
+      code: error.code,
+      message: error.message,
+      ...(error.fields ? { fields: error.fields } : {}),
+    };
+  } else if (error instanceof ValidationError) {
+    status = 400;
+    body = { code: 'validation', message: error.message, fields: error.fields };
+  } else if (error instanceof NotFoundError) {
+    status = 404;
+    body = { code: 'not_found', message: error.message };
+  } else if (error instanceof StoreCorruptError) {
+    status = 500;
+    body = { code: 'store_corrupt', message: error.message };
+  } else {
+    console.error('Unexpected error:', error);
+  }
+  sendJson(res, status, { error: body } satisfies ApiErrorBody);
+}
+
+const ID_IN_PATH = /^[A-Za-z0-9_-]{1,64}$/;
+
+async function route(
+  store: JsonStore,
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+): Promise<void> {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const segments = url.pathname.split('/').filter(Boolean); // ['api', 'projects', ':id']
+  const method = req.method ?? 'GET';
+
+  const methodNotAllowed = (allowed: string[]): never => {
+    throw new HttpError(
+      405,
+      'method_not_allowed',
+      `Use ${allowed.join(' or ')} for this address.`,
+    );
+  };
+
+  if (segments[0] !== 'api') throw new HttpError(404, 'not_found', 'Not found.');
+  const [, resource, idPart, ...extra] = segments;
+  if (extra.length > 0) throw new HttpError(404, 'not_found', 'Not found.');
+  if (idPart !== undefined && !ID_IN_PATH.test(idPart))
+    throw new HttpError(404, 'not_found', 'Not found.');
+
+  if (resource === 'health' && idPart === undefined) {
+    if (method !== 'GET') return methodNotAllowed(['GET']);
+    return sendJson(res, 200, { ok: true });
+  }
+
+  if (resource === 'projects') {
+    if (idPart === undefined) {
+      if (method === 'GET') return sendJson(res, 200, await store.listProjects());
+      if (method === 'POST')
+        return sendJson(res, 201, await store.createProject(await readJsonBody(req)));
+      return methodNotAllowed(['GET', 'POST']);
+    }
+    if (method === 'GET') return sendJson(res, 200, await store.getProject(idPart));
+    if (method === 'PUT')
+      return sendJson(
+        res,
+        200,
+        await store.updateProject(idPart, await readJsonBody(req)),
+      );
+    return methodNotAllowed(['GET', 'PUT']);
+  }
+
+  if (resource === 'journeys') {
+    if (idPart === undefined) {
+      if (method === 'GET') {
+        const projectId = url.searchParams.get('projectId') ?? undefined;
+        return sendJson(res, 200, await store.listJourneys(projectId));
+      }
+      if (method === 'POST')
+        return sendJson(res, 201, await store.createJourney(await readJsonBody(req)));
+      return methodNotAllowed(['GET', 'POST']);
+    }
+    if (method === 'GET') return sendJson(res, 200, await store.getJourney(idPart));
+    if (method === 'PUT')
+      return sendJson(
+        res,
+        200,
+        await store.updateJourney(idPart, await readJsonBody(req)),
+      );
+    return methodNotAllowed(['GET', 'PUT']);
+  }
+
+  throw new HttpError(404, 'not_found', 'Not found.');
+}
+
+/** Build the HTTP server without starting it to listen. */
+export function createApiServer(store: JsonStore): http.Server {
+  return http.createServer((req, res) => {
+    void (async () => {
+      try {
+        assertLoopbackRequest(req);
+        await route(store, req, res);
+      } catch (error) {
+        sendError(res, error);
+      }
+    })();
+  });
+}

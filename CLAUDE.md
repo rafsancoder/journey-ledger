@@ -39,7 +39,7 @@ autonomous replacement for their judgement.
 
 | Command                | Purpose                                                         |
 | ---------------------- | --------------------------------------------------------------- |
-| `npm run dev`          | Vite dev server on `http://127.0.0.1:5173`                      |
+| `npm run dev`          | Local service (127.0.0.1:8787) + Vite (127.0.0.1:5173)          |
 | `npm run build`        | Typecheck, then production build                                |
 | `npm run typecheck`    | `tsc --noEmit`                                                  |
 | `npm run lint`         | ESLint                                                          |
