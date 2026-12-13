@@ -8,6 +8,14 @@ import type {
   TestJourney,
   TestRun,
 } from '../../shared/types.ts';
+import type {
+  ApproveBaselineInput,
+  BaselineVersion,
+  CompareOutcome,
+  ComparisonDetail,
+  RunVisual,
+  VisualOverview,
+} from '../../shared/visual.ts';
 
 /**
  * Thin typed client for the local service. All paths are relative (`/api/...`), so the
@@ -95,6 +103,21 @@ export const artifactUrl = (id: string, download = false) =>
   `/api/artifacts/${encodeURIComponent(id)}${download ? '?download=1' : ''}`;
 export const getRunnerInfo = () => request<RunnerInfo>('GET', '/runner');
 
+/** Visual review. Baselines are approved explicitly; comparing only measures existing images. */
+export const getRunVisual = (runId: string) =>
+  request<RunVisual>('GET', `/visual/runs/${encodeURIComponent(runId)}`);
+export const getVisualOverview = () => request<VisualOverview>('GET', '/visual');
+export const approveBaseline = (input: ApproveBaselineInput) =>
+  request<BaselineVersion>('POST', '/baselines', input);
+export const compareRun = (runId: string, stepId?: string) =>
+  request<{ results: CompareOutcome[] }>(
+    'POST',
+    '/comparisons',
+    stepId === undefined ? { runId } : { runId, stepId },
+  );
+export const getComparison = (id: string) =>
+  request<ComparisonDetail>('GET', `/comparisons/${encodeURIComponent(id)}`);
+
 /** Projects and journeys together: what the list pages and the overview need. */
 export async function loadWorkspace(): Promise<{
   projects: Project[];
@@ -110,12 +133,14 @@ export async function loadWorkspaceWithRuns(): Promise<{
   journeys: TestJourney[];
   runs: RunSummary[];
   runner: RunnerInfo;
+  visual: VisualOverview;
 }> {
-  const [projects, journeys, runs, runner] = await Promise.all([
+  const [projects, journeys, runs, runner, visual] = await Promise.all([
     listProjects(),
     listJourneys(),
     listRuns(),
     getRunnerInfo(),
+    getVisualOverview(),
   ]);
-  return { projects, journeys, runs, runner };
+  return { projects, journeys, runs, runner, visual };
 }

@@ -1,5 +1,5 @@
 import { DEFAULT_DEMO_PORT } from '../runner/config.ts';
-import { createDemoServer } from './demoServer.ts';
+import { createDemoServer, DEMO_THEMES, isDemoTheme } from './demoServer.ts';
 
 /** `npm run demo`: the bundled demo website on 127.0.0.1 only. */
 const HOST = '127.0.0.1';
@@ -12,7 +12,17 @@ if (!Number.isInteger(port) || port < 1 || port > 65534) {
 }
 
 // The redirect demo points at the next port, which nothing approves.
-const demo = createDemoServer({ redirectTarget: `http://${HOST}:${port + 1}/` });
+const requestedTheme = process.env.JOURNEYLEDGER_DEMO_THEME ?? 'default';
+if (!isDemoTheme(requestedTheme)) {
+  console.error(
+    `Invalid JOURNEYLEDGER_DEMO_THEME: ${requestedTheme} (use ${DEMO_THEMES.join(' or ')})`,
+  );
+  process.exit(1);
+}
+const demo = createDemoServer({
+  redirectTarget: `http://${HOST}:${port + 1}/`,
+  theme: requestedTheme,
+});
 
 demo.server.on('error', (error: NodeJS.ErrnoException) => {
   console.error(

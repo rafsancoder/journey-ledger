@@ -164,8 +164,11 @@ describe('screenshot viewer', () => {
     });
     open(run.id);
     await screen.findByText('Screenshot evidence');
-    expect(screen.getByText(/not a check/)).toBeTruthy();
-    expect(screen.getByText(/visual comparison is not available yet/)).toBeTruthy();
+    // Without an approved baseline the run says so: unreviewed is never a visual pass.
+    expect(
+      screen.getByText(/compared with a baseline only after you approve one/),
+    ).toBeTruthy();
+    expect((await screen.findAllByText('Unreviewed')).length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toMatch(
       /matches baseline|visual(ly)? (check )?passed/i,
     );

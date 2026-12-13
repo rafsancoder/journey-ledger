@@ -319,7 +319,7 @@ describe('Overview uses saved data only', () => {
     expect(
       within(card('Accessibility findings')).getByText('No scans run yet'),
     ).toBeTruthy();
-    expect(screen.getByText(/No comparisons are available yet/)).toBeTruthy();
+    expect(screen.getByText(/No baselines approved yet/)).toBeTruthy();
     expect(screen.getByText(/No accessibility scans have been run/)).toBeTruthy();
     // Nothing from the old demonstration data may appear.
     expect(

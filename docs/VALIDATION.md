@@ -2,6 +2,70 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 6: commands run (2026-12-14, Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19)
+
+| Command                  | Result                                                          |
+| ------------------------ | --------------------------------------------------------------- |
+| `npm run check` (before) | exit 0, 14 files, 202 tests passed (Day 5 baseline)             |
+| `npm run check` (after)  | exit 0 (typecheck, lint, format check), 18 files, **249 tests** |
+| `npm run build`          | exit 0; CSS 25.3 kB (5.6 kB gzip), JS 304 kB (89.7 kB gzip)     |
+| `npm audit`              | found 0 vulnerabilities (with pixelmatch 8.0.0, pngjs 7.0.0)    |
+
+Libraries: `npm view` gave pixelmatch 8.0.0 (ISC, ESM, ships types), pngjs 7.0.0 (MIT, node
+
+> = 14.19), @types/pngjs 6.0.5. pixelmatch's README (read in `node_modules`) gives defaults
+> threshold 0.1, `includeAA` false, and requires equal dimensions; `effectiveSettings()` reads the
+> installed versions at run time and a test asserts they are recorded.
+
+### Automated, by area
+
+- Arithmetic on small synthetic PNGs: identical images give 0 differences; a 40×20 block gives
+  exactly 800 differing pixels and 800 / (w×h) percent (not per channel); threshold 0.1 vs 0
+  on the same pair gives 0 vs every pixel (sensitivity and allowed count are separate); a
+  different size is reported, never resized; empty, truncated, corrupt, oversized and
+  absurd-header files are refused with a named reason.
+- Workflow (no browser): unreviewed is not a pass; approval keeps scope, context, source ids and
+  a private image copy; ineligible candidates (failure screenshot, other run, other step, failed
+  run or step, no evidence, missing, corrupt or wrong-size file, unrecorded capture context) are
+  rejected and leave no baseline or stray file; matched, changed, incompatible (size, browser
+  major version, scale, profile, missing context) and error (missing, corrupt, tampered
+  baseline) results; a failed diff write is an `error`, not a success; one comparison at a time;
+  v2 replaces v1 while v1, its image and earlier comparisons stay byte-identical; stale and
+  overlapping approvals give a conflict and no orphan files; runs used by a comparison survive
+  the 200-run cap; a journey edit (selector) needs fresh review, a rename does not; the saved
+  run snapshot is used; other viewports and steps are separate; HTTP statuses; restart; a Day 5
+  (version 2) file upgrades to 3; a damaged baseline record is reported and not overwritten.
+- UI against the real service: unreviewed state, review panel, approve, cancel, failed run,
+  conflict message, matched, "Functional checks passed · visual change detected", comparison
+  viewer (three images, legend, settings, original links), approve v2 from the viewer, old
+  comparison still on v1, incompatible explanation, Visual Changes list after a restart.
+- Real Chromium end to end (`server/visual/endToEnd.test.ts`): A approve v1, B unchanged run
+  matches (0 of 1,024,000 pixels), C change the demo look, D run passes and both compared
+  steps are changed, E approve v2, F matches v2, G the earlier comparison is byte-identical and
+  still on v1; the demo's default page is byte-identical to the Day 5 page.
+
+### Real walkthrough (Browser pane, isolated temporary data file, repo `data/` untouched)
+
+Ran the desktop journey from the UI; every screenshot Unreviewed; opened the review panel
+(image, project, journey, step, viewport, `chromium 160.0.8195.19`, OS, locale, time zone);
+approved step 1 in the UI and step 3 by API. After `npm run demo:theme -- changed` a new run
+passed and steps 1 and 3 were compared as changed: **6,574 of 1,024,000 pixels (0.64%)**; step
+2 was skipped as unreviewed. The comparison page showed baseline v1, current and difference
+(red button area) with legend and settings. Approved v2 for steps 1 and 3; a new run matched
+(0 pixels, v2). The first comparison was byte-for-byte the same afterwards and still said v1.
+The API was restarted; Visual Changes still listed everything, the old comparison said "since
+replaced by v2". On a 375 px wide viewport the pages had no horizontal overflow. Processes I
+started were stopped by PID.
+
+### Not verified on Day 6
+
+- Other browsers, operating systems or machines; behaviour with a different font set.
+- A real disk-full when saving a diff (simulated by a failing write).
+- Screen-reader and automated accessibility audit of the new screens (Day 7 adds scanning);
+  keyboard use was reasoned about (native buttons and links) and not exercised by hand beyond
+  the tests' role queries.
+- Very large images and heavy workloads beyond the enforced bounds.
+
 ## Day 5: commands run (2026-12-14, Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19)
 
 | Command                  | Result                                                          |

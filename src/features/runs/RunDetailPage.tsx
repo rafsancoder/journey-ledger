@@ -9,6 +9,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { buttonSecondary } from '../../components/styles';
 import { formatDateTime, formatDuration } from '../../data/format';
 import { STEP_TYPE_LABELS } from '../journeys/stepDraft';
+import { VisualSection } from '../visual/VisualSection';
 import { EvidenceSection, evidenceNote, StepEvidence } from './Evidence';
 
 const isRunning = (run: TestRun) => run.status === 'running';
@@ -178,6 +179,8 @@ function RunView({ run }: { run: TestRun }) {
       </section>
 
       <EvidenceSection run={run} />
+
+      <VisualSection run={run} />
 
       {run.notes.length > 0 ? (
         <section aria-labelledby="notes-heading">

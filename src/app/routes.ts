@@ -58,7 +58,7 @@ export const ROUTES: readonly RouteDef[] = [
     label: 'Visual Changes',
     title: 'Visual Changes',
     icon: 'visual',
-    plannedFor: 'Roadmap: Day 6 (baseline approval and comparison).',
+    noun: 'comparison',
   },
   {
     id: 'accessibility',
@@ -127,6 +127,11 @@ export function resolveLocation(hash: string): AppLocation | undefined {
   const route = ROUTES.find((r) => r.path === match[1] && r.noun !== undefined);
   const segment = match[2];
   if (!route?.noun || segment === undefined) return undefined;
+  if (route.id === 'visual-changes') {
+    // A saved comparison is viewed, never edited or created from a form.
+    if (!RECORD_ID.test(segment) || segment === 'new') return undefined;
+    return { route, view: { kind: 'detail', id: segment }, title: 'Comparison details' };
+  }
   if (route.id === 'runs') {
     // Runs are created by pressing Run journey, never by a form, and are not edited.
     if (!RECORD_ID.test(segment) || segment === 'new') return undefined;

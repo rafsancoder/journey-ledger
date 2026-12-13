@@ -11,7 +11,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 3   | Local project and journey definitions (schema + validation)       | Complete    |
 | 4   | Playwright execution of bounded supported steps; local service    | Complete    |
 | 5   | Desktop/mobile screenshots and test metadata                      | Complete    |
-| 6   | Explicit visual baseline approval and comparison                  | Not started |
+| 6   | Explicit visual baseline approval and comparison                  | In review   |
 | 7   | Accessibility scanning with axe-core                              | Not started |
 | 8   | Local HTML/Markdown evidence reports; Git commit association      | Not started |
 | 9   | Integration testing, security hardening, UX improvements          | Not started |

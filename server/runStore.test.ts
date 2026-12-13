@@ -81,7 +81,7 @@ describe('run storage', () => {
       projects: unknown[];
       runs: unknown[];
     };
-    expect(onDisk.schemaVersion).toBe(2);
+    expect(onDisk.schemaVersion).toBe(3);
     expect(onDisk.projects).toHaveLength(1);
     expect(onDisk.runs).toHaveLength(1);
   });

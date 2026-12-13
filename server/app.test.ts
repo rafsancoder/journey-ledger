@@ -113,7 +113,7 @@ describe('API happy path', () => {
       await fetch(`${base}/api/journeys?projectId=${project.id}`)
     ).json()) as unknown[];
     expect(list).toHaveLength(1);
-    expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({ schemaVersion: 2 });
+    expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({ schemaVersion: 3 });
   });
 
   it('answers a health check with no-store caching', async () => {

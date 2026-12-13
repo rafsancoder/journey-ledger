@@ -6,6 +6,7 @@ import type { RunnerInfo, TestRun } from '../../shared/types.ts';
 import { SCREENSHOT_PROFILE, VIEWPORT_SIZES } from '../../shared/types.ts';
 import { ArtifactStore } from '../artifacts.ts';
 import type { JsonStore } from '../store.ts';
+import { BASELINE_FOLDER, COMPARISON_FOLDER } from '../store.ts';
 import type { RunnerLimits } from './config.ts';
 import { checkTarget } from './config.ts';
 import type { ExecuteDeps } from './executeRun.ts';
@@ -162,7 +163,12 @@ export class RunManager {
       // Image folders of runs the store just dropped (it keeps only the newest) are removed.
       void this.#store
         .listRunIds()
-        .then((keep) => this.artifacts.removeRunsExcept(keep))
+        .then((keep) =>
+          // Baseline and difference images live in their own folders and are never cleaned up.
+          this.artifacts.removeRunsExcept(
+            new Set([...keep, BASELINE_FOLDER, COMPARISON_FOLDER]),
+          ),
+        )
         .catch(() => undefined);
     } catch (error) {
       this.#reserved = false;

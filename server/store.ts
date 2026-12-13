@@ -10,9 +10,11 @@ import type {
   TestJourney,
   TestRun,
 } from '../shared/types.ts';
+import type { BaselineVersion, ComparisonRecord } from '../shared/visual.ts';
 import {
   CAPTURE_KINDS,
   CAPTURE_STATUSES,
+  READABLE_SCHEMA_VERSIONS,
   RUN_ERROR_CODES,
   RUN_STATUSES,
   SCHEMA_VERSION,
@@ -65,7 +67,31 @@ const emptyData = (): StoreData => ({
   projects: [],
   journeys: [],
   runs: [],
+  baselines: [],
+  activeBaselines: {},
+  comparisons: [],
 });
+
+const COMPARISON_STATUSES: readonly string[] = [
+  'matched',
+  'changed',
+  'incompatible',
+  'error',
+];
+
+/** Another approval changed the active baseline since the caller looked. Nothing was written. */
+export class ConflictError extends Error {
+  readonly activeVersionId: string | null;
+  constructor(message: string, activeVersionId: string | null) {
+    super(message);
+    this.name = 'ConflictError';
+    this.activeVersionId = activeVersionId;
+  }
+}
+
+/** Folders inside the artifact root that belong to baselines and comparisons, not to a run. */
+export const BASELINE_FOLDER = 'baselines';
+export const COMPARISON_FOLDER = 'comparisons';
 
 /** Oldest finished runs are dropped beyond this many, so the file cannot grow without bound. */
 export const MAX_STORED_RUNS = 200;
@@ -88,7 +114,8 @@ function parseStoreData(raw: unknown, filePath: string): StoreData {
   };
   if (!isRecord(raw)) return fail('The top level is not a JSON object.');
   // Version 1 (Day 3) has no runs; it is read as "no runs" and rewritten as version 2.
-  if (raw.schemaVersion !== SCHEMA_VERSION && raw.schemaVersion !== 1) {
+  // Versions 1 (no runs) and 2 (no baselines) are still read and rewritten as version 3.
+  if (!READABLE_SCHEMA_VERSIONS.includes(raw.schemaVersion as number)) {
     return fail(
       `Unsupported schemaVersion ${JSON.stringify(raw.schemaVersion)} (expected ${SCHEMA_VERSION}).`,
     );
@@ -173,7 +200,66 @@ function parseStoreData(raw: unknown, filePath: string): StoreData {
     runs.push(run);
   });
 
-  return { schemaVersion: SCHEMA_VERSION, projects, journeys, runs };
+  const visual = parseVisualData(raw, fail);
+  return { schemaVersion: SCHEMA_VERSION, projects, journeys, runs, ...visual };
+}
+
+/** Shape checks for baselines and comparisons (absent in files older than version 3). */
+function parseVisualData(
+  raw: Record<string, unknown>,
+  fail: (detail: string) => never,
+): Pick<StoreData, 'baselines' | 'activeBaselines' | 'comparisons'> {
+  const baselines: unknown = raw.baselines ?? [];
+  const comparisons: unknown = raw.comparisons ?? [];
+  const active: unknown = raw.activeBaselines ?? {};
+  if (!Array.isArray(baselines)) return fail('"baselines" must be an array.');
+  if (!Array.isArray(comparisons)) return fail('"comparisons" must be an array.');
+  if (!isRecord(active)) return fail('"activeBaselines" must be an object.');
+  const ids = new Set<string>();
+  baselines.forEach((entry: unknown, index: number) => {
+    if (
+      !isRecord(entry) ||
+      !isString(entry.id) ||
+      !isString(entry.scopeKey) ||
+      typeof entry.version !== 'number' ||
+      !isIsoDate(entry.approvedAt) ||
+      !isRecord(entry.source) ||
+      !isString(entry.imageArtifactId) ||
+      !isRecord(entry.image) ||
+      !isRecord(entry.context) ||
+      !isRecord(entry.scope)
+    ) {
+      return fail(`baselines[${index}] is invalid.`);
+    }
+    if (ids.has(entry.id)) return fail(`baselines[${index}] repeats id ${entry.id}.`);
+    ids.add(entry.id);
+  });
+  for (const [scopeKey, versionId] of Object.entries(active)) {
+    if (typeof versionId !== 'string' || !ids.has(versionId)) {
+      return fail(`activeBaselines points at an unknown version (${scopeKey}).`);
+    }
+  }
+  comparisons.forEach((entry: unknown, index: number) => {
+    if (
+      !isRecord(entry) ||
+      !isString(entry.id) ||
+      !isIsoDate(entry.createdAt) ||
+      !(COMPARISON_STATUSES as readonly unknown[]).includes(entry.status) ||
+      !isRecord(entry.candidate) ||
+      !isString(entry.candidate.runId) ||
+      !isString(entry.candidate.artifactId) ||
+      !isRecord(entry.baseline) ||
+      !isString(entry.baseline.versionId) ||
+      !isRecord(entry.settings)
+    ) {
+      return fail(`comparisons[${index}] is invalid.`);
+    }
+  });
+  return {
+    baselines: baselines as BaselineVersion[],
+    activeBaselines: active as Record<string, string>,
+    comparisons: comparisons as ComparisonRecord[],
+  };
 }
 
 /**
@@ -485,12 +571,107 @@ export class JsonStore {
   createRun(run: TestRun): Promise<TestRun> {
     return this.#mutate((data) => {
       data.runs.push(run);
+      // A run whose screenshot a comparison used is kept: the comparison's "current" image
+      // must stay available. (Baselines keep their own copy of the image.)
+      const pinned = new Set(data.comparisons.map((c) => c.candidate.runId));
       while (data.runs.length > MAX_STORED_RUNS) {
-        const oldest = data.runs.findIndex((r) => r.status !== 'running');
+        const oldest = data.runs.findIndex(
+          (r) => r.status !== 'running' && !pinned.has(r.id),
+        );
         if (oldest === -1) break;
         data.runs.splice(oldest, 1);
       }
       return run;
+    });
+  }
+
+  /** A consistent copy of everything, for read-only calculations. */
+  snapshot(): Promise<StoreData> {
+    return this.#run(() => this.#load());
+  }
+
+  /**
+   * Find an image by artifact id: a run screenshot, a baseline's image or a difference image.
+   * Returns the folder and the kind; the caller builds the path from the stored ids only.
+   */
+  findArtifact(id: string): Promise<{
+    folder: string;
+    kind: 'screenshot' | 'baseline' | 'difference';
+    label: string;
+    hasImage: boolean;
+  }> {
+    return this.#run(async () => {
+      const data = await this.#load();
+      for (const run of data.runs) {
+        const shot = run.evidence?.screenshots.find((s) => s.id === id);
+        if (shot) {
+          return {
+            folder: run.id,
+            kind: 'screenshot' as const,
+            label: `run-${run.id.slice(0, 8)}-step-${shot.position}-${shot.kind}`,
+            hasImage: shot.status === 'captured',
+          };
+        }
+      }
+      const baseline = data.baselines.find((b) => b.imageArtifactId === id);
+      if (baseline) {
+        return {
+          folder: BASELINE_FOLDER,
+          kind: 'baseline' as const,
+          label: `baseline-v${baseline.version}-step-${baseline.labels.stepPosition}`,
+          hasImage: true,
+        };
+      }
+      const comparison = data.comparisons.find((c) => c.diffArtifactId === id);
+      if (comparison) {
+        return {
+          folder: COMPARISON_FOLDER,
+          kind: 'difference' as const,
+          label: `difference-${comparison.id.slice(0, 8)}`,
+          hasImage: true,
+        };
+      }
+      throw new NotFoundError('Screenshot not found.');
+    });
+  }
+
+  /**
+   * Record a new approved baseline version and make it the active one for its scope.
+   * `expectedActiveVersionId` is what the caller saw as active (null = nothing). If it is not
+   * the current value, someone else approved in the meantime: refuse, write nothing.
+   * Existing versions are never changed.
+   */
+  addBaseline(
+    version: Omit<BaselineVersion, 'version' | 'replacesVersionId'>,
+    expectedActiveVersionId: string | null,
+  ): Promise<BaselineVersion> {
+    return this.#mutate((data) => {
+      const currentId = data.activeBaselines[version.scopeKey] ?? null;
+      if (currentId !== expectedActiveVersionId) {
+        throw new ConflictError(
+          currentId === null
+            ? 'The baseline you were replacing is no longer active. Reload and review again.'
+            : 'Another baseline was approved for this step since you opened it. Reload and review again.',
+          currentId,
+        );
+      }
+      const inScope = data.baselines.filter((b) => b.scopeKey === version.scopeKey);
+      const created: BaselineVersion = {
+        ...version,
+        version: inScope.reduce((max, b) => Math.max(max, b.version), 0) + 1,
+        ...(currentId === null ? {} : { replacesVersionId: currentId }),
+      };
+      data.baselines.push(created);
+      data.activeBaselines[version.scopeKey] = created.id;
+      return created;
+    });
+  }
+
+  /** Append a finished comparison. Earlier comparisons are never touched. */
+  addComparison(record: ComparisonRecord): Promise<ComparisonRecord> {
+    return this.#mutate((data) => {
+      data.comparisons.push(record);
+      return record;
     });
   }
 
