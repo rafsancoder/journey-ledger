@@ -323,7 +323,7 @@ describe('Overview uses saved data only', () => {
     expect(screen.getByText(/No accessibility scans have been run/)).toBeTruthy();
     // Nothing from the old demonstration data may appear.
     expect(
-      screen.queryByText(/Demo data|Demonstration data|Checkout as guest|Chromium/),
+      screen.queryByText(/Demo data|Demonstration data|Checkout as guest/),
     ).toBeNull();
   });
 });

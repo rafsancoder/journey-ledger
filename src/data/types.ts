@@ -5,8 +5,19 @@
  * project and journey types live in `shared/types.ts`.
  */
 
-/** `not-run` means never executed; it is not a failure. */
-export type RunStatus = 'passed' | 'failed' | 'not-run';
+/**
+ * What a status badge can show. `not-run` means a journey that was never executed (not a
+ * failure). The others mirror the run and step statuses in shared/types.ts.
+ */
+export type RunStatus =
+  | 'passed'
+  | 'failed'
+  | 'not-run'
+  | 'running'
+  | 'error'
+  | 'interrupted'
+  | 'skipped'
+  | 'pending';
 
 /** Impact levels follow the axe-core vocabulary (used from Day 7). */
 export type Severity = 'critical' | 'serious' | 'moderate' | 'minor';

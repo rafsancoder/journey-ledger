@@ -3,7 +3,10 @@ import type {
   JourneyInput,
   Project,
   ProjectInput,
+  RunnerInfo,
+  RunSummary,
   TestJourney,
+  TestRun,
 } from '../../shared/types.ts';
 
 /**
@@ -81,6 +84,14 @@ export const createJourney = (input: JourneyInput) =>
 export const updateJourney = (id: string, input: JourneyInput) =>
   request<TestJourney>('PUT', `/journeys/${encodeURIComponent(id)}`, input);
 
+/** Start a run of a saved journey. Resolves as soon as the run is saved as `running`. */
+export const startRun = (journeyId: string) =>
+  request<TestRun>('POST', '/runs', { journeyId });
+export const listRuns = () => request<RunSummary[]>('GET', '/runs');
+export const getRun = (id: string) =>
+  request<TestRun>('GET', `/runs/${encodeURIComponent(id)}`);
+export const getRunnerInfo = () => request<RunnerInfo>('GET', '/runner');
+
 /** Projects and journeys together: what the list pages and the overview need. */
 export async function loadWorkspace(): Promise<{
   projects: Project[];
@@ -88,4 +99,20 @@ export async function loadWorkspace(): Promise<{
 }> {
   const [projects, journeys] = await Promise.all([listProjects(), listJourneys()]);
   return { projects, journeys };
+}
+
+/** Everything the journey list and the overview need, including saved run results. */
+export async function loadWorkspaceWithRuns(): Promise<{
+  projects: Project[];
+  journeys: TestJourney[];
+  runs: RunSummary[];
+  runner: RunnerInfo;
+}> {
+  const [projects, journeys, runs, runner] = await Promise.all([
+    listProjects(),
+    listJourneys(),
+    listRuns(),
+    getRunnerInfo(),
+  ]);
+  return { projects, journeys, runs, runner };
 }

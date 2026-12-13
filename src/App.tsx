@@ -5,6 +5,8 @@ import { JourneysPage } from './features/journeys/JourneysPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { ProjectCreatePage, ProjectEditPage } from './features/projects/ProjectFormPage';
 import { ProjectsPage } from './features/projects/ProjectsPage';
+import { RunDetailPage } from './features/runs/RunDetailPage';
+import { RunsPage } from './features/runs/RunsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 
@@ -23,6 +25,9 @@ function renderPage(location: AppLocation | undefined) {
       if (view.kind === 'new') return <JourneyCreatePage />;
       if (view.kind === 'edit') return <JourneyEditPage key={view.id} id={view.id} />;
       return <JourneysPage />;
+    case 'runs':
+      if (view.kind === 'detail') return <RunDetailPage key={view.id} id={view.id} />;
+      return <RunsPage />;
     default:
       return <PlaceholderPage route={route} />;
   }

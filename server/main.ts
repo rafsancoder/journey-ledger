@@ -1,5 +1,7 @@
 import path from 'node:path';
 import { createApiServer } from './app.ts';
+import { approvedOriginsFromEnv, limitsFromEnv } from './runner/config.ts';
+import { RunManager } from './runner/runManager.ts';
 import { JsonStore } from './store.ts';
 
 /**
@@ -20,7 +22,32 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 const store = new JsonStore({ filePath: path.resolve(dataFile) });
-const server = createApiServer(store);
+
+// Which local origins the runner may visit, and its time limits, are set here by the operator
+// (environment variables), never by a request. A typo stops startup rather than approving
+// the wrong thing.
+let runner: RunManager;
+try {
+  runner = new RunManager({
+    store,
+    approvedOrigins: approvedOriginsFromEnv(),
+    limits: limitsFromEnv(),
+  });
+} catch (error) {
+  console.error(`Invalid runner configuration: ${(error as Error).message}`);
+  process.exit(1);
+}
+
+// A previous process may have died mid-run. Turn those runs into "interrupted" so they do not
+// show "Running" forever. A damaged data file is reported but does not stop the service.
+try {
+  const recovered = await runner.reconcile();
+  if (recovered > 0) console.log(`Marked ${recovered} unfinished run(s) as interrupted.`);
+} catch (error) {
+  console.error(`Could not check for unfinished runs: ${(error as Error).message}`);
+}
+
+const server = createApiServer(store, runner);
 
 server.on('error', (error: NodeJS.ErrnoException) => {
   if (error.code === 'EADDRINUSE') {
@@ -36,6 +63,7 @@ server.on('error', (error: NodeJS.ErrnoException) => {
 server.listen(port, HOST, () => {
   console.log(`JourneyLedger local service: http://${HOST}:${port}`);
   console.log(`Data file: ${store.filePath}`);
+  console.log(`Approved run targets: ${runner.info().approvedOrigins.join(', ')}`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

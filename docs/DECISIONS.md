@@ -172,6 +172,116 @@ projectId, name, description?, viewport: desktop|mobile, steps[], createdAt, upd
 - No delete in Day 3: deleting a project would need a decision about its journeys, runs and
   evidence. Deferred, not forgotten.
 
+## D-013: Runner structure (Day 4)
+
+Three small modules in `server/runner/`, kept separate so each can be tested alone:
+
+- `config.ts`: limits, approved origins and URL checks. Pure functions, no browser.
+- `executeRun.ts`: runs ONE journey in a fresh Chromium and records the outcome on a run
+  object. It owns the browser and always closes it.
+- `runManager.ts`: owns the single active-run slot, saves the run record, calls the
+  executor, saves progress and the final result, and recovers unfinished runs at startup.
+
+Browser automation exists only in the Node service; the web app never imports Playwright.
+`playwright` (Apache-2.0, 1.66.0) is a regular dependency because the service needs it at
+run time. Chromium only, headless. Alternatives rejected: `@playwright/test` (a test
+runner with its own config and reporter, more than we need; its `expect(...).toContainText`
+also normalises whitespace, which would break the D-012 contract) and a queue or worker
+pool (not asked for, and one run at a time is simpler to reason about and clean up).
+
+Run life cycle: validate (journey and project exist, at most `maxSteps` steps, target
+approved) → save a `running` record with copies ("snapshots") of the project and journey →
+return 202 with the run → launch browser → setup visit of the base URL → steps → close →
+save the terminal result. Validation failures at start are rejected with 4xx and create no
+record. Failures after the start are recorded **on the run**:
+
+| Situation                                 | Run status  | Step statuses                                     |
+| ----------------------------------------- | ----------- | ------------------------------------------------- |
+| Every step succeeded                      | passed      | all passed                                        |
+| A step failed (assertion, element, HTTP…) | failed      | that step failed, later ones skipped              |
+| Chromium would not start                  | error       | all skipped (`browser_launch_failed`)             |
+| Base URL unreachable during setup         | error       | all skipped (`setup_failed`)                      |
+| Run time limit reached                    | error       | running step failed, rest skipped (`run_timeout`) |
+| Unexpected internal problem               | error       | (`internal_error`)                                |
+| App stopped mid-run (found at next start) | interrupted | unfinished steps skipped                          |
+
+Setup and launch problems are deliberately **not** blamed on step 1. A run-time-limit
+timeout is `error`, not `failed`, because the journey did not get a fair chance to finish.
+
+Stored results are loose-shape-checked on read (not re-validated with the journey rules),
+so tightening a rule later cannot make history unreadable. `schemaVersion` is now 2; a
+version 1 file is read as "no runs" and upgraded on the next save (no migration framework).
+At most 200 runs are kept (oldest finished first dropped). Runtime data stays git-ignored.
+
+## D-014: Timeouts, concurrency and cleanup (Day 4)
+
+Defaults, all overridable by the operator through environment variables (README):
+browser launch 15 s, one navigation 10 s, one click or assertion 5 s, whole run 60 s, at
+most 20 steps per run. Nothing in a request can change them. Chromium launched well inside the 15 s
+default on this machine and whole demo runs took 1 to 5 s, so the defaults did not need
+adjusting. Journeys may still be
+**saved** with up to 50 steps (Day 3 rule); the runner refuses to start one over its limit
+with a clear message. The alternative of lowering the save limit would have made D-012's
+read validation reject existing data.
+
+Concurrency: `RunManager.start()` sets its `reserved` flag before its first `await`, so two
+simultaneous requests cannot both pass the check; the loser gets 409. The slot is freed
+only after the browser is closed and the final result is saved (or the save has failed twice
+and been logged). No queue, no parallel runs, no cancel button.
+
+The run time limit works by calling `browser.close()` when the timer fires, which makes every
+pending Playwright call reject at once. The test proves the browser is really gone
+(`isConnected() === false`) and that the run ended long before a 30 s navigation limit.
+Cleanup always runs in a `finally`: clear the timer, close context then browser (each capped
+at 10 s), mark late callbacks as ignored, then compute the final status. Cleanup problems are
+added to the run's notes instead of being swallowed. A finished run in the store can never be
+changed back (`updateRun` refuses anything but `running`), so a late callback cannot turn a
+failed run into a passed or running one.
+
+Startup recovery: `reconcile()` marks every stored `running` run `interrupted` with a clear
+message. Verified by really killing the process tree during a run.
+
+## D-015: Approved targets and the request guard (Day 4)
+
+Approved origins are an operator-set list (`JOURNEYLEDGER_APPROVED_ORIGINS`, default: the
+demo site `http://127.0.0.1:4180`), each a bare loopback http(s) origin with an explicit
+port, parsed at startup (a typo stops the service). A run is allowed only when the
+project's base URL origin, compared with the URL parser, equals an approved origin. The Day 3
+rule "base URL must be loopback" still applies when saving; "approved" is the stricter rule
+for running. Navigate paths are resolved with `new URL(path, base)` and the result must keep
+the same origin (a second check behind Day 3's path rules).
+
+The request guard, and why it is built this way: a first version used
+`route.continue()` on allowed requests. A test showed Chromium then follows redirects
+internally **without** routing the target, so the other local server was contacted. The
+runner now fulfils every request itself: it fetches from Node with redirects off, walks the
+redirect chain one hop at a time checking each `Location`, aborts anything off-origin
+**before** the browser follows it, and only then hands the response to the browser. The
+redirect test asserts the other server received zero requests.
+
+Also: service workers blocked, downloads off, dialogs dismissed, a new tab or window is an
+unsupported event that fails the step, a main-frame navigation to another origin fails the
+step, blocked sub-requests are listed in the run's notes, non-GET requests that redirect
+are refused, fresh context per run.
+
+What this is not: a sandbox. WebSockets and other non-HTTP traffic are not covered, the whole
+response is buffered (no streaming), and it cannot defend against browser vulnerabilities.
+It protects against mistakes and accidental off-origin traffic from pages you run yourself.
+Do not use it on hostile sites. Not built, deliberately: a proxy, firewall, container
+isolation or crawler.
+
+## D-012 addendum: assertion semantics at run time (Day 4)
+
+"Assert text" passes when the element's raw `textContent` **contains** `expectedText`:
+literal, case-sensitive, no regular expression, no whitespace normalisation (tested:
+lower-case text and `Task.*` both fail against "Task complete"). The element is re-read
+every 100 ms until the text appears or the 5 s limit passes, so a delayed message is waited
+for. `textContent` includes text that is visually hidden; it was chosen over `innerText`
+because its result does not depend on CSS. Selectors that match several elements fail
+("matches more than one element") rather than silently using the first. Selectors are
+Playwright locators, so a CSS selector may use Playwright's CSS extensions (for example
+`:has-text()`); engine prefixes such as `xpath=` are still rejected at save time.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```

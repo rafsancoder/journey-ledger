@@ -14,6 +14,16 @@ describe('resolveLocation', () => {
     expect(resolveLocation('#/projects/')?.route.id).toBe('projects');
   });
 
+  it('resolves a run id to a read-only detail view, and never a create or edit view', () => {
+    const detail = resolveLocation('#/runs/3f2a-9c');
+    expect(detail?.route.id).toBe('runs');
+    expect(detail?.view).toEqual({ kind: 'detail', id: '3f2a-9c' });
+    expect(detail?.title).toBe('Run details');
+    expect(resolveLocation('#/runs/new')).toBeUndefined();
+    expect(resolveLocation('#/runs/has space')).toBeUndefined();
+    expect(resolveLocation('#/runs')?.view).toEqual({ kind: 'list' });
+  });
+
   it('resolves the new and edit views of sections that manage records', () => {
     expect(resolveLocation('#/projects/new')).toMatchObject({
       route: { id: 'projects' },

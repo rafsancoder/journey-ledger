@@ -7,8 +7,16 @@ import type {
   StepInput,
   StoreData,
   TestJourney,
+  TestRun,
 } from '../shared/types.ts';
-import { SCHEMA_VERSION } from '../shared/types.ts';
+import {
+  RUN_ERROR_CODES,
+  RUN_STATUSES,
+  SCHEMA_VERSION,
+  STEP_STATUSES,
+  STEP_TYPES,
+  VIEWPORTS,
+} from '../shared/types.ts';
 import type { FieldErrors } from '../shared/validation.ts';
 import { validateJourneyInput, validateProjectInput } from '../shared/validation.ts';
 
@@ -53,7 +61,11 @@ const emptyData = (): StoreData => ({
   schemaVersion: SCHEMA_VERSION,
   projects: [],
   journeys: [],
+  runs: [],
 });
+
+/** Oldest finished runs are dropped beyond this many, so the file cannot grow without bound. */
+export const MAX_STORED_RUNS = 200;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -72,7 +84,8 @@ function parseStoreData(raw: unknown, filePath: string): StoreData {
     throw new StoreCorruptError(filePath, detail);
   };
   if (!isRecord(raw)) return fail('The top level is not a JSON object.');
-  if (raw.schemaVersion !== SCHEMA_VERSION) {
+  // Version 1 (Day 3) has no runs; it is read as "no runs" and rewritten as version 2.
+  if (raw.schemaVersion !== SCHEMA_VERSION && raw.schemaVersion !== 1) {
     return fail(
       `Unsupported schemaVersion ${JSON.stringify(raw.schemaVersion)} (expected ${SCHEMA_VERSION}).`,
     );
@@ -80,6 +93,8 @@ function parseStoreData(raw: unknown, filePath: string): StoreData {
   if (!Array.isArray(raw.projects) || !Array.isArray(raw.journeys)) {
     return fail('"projects" and "journeys" must both be arrays.');
   }
+  const rawRuns: unknown = raw.schemaVersion === 1 ? [] : raw.runs;
+  if (!Array.isArray(rawRuns)) return fail('"runs" must be an array.');
 
   const projects: Project[] = [];
   const projectIds = new Set<string>();
@@ -144,7 +159,74 @@ function parseStoreData(raw: unknown, filePath: string): StoreData {
     });
   });
 
-  return { schemaVersion: SCHEMA_VERSION, projects, journeys };
+  const runs: TestRun[] = [];
+  const runIds = new Set<string>();
+  rawRuns.forEach((entry: unknown, index: number) => {
+    const problem = describeRunProblem(entry);
+    if (problem !== null) return fail(`runs[${index}] is invalid (${problem}).`);
+    const run = entry as TestRun;
+    if (runIds.has(run.id)) return fail(`runs[${index}] repeats id ${run.id}.`);
+    runIds.add(run.id);
+    runs.push(run);
+  });
+
+  return { schemaVersion: SCHEMA_VERSION, projects, journeys, runs };
+}
+
+/**
+ * Shape check for a stored run. Deliberately lighter than the journey validators: a run is a
+ * historical record, and tightening a rule later must not make old results unreadable.
+ */
+function describeRunProblem(entry: unknown): string | null {
+  if (!isRecord(entry)) return 'not an object';
+  if (!isString(entry.id) || !isString(entry.projectId) || !isString(entry.journeyId)) {
+    return 'missing id, projectId or journeyId';
+  }
+  if (!isRecord(entry.project) || !isString(entry.project.id))
+    return 'bad project snapshot';
+  if (
+    !isRecord(entry.journey) ||
+    !isString(entry.journey.id) ||
+    !Array.isArray(entry.journey.steps)
+  ) {
+    return 'bad journey snapshot';
+  }
+  if (!(VIEWPORTS as readonly unknown[]).includes(entry.viewport)) return 'bad viewport';
+  if (!isRecord(entry.viewportSize)) return 'bad viewportSize';
+  if (!(RUN_STATUSES as readonly unknown[]).includes(entry.status)) return 'bad status';
+  if (!isIsoDate(entry.startedAt)) return 'bad startedAt';
+  if (entry.finishedAt !== undefined && !isIsoDate(entry.finishedAt)) {
+    return 'bad finishedAt';
+  }
+  if (entry.durationMs !== undefined && typeof entry.durationMs !== 'number') {
+    return 'bad durationMs';
+  }
+  if (!Array.isArray(entry.notes) || entry.notes.some((n) => typeof n !== 'string')) {
+    return 'bad notes';
+  }
+  if (entry.error !== undefined) {
+    if (
+      !isRecord(entry.error) ||
+      !(RUN_ERROR_CODES as readonly unknown[]).includes(entry.error.code) ||
+      typeof entry.error.message !== 'string'
+    ) {
+      return 'bad error';
+    }
+  }
+  if (!Array.isArray(entry.steps)) return 'steps must be an array';
+  for (const step of entry.steps as unknown[]) {
+    if (
+      !isRecord(step) ||
+      !isString(step.stepId) ||
+      typeof step.position !== 'number' ||
+      !isRecord(step.step) ||
+      !(STEP_TYPES as readonly unknown[]).includes(step.step.type) ||
+      !(STEP_STATUSES as readonly unknown[]).includes(step.status)
+    ) {
+      return 'bad step result';
+    }
+  }
+  return null;
 }
 
 /**
@@ -332,6 +414,88 @@ export class JsonStore {
       };
       data.journeys[index] = updated;
       return updated;
+    });
+  }
+
+  listRuns(filter: { journeyId?: string } = {}): Promise<TestRun[]> {
+    return this.#run(async () => {
+      const { runs } = await this.#load();
+      const matching =
+        filter.journeyId === undefined
+          ? runs
+          : runs.filter((r) => r.journeyId === filter.journeyId);
+      return [...matching].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+    });
+  }
+
+  getRun(id: string): Promise<TestRun> {
+    return this.#run(async () => {
+      const run = (await this.#load()).runs.find((r) => r.id === id);
+      if (!run) throw new NotFoundError('Run not found.');
+      return run;
+    });
+  }
+
+  /** Save a new run (normally `running`). Oldest finished runs beyond the cap are dropped. */
+  createRun(run: TestRun): Promise<TestRun> {
+    return this.#mutate((data) => {
+      data.runs.push(run);
+      while (data.runs.length > MAX_STORED_RUNS) {
+        const oldest = data.runs.findIndex((r) => r.status !== 'running');
+        if (oldest === -1) break;
+        data.runs.splice(oldest, 1);
+      }
+      return run;
+    });
+  }
+
+  /**
+   * Change a run that is still `running`. Resolves to `null` (and writes nothing) when the run
+   * is already finished: a finished result is never changed back, so a late update from the
+   * browser side cannot turn a failed run into a running or passed one.
+   * `change` runs inside the store's queue, on a copy of the freshly loaded file.
+   */
+  updateRun(id: string, change: (run: TestRun) => void): Promise<TestRun | null> {
+    return this.#run(async () => {
+      const data = await this.#load();
+      const run = data.runs.find((r) => r.id === id);
+      if (!run) throw new NotFoundError('Run not found.');
+      if (run.status !== 'running') return null;
+      change(run);
+      await this.#save(data);
+      return run;
+    });
+  }
+
+  /**
+   * Startup recovery: any run still marked `running` belongs to a process that no longer exists.
+   * Mark it interrupted, with its unfinished steps skipped. Returns how many were changed.
+   */
+  interruptUnfinishedRuns(): Promise<number> {
+    return this.#run(async () => {
+      const data = await this.#load();
+      const finishedAt = this.#now().toISOString();
+      let changed = 0;
+      for (const run of data.runs) {
+        if (run.status !== 'running') continue;
+        changed += 1;
+        run.status = 'interrupted';
+        run.finishedAt = finishedAt;
+        run.durationMs = Math.max(0, Date.parse(finishedAt) - Date.parse(run.startedAt));
+        run.error = {
+          code: 'interrupted',
+          message:
+            'JourneyLedger stopped while this run was in progress, so the result is unknown.',
+        };
+        for (const step of run.steps) {
+          if (step.status === 'pending' || step.status === 'running') {
+            step.status = 'skipped';
+            step.message = 'Not completed: the run was interrupted.';
+          }
+        }
+      }
+      if (changed > 0) await this.#save(data);
+      return changed;
     });
   }
 

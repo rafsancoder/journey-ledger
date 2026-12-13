@@ -10,6 +10,7 @@ const viteBin = fileURLToPath(
 
 const children = [
   spawn(process.execPath, ['server/main.ts'], { cwd: root, stdio: 'inherit' }),
+  spawn(process.execPath, ['server/demo/main.ts'], { cwd: root, stdio: 'inherit' }),
   spawn(process.execPath, [viteBin], { cwd: root, stdio: 'inherit' }),
 ];
 
