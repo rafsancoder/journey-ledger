@@ -6,7 +6,7 @@
 each successful step and a best-effort one of a failed step, with the capture settings and
 environment, viewable, openable and downloadable, and still there after a restart.
 
-**Status: implemented and verified; awaiting owner review. Not committed or pushed yet.**
+**Status: implemented, verified, approved by owner and pushed** to `origin/main`.
 
 **Day 4 review.** `main` equal to `origin/main` at `0d8f39d`, tree clean. `npm run check`
 passed (181 tests, including real Chromium runs) before any Day 5 change, so Day 4 was not
@@ -59,7 +59,7 @@ desktop pass, mobile pass, mobile fail; the PNGs were opened and looked at. See
 
 ### Commit SHA
 
-Not committed yet (awaiting approval).
+`75aa49c0b53c5c7fa54c223ee1a1b240a7c1ca7e` on `origin/main` (verified with `git ls-remote`). Recorded in a follow-up commit.
 
 ### Next planned milestone
 
