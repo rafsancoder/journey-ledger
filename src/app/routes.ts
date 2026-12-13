@@ -19,7 +19,9 @@ export interface RouteDef {
   /** Page title shown in the header and `document.title`. */
   title: string;
   icon: IconName;
-  /** For routes without a Day 2 interface: where the roadmap places the feature. */
+  /** Sections with create/edit pages name the thing they manage, e.g. `project`. */
+  noun?: string;
+  /** For sections that are not built yet: where the roadmap places them. */
   plannedFor?: string;
 }
 
@@ -32,7 +34,7 @@ export const ROUTES: readonly RouteDef[] = [
     label: 'Projects',
     title: 'Projects',
     icon: 'projects',
-    plannedFor: 'Roadmap: Day 3 (local project and journey definitions).',
+    noun: 'project',
   },
   {
     id: 'journeys',
@@ -40,7 +42,7 @@ export const ROUTES: readonly RouteDef[] = [
     label: 'Test Journeys',
     title: 'Test Journeys',
     icon: 'journeys',
-    plannedFor: 'Roadmap: Day 3 (local project and journey definitions).',
+    noun: 'journey',
   },
   {
     id: 'runs',
@@ -89,16 +91,42 @@ export function hrefFor(route: RouteDef): string {
   return `#${route.path}`;
 }
 
+/** What a section is showing: its list, the "new" form, or the edit form for one record. */
+export type View = { kind: 'list' } | { kind: 'new' } | { kind: 'edit'; id: string };
+
+export interface AppLocation {
+  route: RouteDef;
+  view: View;
+  /** Header text and `document.title`, e.g. "Edit project". */
+  title: string;
+}
+
+const RECORD_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
 /**
- * Map `window.location.hash` to a route. Accepts `""`, `"#"`, `"#/"` (overview) and
- * `"#/projects"` or `"#/projects/"`. Returns `undefined` for anything else so the shell
- * can show an explicit "not found" page instead of silently guessing.
+ * Map `window.location.hash` to a location. Accepts `""`, `"#"`, `"#/"` (overview),
+ * `"#/projects"`, and, for sections that manage records, `"#/projects/new"` and
+ * `"#/projects/<id>"`. Returns `undefined` for anything else so the shell shows an explicit
+ * "not found" page instead of silently guessing.
  */
-export function routeFromHash(hash: string): RouteDef | undefined {
+export function resolveLocation(hash: string): AppLocation | undefined {
   const withoutHash = hash.startsWith('#') ? hash.slice(1) : hash;
   const trimmed = withoutHash.replace(/\/+$/, '');
   const path = trimmed === '' ? '/' : trimmed;
-  return ROUTES.find((route) => route.path === path);
+
+  const exact = ROUTES.find((route) => route.path === path);
+  if (exact) return { route: exact, view: { kind: 'list' }, title: exact.title };
+
+  const match = /^(\/[a-z-]+)\/([^/]+)$/.exec(path);
+  if (!match) return undefined;
+  const route = ROUTES.find((r) => r.path === match[1] && r.noun !== undefined);
+  const segment = match[2];
+  if (!route?.noun || segment === undefined) return undefined;
+  if (segment === 'new') {
+    return { route, view: { kind: 'new' }, title: `New ${route.noun}` };
+  }
+  if (!RECORD_ID.test(segment)) return undefined;
+  return { route, view: { kind: 'edit', id: segment }, title: `Edit ${route.noun}` };
 }
 
 export const OVERVIEW_ROUTE: RouteDef = ROUTES[0] as RouteDef;

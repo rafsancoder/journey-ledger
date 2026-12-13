@@ -79,7 +79,8 @@ export function Sidebar({
       </nav>
 
       <p className="shrink-0 border-t border-border px-4 py-3 text-xs text-muted">
-        Day 2 build. Interface preview with demonstration data only.
+        Day 3 build. Projects and journeys are saved locally. Running tests is not
+        available yet.
       </p>
     </aside>
   );

@@ -2,10 +2,10 @@
 
 A local-first visual QA and user-journey evidence tool for small development teams.
 
-> **Status: Day 2 of 10 — dashboard interface preview.** The interface exists and renders
-> **static demonstration data only**. There is no browser execution, screenshot capture or
-> comparison, or accessibility scanning yet. See [docs/PROGRESS.md](docs/PROGRESS.md) for
-> what is implemented and verified.
+> **Status: Day 3 of 10 — projects and test journeys can be created, edited and saved
+> locally.** Nothing can be _run_ yet: there is no browser execution, screenshot capture or
+> comparison, or accessibility scanning. See [docs/PROGRESS.md](docs/PROGRESS.md) for what
+> is implemented and verified.
 
 ## Goal (planned, not yet built)
 
@@ -17,25 +17,38 @@ Product hypothesis, to be tested rather than assumed: a lightweight, local-first
 workflow can be useful for students and small teams. JourneyLedger is not a replacement
 for Playwright, Argos or Chromatic; see [docs/DECISIONS.md](docs/DECISIONS.md) (D-001).
 
-## What exists today (Day 2)
+## What works today (Day 3)
 
-A responsive dashboard shell, light theme only:
+| Area               | Status                                                                       |
+| ------------------ | ---------------------------------------------------------------------------- |
+| Projects           | **Works.** List, create, edit. No delete.                                    |
+| Test journeys      | **Works.** List, create, edit; add, remove and reorder steps.                |
+| Local persistence  | **Works.** Saved to `data/journeyledger.json`; survives refresh and restart. |
+| Overview dashboard | **Works.** Shows real counts. Runs, comparisons and scans say "none yet".    |
+| Running journeys   | **Not available** (planned Day 4).                                           |
+| Screenshots        | **Not available** (planned Day 5).                                           |
+| Visual baselines   | **Not available** (planned Day 6).                                           |
+| Accessibility scan | **Not available** (planned Day 7).                                           |
+| Reports            | **Not available** (planned Day 8).                                           |
+| Settings           | **Not available.**                                                           |
 
-- **Sidebar navigation** with eight sections. On screens narrower than 1024px it becomes a
-  drawer opened from the menu button.
-- **Overview** (the only built page): four summary cards, a recent-runs table, an example
-  visual-changes panel and an example accessibility panel.
-- **Seven placeholder pages** (Projects, Test Journeys, Test Runs, Visual Changes,
-  Accessibility, Reports, Settings) that say plainly they are planned for a later milestone.
-- An unknown address (for example `#/nope`) shows a "page does not exist" page.
+Journeys have no results. A saved journey is shown as "Not run", never as passed or failed.
 
-Every figure comes from [`src/data/demoData.ts`](src/data/demoData.ts) and is labelled
-"Demo data" / "Demonstration data" on screen. The visual-change images are drawn
-wireframes, not screenshots.
+### Step types (the only three)
+
+| Step        | Fields                                     | Meaning                                     |
+| ----------- | ------------------------------------------ | ------------------------------------------- |
+| Navigate    | `path`, e.g. `/checkout`                   | Go to the project's base URL plus this path |
+| Click       | `selector`, e.g. `#buy`, `[data-test="x"]` | Click one element                           |
+| Assert text | `selector` and `expectedText` (exact text) | The element's text must contain the text    |
+
+Steps are plain data. JourneyLedger never accepts JavaScript, shell commands, regular
+expressions or Playwright selector engines (`xpath=`, `text=`, ...) as steps.
 
 ## Requirements
 
-- Node.js `^22.12.0 || ^24.0.0 || >=26.0.0` (needed by Vitest 5; developed on 26.15.0)
+- Node.js `^22.18.0 || ^24.0.0 || >=26.0.0` (the service runs `.ts` files directly using
+  Node's type stripping; developed on 26.15.0)
 - npm 10+ (developed on 11.21.3)
 - Git
 
@@ -43,70 +56,107 @@ wireframes, not screenshots.
 
 ```powershell
 npm install
-npm run dev      # http://127.0.0.1:5173 (loopback only)
-npm run check    # typecheck + lint + format check + tests
-npm run build
+npm run dev      # starts the local service AND the web app together
 ```
+
+Then open <http://127.0.0.1:5173>. Both processes bind to loopback (`127.0.0.1`) only.
+Press Ctrl+C once to stop both.
+
+| Command           | What it does                                               |
+| ----------------- | ---------------------------------------------------------- |
+| `npm run dev`     | Local service (127.0.0.1:8787) + web app (127.0.0.1:5173)  |
+| `npm run server`  | Only the local service                                     |
+| `npm run dev:web` | Only the web app (it will show "cannot reach the service") |
+| `npm run check`   | typecheck + lint + format check + tests                    |
+| `npm run build`   | Typecheck, then production build                           |
+
+### Try it
+
+1. Open **Projects**, choose **Create your first project**, enter a name and a base URL
+   such as `http://localhost:3000`. Only `localhost`, `127.0.0.1` and `[::1]` are accepted.
+   JourneyLedger does not contact the address.
+2. Choose **Create a journey**. Pick the project, name it, choose Desktop or Mobile.
+3. Fill in the first step (Navigate). Use **New step type** and **Add step** to add a Click
+   and an Assert text step. **Move up / Move down / Remove** change the order.
+4. **Create journey**. Refresh the page, or stop and restart `npm run dev`: it is still
+   there. **Edit** it to rename it or reorder steps.
+
+### Where data is stored
+
+`data/journeyledger.json` in the project folder, written by the local service. It is
+**git-ignored** and never committed. Set `JOURNEYLEDGER_DATA_FILE` to use another file and
+`JOURNEYLEDGER_PORT` to change the service port. To start from scratch, stop the app and
+delete that file. There is no automatic seeding.
+
+If the file is damaged (not valid JSON, or the wrong shape) the app reports the problem and
+**does not overwrite it**: fix or move the file yourself.
 
 ## Architecture
 
 ```
+shared/                  types.ts, validation.ts  (used by browser AND service)
+server/                  store.ts (JSON store), app.ts (HTTP API), main.ts (entry)
+scripts/dev.mjs          starts service + Vite together
 src/
-  main.tsx, App.tsx      entry point; maps a route to a page
-  index.css              Tailwind import and design tokens (@theme)
-  app/                   routes.ts (nav + hash router), useHash, AppShell, Sidebar, Header
-  components/            reusable UI: SummaryCard, StatusBadge, SeverityBadge, DemoBadge,
-                         EmptyState, Panel, Icon
-  features/overview/     OverviewPage, RecentRunsTable, VisualChangesPanel,
-                         AccessibilityPanel
+  main.tsx, App.tsx      entry point; maps a location to a page
+  api/                   client.ts (fetch wrapper), useLoad.ts
+  app/                   routes.ts (nav + hash router), AppShell, Sidebar, Header
+  components/            Field, Notice, LoadStates, SummaryCard, badges, Panel, Icon ...
+  features/overview/     OverviewPage (real counts)
+  features/projects/     list page, create/edit form
+  features/journeys/     list page, create/edit form, StepEditor, stepDraft
   pages/                 PlaceholderPage, NotFoundPage
-  data/                  types.ts, demoData.ts (static), summarise.ts, format.ts (pure)
-  test/setup.ts          Vitest setup
+  test/                  setup, helpers, apiHarness (real service behind fake fetch)
 docs/                    ROADMAP, PROGRESS, DECISIONS, VALIDATION
-CLAUDE.md                Working agreement and security boundaries
+data/                    runtime data (git-ignored)
 ```
 
 How it fits together:
 
-- `routes.ts` is the single list of sections. The sidebar and the router both read it, so a
-  nav link cannot point at a page that does not exist (this is unit-tested).
-- Routing is a small hash router (`#/projects`) built on `useSyncExternalStore`; no router
-  dependency (D-008).
-- `AppShell` owns the drawer state, moves focus to the page heading after navigation and
-  keeps `document.title` in sync.
-- Demo data is kept apart from presentation. The overview totals are **derived** from the
-  demo lists by `summarise()`, so the cards cannot disagree with the tables.
+- The browser talks to the service at `/api/...`; Vite proxies that path to
+  `127.0.0.1:8787`, so the browser only ever talks to its own origin.
+- The same validators in `shared/` run in the form (for fast messages beside fields) and in
+  the service (the authority). The browser is never trusted.
+- `JsonStore` serialises every read-modify-write through a queue, writes to a temporary
+  file, flushes it, then renames it over the real file, so a crash cannot leave half a file.
+- Routing is a small hash router (`#/projects/<id>`), no router dependency (D-008, D-012).
 
-### Design tokens
+### Service API (loopback only)
 
-Colours are CSS variables in `@theme` inside `src/index.css`; Tailwind turns them into
-utilities (`bg-surface`, `text-muted`, `bg-pass-soft`, ...). Groups: surfaces and text,
-one accent, status (passed / failed / not-run), and severity (critical to minor).
-Components never hard-code a colour except the decorative wireframe SVGs.
+`GET /api/health`, `GET|POST /api/projects`, `GET|PUT /api/projects/:id`,
+`GET|POST /api/journeys`, `GET|PUT /api/journeys/:id`. There is no delete and no endpoint
+that fetches a URL or runs anything. Errors look like
+`{"error":{"code":"validation","message":"...","fields":{"steps.1.selector":"..."}}}`.
 
 ### Accessibility decisions
 
 Semantic landmarks and one `<h1>` per page; skip link; keyboard-operable navigation with a
-visible 2px focus ring; `aria-current="page"` on the active link; drawer with
-`aria-expanded`/`aria-controls`, Escape to close, focus moved in and back, and the page
-behind it `inert`; status and severity always shown as text as well as colour; decorative
-icons hidden from assistive technology; table with a caption, column and row headers, and a
-focusable, labelled scroll region on small screens; `prefers-reduced-motion` respected.
+visible focus ring; `aria-current="page"` on the active link; every form control has a
+label, hint and error wired with `aria-describedby` / `aria-invalid`; focus moves to the
+first invalid field after a failed save; step reordering is announced in a live region and
+focus stays on the moved step; drawer with `aria-expanded`, Escape to close, page behind it
+`inert`; status always shown as text as well as colour; `prefers-reduced-motion` respected.
 This is good practice, **not a WCAG conformance claim**; no screen-reader or automated
 audit has been done yet (see [docs/VALIDATION.md](docs/VALIDATION.md)).
 
 ## Security stance
 
-Local only. Tests will run solely against explicitly configured localhost URLs, local
-services bind to loopback, no credentials are collected, and screenshots stay on your
-machine. The dev server binds to 127.0.0.1. Details in [CLAUDE.md](CLAUDE.md).
+Local only. Both processes bind to 127.0.0.1. The service refuses requests whose `Host` or
+`Origin` is not loopback (blocks DNS rebinding and other websites calling it), sends no CORS
+headers, requires `application/json` for writes, and caps request size. Base URLs must be
+`localhost`, `127.0.0.1` or `[::1]`. No credentials are collected, nothing is fetched from
+the target URL, and journeys cannot contain scripts. Details in [CLAUDE.md](CLAUDE.md) and
+D-010 to D-012.
 
 ## Known limitations
 
-- Demonstration data only; nothing runs or scans anything.
+- Nothing runs: journeys cannot be executed, and have no results (Day 4 onwards).
+- No delete for projects or journeys, and a journey cannot be moved to another project.
+- A single file store: fine for one person, not for several users or computers.
+- Editing the same record in two tabs: the last save wins (no conflict detection).
 - Light theme only; no dark mode.
-- Verified in one Chromium-based browser pane, not Firefox or Safari.
-- On phones the runs table scrolls sideways inside its own box rather than reflowing.
+- Verified in one Chromium-based browser pane, not Firefox or Safari, and on Windows only.
+- Selectors are checked for obviously unsupported syntax, not for being valid CSS.
 
 ## Licence
 

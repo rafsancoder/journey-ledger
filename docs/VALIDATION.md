@@ -2,6 +2,68 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 3: commands run (2026-12-13, Windows 11, Node 26.15.0, npm 11.21.3)
+
+| Command                | Result                                                       |
+| ---------------------- | ------------------------------------------------------------ |
+| `npm run check`        | exit 0 (typecheck, lint, format check, tests)                |
+| `npm test`             | 9 files, **151 tests passed**                                |
+| `npm run build`        | exit 0; CSS 19.9 kB (4.85 kB gzip), JS 261 kB (80.2 kB gzip) |
+| `npm audit --omit=dev` | 0 vulnerabilities                                            |
+
+Tests per file: `shared/validation` 55, `server/store` 20, `server/app` 17, `App` shell 11,
+`workflow` (UI flows) 13, `format` 10, `routes` 10, `badges` 9, `stepDraft` 6.
+
+What they cover:
+
+- **Validators:** every field, boundary lengths, loopback hosts accepted and remote/
+  credentialed/query URLs rejected, path traversal forms, selector engine prefixes, unknown
+  step types, malformed payloads, error keys like `steps.2.selector`.
+- **Store (real files in a temp directory):** save then reload through a fresh store;
+  missing file is empty; malformed JSON and several wrong shapes (wrong version, missing arrays, dangling project reference) raise a corrupt-store error and the
+  file is byte-for-byte unchanged; edit preserves `id`/`createdAt` and changes `updatedAt`;
+  missing project rejected; **25 overlapping creates all kept**; no temp file left behind.
+- **API (real server on an ephemeral loopback port):** CRUD, status codes, non-loopback
+  `Host` and `Origin` refused, no CORS headers, 415 for wrong content type, 413 for large
+  bodies, 404/405, and a corrupt data file reported as a clear 500 that is left untouched (the message names the file on purpose).
+- **UI flows (real service and store behind a stubbed `fetch`):** empty store, create
+  project, create a journey with Navigate/Click/Assert steps, remount (refresh), restart the
+  service, edit and reorder, persisted; field errors beside fields, focus on first invalid
+  field, input kept when the service is down then saved after it returns; overview counts
+  and "No runs yet"; no demo text remains.
+- **Mutation check:** I temporarily replaced the store's serialising queue with a direct
+  call. The overlapping-create test then failed (only 1 of 25 records kept). The change was
+  reverted and confirmed gone.
+
+### Real browser walkthrough (Browser pane, Chromium-based, `npm run dev`)
+
+Fresh start with no `data/` directory, then:
+
+1. Projects page showed the empty state. Submitting an empty form showed two errors beside
+   the fields, kept the input, and moved focus to "Project name". `https://example.com` was
+   rejected with a reason. A valid project saved and showed a success panel.
+2. Created a journey with Navigate, Click and Assert text steps; new steps were announced
+   in the live region and focus moved to them. Saved; success panel said it has not been run.
+3. Reloaded the page: journey listed with project, "Mobile viewport", step summary and
+   "Not run". `data/journeyledger.json` inspected on disk: correct content, no temp files.
+4. Stopped both processes and started `npm run dev` again: journey still listed.
+5. Edited: renamed, moved the Assert step above the Click step, saved. On disk: same `id`
+   and `createdAt`, new `updatedAt`, order `navigate, assert-text, click`, same step ids.
+   Project select is disabled on edit.
+6. Layout at 1440x900, 768x1024 and 375x812: no horizontal page overflow; at 375 every
+   visible control measured at least 44px tall; step editor and overview readable.
+7. Console: no errors. Both listeners bound to 127.0.0.1 only (checked with
+   `Get-NetTCPConnection`). `data/` not reported by `git status`.
+
+## Not verified on Day 3
+
+- Firefox, Safari, real phones, macOS/Linux, CI.
+- Screen reader behaviour and an automated accessibility audit (planned Day 7).
+- A hand-corrupted file through the real UI (covered by store and API tests only).
+- Two browser tabs editing the same record (last save wins by design, untested).
+- Any execution of journeys: there is none yet.
+- The product hypothesis (see below).
+
 ## Day 2: commands run (2026-12-12, Windows 11, Node 26.15.0, npm 11.21.3)
 
 | Command                  | Result                                                      |

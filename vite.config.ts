@@ -2,6 +2,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+const apiPort = Number(process.env.JOURNEYLEDGER_PORT ?? 8787);
+
 // One config for dev server, build and tests. Vitest reads the `test` block.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -10,10 +12,12 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
+    // The browser only ever talks to this origin; Vite forwards /api to the local service.
+    proxy: { '/api': { target: `http://127.0.0.1:${apiPort}` } },
   },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'shared/**/*.test.ts', 'server/**/*.test.ts'],
     setupFiles: ['src/test/setup.ts'],
   },
 });

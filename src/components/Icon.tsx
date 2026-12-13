@@ -15,7 +15,9 @@ export type IconName =
   | 'check'
   | 'dash'
   | 'info'
-  | 'alert';
+  | 'alert'
+  | 'arrow-up'
+  | 'arrow-down';
 
 const GLYPHS: Record<IconName, ReactNode> = {
   overview: (
@@ -78,6 +80,8 @@ const GLYPHS: Record<IconName, ReactNode> = {
       <path d="M12 11v5M12 8v.01" />
     </>
   ),
+  'arrow-up': <path d="M12 19V5m-6 6 6-6 6 6" />,
+  'arrow-down': <path d="M12 5v14m-6-6 6 6 6-6" />,
   alert: (
     <>
       <path d="M12 4 21 20H3z" />

@@ -8,7 +8,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | --- | ----------------------------------------------------------------- | ----------- |
 | 1   | Research, architecture, repository and project foundation         | Complete    |
 | 2   | Responsive frontend foundation and dashboard shell (add Tailwind) | Complete    |
-| 3   | Local project and journey definitions (schema + validation)       | Not started |
+| 3   | Local project and journey definitions (schema + validation)       | In review   |
 | 4   | Playwright execution of bounded supported steps; local service    | Not started |
 | 5   | Desktop/mobile screenshots and test metadata                      | Not started |
 | 6   | Explicit visual baseline approval and comparison                  | Not started |

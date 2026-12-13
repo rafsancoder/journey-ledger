@@ -4,8 +4,9 @@ export type SummaryTone = 'neutral' | 'pass' | 'fail' | 'warn';
 
 interface SummaryCardProps {
   label: string;
-  value: number;
-  /** Supporting text, e.g. "of 8 journeys". Gives each number meaning beyond colour. */
+  /** `null` means "no data exists yet" (for example, no runs): shown as a dash, never as 0. */
+  value: number | null;
+  /** Supporting text, e.g. "saved on this computer". Gives each number meaning beyond colour. */
   caption: string;
   icon: IconName;
   tone?: SummaryTone;
@@ -40,7 +41,16 @@ export function SummaryCard({
         </span>
       </div>
       <dd className="mt-3">
-        <span className="block text-3xl font-semibold tabular-nums">{value}</span>
+        {value === null ? (
+          <>
+            <span aria-hidden="true" className="block text-3xl font-semibold text-muted">
+              –
+            </span>
+            <span className="sr-only">No data. </span>
+          </>
+        ) : (
+          <span className="block text-3xl font-semibold tabular-nums">{value}</span>
+        )}
         <span className="mt-1 block text-sm text-muted">{caption}</span>
       </dd>
     </div>

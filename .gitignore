@@ -8,6 +8,10 @@ coverage/
 .journeyledger/
 evidence/
 
+# Server-owned runtime data (projects and journeys you create). Never committed. (D-011)
+data/
+*.tmp
+
 # Secrets and local environment
 .env
 .env.*

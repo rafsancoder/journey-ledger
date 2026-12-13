@@ -1,5 +1,4 @@
 import type { RefObject } from 'react';
-import { DemoBadge } from '../components/DemoBadge';
 import { Icon } from '../components/Icon';
 
 interface HeaderProps {
@@ -45,8 +44,6 @@ export function Header({
           {pageTitle}
         </h1>
       </div>
-
-      <DemoBadge label="Demo data" />
     </header>
   );
 }
