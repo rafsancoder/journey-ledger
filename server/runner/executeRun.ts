@@ -1,0 +1,488 @@
+import type { Browser, BrowserContext, Page } from 'playwright';
+import { chromium, errors } from 'playwright';
+import type { JourneyStep, RunError, StepResult, TestRun } from '../../shared/types.ts';
+import type { RunnerLimits } from './config.ts';
+import { checkTarget, resolveStepUrl } from './config.ts';
+
+/**
+ * Executes ONE journey in a fresh Chromium and records what happened on the `run` object.
+ *
+ * Responsibilities, in order:
+ *   1. launch Chromium (a failure here is a run-level error, not a step failure);
+ *   2. create an isolated context with the journey's viewport, service workers blocked;
+ *   3. guard every request: only the project's approved origin may be contacted;
+ *   4. visit the base URL once as setup, then run the steps one by one;
+ *   5. stop at the first failing step and mark the rest skipped;
+ *   6. ALWAYS close the context and browser and clear the timer, whatever happened.
+ *
+ * The run-time limit works by closing the browser, which makes any in-flight Playwright call
+ * reject straight away; it does not just stop waiting while the browser keeps running.
+ *
+ * What the request guard is, and is not: it aborts HTTP(S) requests that leave the approved
+ * origin and treats popups and off-origin navigation as unsupported. It is a safety net for
+ * pages YOU run locally, not a sandbox for hostile websites (it does not cover WebSockets,
+ * for example, and it cannot protect against a browser vulnerability).
+ */
+
+export interface ExecuteDeps {
+  limits: RunnerLimits;
+  /** Approved origins; the run's project must be on one of them. */
+  approvedOrigins: readonly string[];
+  /** Best-effort progress hook, called after each state change. Errors are ignored. */
+  onProgress?: (run: TestRun) => Promise<void>;
+  /** Test seam: start the browser. Defaults to headless Chromium. */
+  launchBrowser?: (launchTimeoutMs: number) => Promise<Browser>;
+}
+
+/** A failure that belongs to the step being executed. */
+class StepFailure extends Error {}
+/** The run-level time limit fired. */
+class RunTimedOut extends Error {}
+
+const firstLine = (text: string): string => (text.split('\n')[0] ?? '').trim();
+const truncate = (text: string, max = 200): string =>
+  text.length > max ? `${text.slice(0, max)}…` : text;
+const seconds = (ms: number): string => `${ms / 1000} s`;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export function newStepResults(steps: readonly JourneyStep[]): StepResult[] {
+  return steps.map((step, index) => ({
+    stepId: step.id,
+    position: index + 1,
+    step: { ...step },
+    status: 'pending' as const,
+  }));
+}
+
+export async function executeRun(run: TestRun, deps: ExecuteDeps): Promise<void> {
+  const { limits } = deps;
+  const startedAtMs = Date.parse(run.startedAt);
+  let browser: Browser | null = null;
+  let context: BrowserContext | null = null;
+  let finished = false; // once true, nothing may touch the run any more
+  let timedOut = false;
+  let fatal: string | null = null; // popup or off-origin navigation: unsupported
+  const blocked = new Set<string>();
+
+  const progress = async () => {
+    if (finished) return;
+    try {
+      await deps.onProgress?.(run);
+    } catch (error) {
+      console.error('Could not save run progress:', error);
+    }
+  };
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    // Closing the browser makes every pending Playwright call reject immediately.
+    void browser?.close().catch(() => undefined);
+  }, limits.runMs);
+
+  let runError: RunError | undefined;
+  let currentIndex = -1;
+
+  try {
+    const target = checkTarget(run.project.baseUrl, deps.approvedOrigins);
+    if (!target.ok) throw new SetupFailure(target.message);
+
+    // 1. Launch.
+    try {
+      const launch =
+        deps.launchBrowser ??
+        ((timeout: number) => chromium.launch({ headless: true, timeout }));
+      browser = await launch(limits.launchMs);
+    } catch (error) {
+      throw new LaunchFailure(describeLaunchError(error));
+    }
+    if (timedOut) throw new RunTimedOut();
+
+    // 2. Fresh isolated context: no cookies or storage shared with any other run.
+    context = await browser.newContext({
+      viewport: run.viewportSize,
+      serviceWorkers: 'block',
+      acceptDownloads: false,
+    });
+    const page = await context.newPage();
+    page.on('dialog', (dialog) => void dialog.dismiss().catch(() => undefined));
+
+    // 3. Guards.
+    // Why not simply `route.continue()`? Chromium follows redirects internally and does NOT
+    // route the redirect target, so an approved page could bounce the browser to another
+    // port unnoticed (tested: the other server was contacted). Instead every request is made
+    // from Node with redirects switched off, each hop's Location is checked against the
+    // approved origin, and only then is the response handed to the browser.
+    const context2 = context;
+    await context.route('**/*', async (route) => {
+      const request = route.request();
+      const block = (url: string, why: string) => {
+        if (!finished) {
+          blocked.add(describeBlocked(url));
+          if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+            fatal ??= `${why} ${describeBlocked(url)}, which is not an approved target.`;
+          }
+        }
+        return route.abort('blockedbyclient').catch(() => undefined);
+      };
+
+      if (!isAllowedUrl(request.url(), target.origin)) {
+        return block(request.url(), 'The page tried to navigate to');
+      }
+      if (!request.url().startsWith('http'))
+        return route.continue().catch(() => undefined);
+
+      try {
+        const response = await route.fetch({
+          maxRedirects: 0,
+          timeout: limits.navigationMs,
+        });
+        let hop = response;
+        let at = request.url();
+        for (let hops = 0; isRedirect(hop); hops += 1) {
+          const next = new URL(hop.headers()['location'] ?? '', at);
+          if (!isAllowedUrl(next.href, target.origin)) {
+            return block(next.href, 'The page was redirected to');
+          }
+          if (request.method() !== 'GET' || hops >= 10) {
+            return block(next.href, 'Redirect not supported:');
+          }
+          at = next.href;
+          // Look ahead one hop at a time; the browser performs the real redirect itself.
+          hop = await context2.request.get(at, {
+            maxRedirects: 0,
+            timeout: limits.navigationMs,
+          });
+        }
+        return await route.fulfill({ response });
+      } catch (error) {
+        const text = error instanceof Error ? error.message : String(error);
+        const reason = /ECONNREFUSED/.test(text)
+          ? 'connectionrefused'
+          : /ECONNRESET/.test(text)
+            ? 'connectionreset'
+            : 'failed';
+        return route.abort(reason).catch(() => undefined);
+      }
+    });
+    context.on('page', (popup: Page) => {
+      if (popup === page || finished) return;
+      fatal ??= 'The page tried to open a new window or tab, which is not supported.';
+      void popup.close().catch(() => undefined);
+    });
+
+    // 4a. Setup: open the approved base URL. A failure here belongs to the run, not step 1.
+    try {
+      await visit(page, target.baseUrl.href, limits, () => fatal);
+    } catch (error) {
+      if (timedOut) throw new RunTimedOut();
+      throw new SetupFailure(
+        `Could not open the project's base URL ${target.baseUrl.origin}: ${errorText(error)}`,
+      );
+    }
+
+    // 4b. Steps.
+    for (let index = 0; index < run.steps.length; index += 1) {
+      currentIndex = index;
+      const result = run.steps[index] as StepResult;
+      result.status = 'running';
+      await progress();
+      const stepStart = Date.now();
+      try {
+        result.message = await executeStep(
+          page,
+          result.step,
+          target.baseUrl,
+          limits,
+          () => fatal,
+        );
+        result.status = 'passed';
+        result.durationMs = Date.now() - stepStart;
+      } catch (error) {
+        result.durationMs = Date.now() - stepStart;
+        if (timedOut) throw new RunTimedOut();
+        result.status = 'failed';
+        result.message =
+          error instanceof StepFailure
+            ? error.message
+            : `Unexpected problem: ${errorText(error)}`;
+        if (!(error instanceof StepFailure) && browser && !browser.isConnected()) {
+          throw new InternalFailure('The browser closed unexpectedly during the run.');
+        }
+        break; // stop; remaining steps are marked skipped below
+      }
+      await progress();
+    }
+  } catch (error) {
+    if (timedOut || error instanceof RunTimedOut) {
+      runError = {
+        code: 'run_timeout',
+        message: `The run exceeded its time limit of ${seconds(limits.runMs)}, so the browser was closed.`,
+      };
+      const current = run.steps[currentIndex];
+      if (current && current.status === 'running') {
+        current.status = 'failed';
+        current.message = `Still running when the run time limit of ${seconds(limits.runMs)} was reached.`;
+      }
+    } else if (error instanceof LaunchFailure) {
+      runError = { code: 'browser_launch_failed', message: error.message };
+    } else if (error instanceof SetupFailure) {
+      runError = { code: 'setup_failed', message: error.message };
+    } else {
+      runError = {
+        code: 'internal_error',
+        message:
+          error instanceof InternalFailure
+            ? error.message
+            : `Unexpected internal problem: ${truncate(errorText(error))}`,
+      };
+      const current = run.steps[currentIndex];
+      if (current && current.status === 'running') {
+        current.status = 'failed';
+        current.message = 'The run stopped unexpectedly while this step was running.';
+      }
+    }
+  } finally {
+    // 6. Cleanup always happens, and a cleanup problem is reported, not swallowed.
+    clearTimeout(timer);
+    const notes: string[] = [];
+    if (context) {
+      try {
+        await withCap(context.close(), 10_000, 'closing the browser context');
+      } catch (error) {
+        notes.push(`Cleanup: ${errorText(error)}`);
+      }
+    }
+    if (browser) {
+      try {
+        await withCap(browser.close(), 10_000, 'closing the browser');
+      } catch (error) {
+        notes.push(`Cleanup: ${errorText(error)}`);
+      }
+    }
+    finished = true; // late callbacks (routes, popups, dialogs) are ignored from here on
+    for (const origin of [...blocked].slice(0, 10)) {
+      run.notes.push(`Blocked a request to ${origin} (not the approved origin).`);
+    }
+    run.notes.push(...notes);
+
+    // Final state of the run object.
+    const failedStep = run.steps.find((s) => s.status === 'failed');
+    const skipReason = runError
+      ? 'Skipped because the run could not be completed.'
+      : failedStep
+        ? `Skipped because step ${failedStep.position} failed.`
+        : 'Not executed.';
+    for (const step of run.steps) {
+      if (step.status === 'pending' || step.status === 'running') {
+        step.status = 'skipped';
+        step.message = skipReason;
+      }
+    }
+    if (runError) {
+      run.status = 'error';
+      run.error = runError;
+    } else {
+      run.status = failedStep ? 'failed' : 'passed';
+    }
+    const finishedMs = Date.now();
+    run.finishedAt = new Date(finishedMs).toISOString();
+    run.durationMs = Math.max(0, finishedMs - startedAtMs);
+  }
+}
+
+class SetupFailure extends Error {}
+class LaunchFailure extends Error {}
+class InternalFailure extends Error {}
+
+function isRedirect(response: {
+  status: () => number;
+  headers: () => Record<string, string>;
+}) {
+  const status = response.status();
+  return status >= 300 && status < 400 && response.headers()['location'] !== undefined;
+}
+
+function isAllowedUrl(url: string, approvedOrigin: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol === 'data:' || parsed.protocol === 'blob:') return true;
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+  return parsed.origin === approvedOrigin;
+}
+
+function describeBlocked(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === 'null' ? `${parsed.protocol}…` : parsed.origin;
+  } catch {
+    return 'an invalid address';
+  }
+}
+
+function errorText(error: unknown): string {
+  return truncate(firstLine(error instanceof Error ? error.message : String(error)), 300);
+}
+
+function describeLaunchError(error: unknown): string {
+  const text = errorText(error);
+  if (/Executable doesn't exist|browserType\.launch/i.test(text)) {
+    return `Chromium could not be started. Install it with "npx playwright install chromium". (${text})`;
+  }
+  return `Chromium could not be started: ${text}`;
+}
+
+async function withCap(work: Promise<unknown>, ms: number, what: string): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    await Promise.race([
+      work,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Timed out ${what}.`)), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Load a URL and check the outcome. Used by the setup visit and by Navigate steps. */
+async function visit(
+  page: Page,
+  url: string,
+  limits: RunnerLimits,
+  getFatal: () => string | null,
+): Promise<string> {
+  let status: number | null;
+  try {
+    const response = await page.goto(url, {
+      timeout: limits.navigationMs,
+      waitUntil: 'load',
+    });
+    status = response ? response.status() : null;
+  } catch (error) {
+    const fatal = getFatal();
+    if (fatal) throw new StepFailure(fatal);
+    if (error instanceof errors.TimeoutError) {
+      throw new StepFailure(
+        `The page did not finish loading within ${seconds(limits.navigationMs)}.`,
+      );
+    }
+    const text = errorText(error);
+    if (/ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE/.test(text)) {
+      throw new StepFailure(
+        `Could not connect to ${new URL(url).origin}. Is the app running? (${text})`,
+      );
+    }
+    throw new StepFailure(`Navigation failed: ${text}`);
+  }
+  const fatal = getFatal();
+  if (fatal) throw new StepFailure(fatal);
+  if (status !== null && status >= 400) {
+    throw new StepFailure(`The server answered HTTP ${status} for ${url}.`);
+  }
+  return status === null ? `Loaded ${url}.` : `Loaded ${url} (HTTP ${status}).`;
+}
+
+/** Run one step. Returns a short note for the record, or throws StepFailure. */
+async function executeStep(
+  page: Page,
+  step: JourneyStep,
+  baseUrl: URL,
+  limits: RunnerLimits,
+  getFatal: () => string | null,
+): Promise<string> {
+  switch (step.type) {
+    case 'navigate': {
+      const resolved = resolveStepUrl(baseUrl, step.path);
+      if (!resolved.ok) throw new StepFailure(resolved.message);
+      return visit(page, resolved.url, limits, getFatal);
+    }
+    case 'click': {
+      try {
+        // No `force`: Playwright waits for the element to be visible, stable, enabled and
+        // not covered, and a real obstruction is reported rather than bypassed.
+        await page.locator(step.selector).click({ timeout: limits.actionMs });
+      } catch (error) {
+        throw new StepFailure(
+          describeLocatorError(error, step.selector, limits.actionMs),
+        );
+      }
+      const fatal = getFatal();
+      if (fatal) throw new StepFailure(fatal);
+      return `Clicked ${step.selector}.`;
+    }
+    case 'assert-text':
+      return assertText(
+        page,
+        step.selector,
+        step.expectedText,
+        limits.actionMs,
+        getFatal,
+      );
+  }
+}
+
+/**
+ * Assertion contract (unchanged since Day 3, see D-012): the element's text must CONTAIN
+ * `expectedText`, compared literally and case-sensitively. No regular expression, no
+ * whitespace normalisation: the raw `textContent` is compared as it is.
+ *
+ * It re-reads the element until the text appears or the time runs out, so a message that
+ * changes shortly after a click is waited for instead of failing on the first read.
+ */
+async function assertText(
+  page: Page,
+  selector: string,
+  expected: string,
+  timeoutMs: number,
+  getFatal: () => string | null,
+): Promise<string> {
+  const locator = page.locator(selector);
+  const deadline = Date.now() + timeoutMs;
+  let lastText: string | null = null;
+
+  for (;;) {
+    const fatal = getFatal();
+    if (fatal) throw new StepFailure(fatal);
+    const slice = Math.max(1, Math.min(deadline - Date.now(), 250));
+    try {
+      lastText = (await locator.textContent({ timeout: slice })) ?? '';
+      if (lastText.includes(expected)) return `Found the expected text in ${selector}.`;
+    } catch (error) {
+      if (!(error instanceof errors.TimeoutError)) {
+        throw new StepFailure(describeLocatorError(error, selector, timeoutMs));
+      }
+      // Element not there yet: keep waiting until the deadline.
+    }
+    if (Date.now() >= deadline) break;
+    await sleep(100);
+  }
+
+  if (lastText === null) {
+    throw new StepFailure(
+      `No element matching ${selector} appeared within ${seconds(timeoutMs)}.`,
+    );
+  }
+  throw new StepFailure(
+    `Expected ${selector} to contain "${expected}" within ${seconds(timeoutMs)}, but its text was "${truncate(lastText)}".`,
+  );
+}
+
+function describeLocatorError(
+  error: unknown,
+  selector: string,
+  timeoutMs: number,
+): string {
+  const text = errorText(error);
+  if (/strict mode violation/i.test(text)) {
+    return `The selector ${selector} matches more than one element. Use a more specific selector.`;
+  }
+  if (error instanceof errors.TimeoutError) {
+    return `Could not click ${selector} within ${seconds(timeoutMs)}: the element was missing, hidden, disabled or covered by another element.`;
+  }
+  return `Problem with selector ${selector}: ${text}`;
+}

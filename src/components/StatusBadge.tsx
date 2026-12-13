@@ -8,6 +8,19 @@ const STATUS_STYLES: Record<
   passed: { label: 'Passed', icon: 'check', classes: 'bg-pass-soft text-pass' },
   failed: { label: 'Failed', icon: 'close', classes: 'bg-fail-soft text-fail' },
   'not-run': { label: 'Not run', icon: 'dash', classes: 'bg-idle-soft text-idle' },
+  running: { label: 'Running', icon: 'runs', classes: 'bg-accent-soft text-accent' },
+  error: {
+    label: 'Error',
+    icon: 'alert',
+    classes: 'bg-sev-serious-soft text-sev-serious',
+  },
+  interrupted: {
+    label: 'Interrupted',
+    icon: 'alert',
+    classes: 'bg-sev-moderate-soft text-sev-moderate',
+  },
+  skipped: { label: 'Skipped', icon: 'dash', classes: 'bg-idle-soft text-idle' },
+  pending: { label: 'Pending', icon: 'dash', classes: 'bg-idle-soft text-idle' },
 };
 
 /** Status is conveyed by the text label and icon shape as well as colour. */

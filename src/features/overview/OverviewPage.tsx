@@ -1,17 +1,19 @@
-import { loadWorkspace } from '../../api/client';
+import { loadWorkspaceWithRuns } from '../../api/client';
 import { useLoad } from '../../api/useLoad';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadFailure, Loading } from '../../components/LoadStates';
 import { Notice } from '../../components/Notice';
 import { Panel } from '../../components/Panel';
+import { StatusBadge } from '../../components/StatusBadge';
 import { SummaryCard } from '../../components/SummaryCard';
+import { formatDateTime } from '../../data/format';
 
 function NotAvailable({ children }: { children: string }) {
   return <p className="px-4 py-8 text-center text-sm text-muted sm:px-5">{children}</p>;
 }
 
 export function OverviewPage() {
-  const state = useLoad(loadWorkspace);
+  const state = useLoad(loadWorkspaceWithRuns);
 
   if (state.status === 'loading') return <Loading what="your workspace" />;
   if (state.status === 'error') {
@@ -20,7 +22,21 @@ export function OverviewPage() {
     );
   }
 
-  const { projects, journeys } = state.data;
+  const { projects, journeys, runs } = state.data;
+  const count = (status: string) => runs.filter((r) => r.status === status).length;
+  const runCaption =
+    runs.length === 0
+      ? 'No runs yet'
+      : [
+          ['passed', count('passed')],
+          ['failed', count('failed')],
+          ['error', count('error')],
+          ['interrupted', count('interrupted')],
+          ['running', count('running')],
+        ]
+          .filter(([, n]) => Number(n) > 0)
+          .map(([label, n]) => `${n} ${label}`)
+          .join(' · ');
 
   if (projects.length === 0) {
     return (
@@ -42,8 +58,9 @@ export function OverviewPage() {
     <div className="space-y-6">
       <Notice tone="info" title="What works today">
         <p>
-          You can create and edit projects and journeys; they are saved locally. Running
-          journeys, screenshots and accessibility scans are not available yet.
+          You can create projects and journeys, run them in Chromium against approved
+          local targets, and see each run's saved step results. Screenshots, visual
+          comparison and accessibility scans are not available yet.
         </p>
       </Notice>
 
@@ -66,8 +83,8 @@ export function OverviewPage() {
           />
           <SummaryCard
             label="Journey runs"
-            value={null}
-            caption="No runs yet"
+            value={runs.length === 0 ? null : runs.length}
+            caption={runCaption}
             icon="runs"
           />
           <SummaryCard
@@ -80,7 +97,31 @@ export function OverviewPage() {
       </section>
 
       <Panel title="Recent test runs">
-        <NotAvailable>No runs yet. Running journeys is planned for Day 4.</NotAvailable>
+        {runs.length === 0 ? (
+          <NotAvailable>
+            No runs yet. Open Test Journeys and press Run journey.
+          </NotAvailable>
+        ) : (
+          <ul className="divide-y divide-border">
+            {runs.slice(0, 5).map((run) => (
+              <li
+                key={run.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm sm:px-5"
+              >
+                <a
+                  href={`#/runs/${run.id}`}
+                  className="inline-flex min-h-11 items-center font-medium text-accent underline"
+                >
+                  {run.journeyName}
+                </a>
+                <span className="flex items-center gap-3 text-muted">
+                  <time dateTime={run.startedAt}>{formatDateTime(run.startedAt)}</time>
+                  <StatusBadge status={run.status} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
 
       <div className="grid gap-6 xl:grid-cols-2">

@@ -1,5 +1,72 @@
 # Progress log
 
+## Day 4: 2026-12-14
+
+**Intended milestone.** The first working local Playwright runner: run a saved journey in
+Chromium, see per-step results, and find them again after a restart.
+
+**Status: implemented and verified; awaiting owner review. Not committed or pushed yet.**
+
+**Day 3 review.** `main` equal to `origin/main` at `9cf894a`, working tree clean, Day 3
+data model, store, API and UI all present as documented. No Day 3 gaps blocked this work.
+
+### What was done
+
+- Added `playwright` 1.66.0 (Apache-2.0) and `npm run browser:install` (Chromium only).
+- Runner (`server/runner/`): `config.ts` (limits, approved origins), `executeRun.ts`
+  (launch, isolated context, request guard, setup visit, steps, guaranteed cleanup),
+  `runManager.ts` (single active-run slot, persistence, startup recovery). D-013 to D-015.
+- Run records: status model `running | passed | failed | error | interrupted`, per-step
+  `pending | running | passed | failed | skipped`, snapshots of the project and journey,
+  viewport, timings, run-level error, notes. Store `schemaVersion` 2, still reads Day 3 files.
+- API: `POST /api/runs` (202, returns the run at once), `GET /api/runs`, `GET /api/runs/:id`,
+  `GET /api/runner`. 409 when busy, 422 for unapproved target or too many steps.
+- Request guard: only approved origins; every request is fetched by the service and every
+  redirect hop is checked before the browser follows it. A test showed plain
+  `route.continue()` would have let an off-origin redirect through; this was fixed (D-015).
+- Demo website (`npm run demo`, 127.0.0.1:4180): button, status that changes 600 ms later,
+  plus `/hang`, `/redirect-away`, `/server-error` for tests. `npm run demo:seed` adds an
+  example project and a passing and a deliberately failing journey, only if missing.
+- UI: Run journey button (journeys list and edit page, locks on click, explains when
+  disabled), Test Runs list, run detail page that polls once a second while running,
+  status badges, real run counts and recent runs on the Overview.
+- `npm run dev` now also starts the demo site.
+
+### Files changed
+
+New: `server/runner/*`, `server/demo/*`, `server/runStore.test.ts`,
+`src/api/usePolledLoad.ts`, `src/features/runs/*`.
+Changed: `shared/types.ts`, `server/store.ts`, `server/app.ts`, `server/main.ts`,
+`src/App.tsx`, `src/app/{routes,Sidebar}`, `src/api/client.ts`, `StatusBadge`,
+`src/data/types.ts`, journeys and overview pages, tests, `package.json`, `scripts/dev.mjs`,
+README and docs.
+
+### Tests executed and actual results
+
+`npm run check` exit 0: 12 files, **181 tests passed** (Day 3 had 151). `npm run build`
+exit 0. `npm audit`: 0 vulnerabilities. 13 integration tests drive real Chromium against the
+demo site. Manual walkthrough in the browser pane, including killing the app mid-run.
+Details and what was not checked: `docs/VALIDATION.md`.
+
+### Known issues and limitations
+
+- Chromium only; no cancel button; one run at a time; no screenshots yet.
+- The request guard is not a sandbox for hostile sites (WebSockets uncovered, responses
+  buffered). Popup, download and multi-hop redirect handling exist but have no dedicated
+  test (see VALIDATION).
+- Chromium takes about 1 GB on disk; `npm test` now launches real browsers (about 24 s).
+- Windows and one Chromium-based browser pane only.
+
+### Commit SHA
+
+Not committed yet (awaiting approval).
+
+### Next planned milestone
+
+Day 5: capture desktop and mobile screenshots during a run and store them with the run's
+metadata, locally and git-ignored. The runner already has the page and the per-step
+structure, so a screenshot becomes one more piece of evidence on a step result. Not started.
+
 ## Day 3: 2026-12-13
 
 **Intended milestone.** Project and test-journey management with reliable local JSON

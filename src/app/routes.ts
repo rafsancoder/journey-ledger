@@ -50,7 +50,7 @@ export const ROUTES: readonly RouteDef[] = [
     label: 'Test Runs',
     title: 'Test Runs',
     icon: 'runs',
-    plannedFor: 'Roadmap: Day 4 (Playwright execution of supported steps).',
+    noun: 'run',
   },
   {
     id: 'visual-changes',
@@ -92,7 +92,12 @@ export function hrefFor(route: RouteDef): string {
 }
 
 /** What a section is showing: its list, the "new" form, or the edit form for one record. */
-export type View = { kind: 'list' } | { kind: 'new' } | { kind: 'edit'; id: string };
+export type View =
+  | { kind: 'list' }
+  | { kind: 'new' }
+  | { kind: 'edit'; id: string }
+  /** A saved record that is viewed, not edited (a run result). */
+  | { kind: 'detail'; id: string };
 
 export interface AppLocation {
   route: RouteDef;
@@ -122,6 +127,11 @@ export function resolveLocation(hash: string): AppLocation | undefined {
   const route = ROUTES.find((r) => r.path === match[1] && r.noun !== undefined);
   const segment = match[2];
   if (!route?.noun || segment === undefined) return undefined;
+  if (route.id === 'runs') {
+    // Runs are created by pressing Run journey, never by a form, and are not edited.
+    if (!RECORD_ID.test(segment) || segment === 'new') return undefined;
+    return { route, view: { kind: 'detail', id: segment }, title: 'Run details' };
+  }
   if (segment === 'new') {
     return { route, view: { kind: 'new' }, title: `New ${route.noun}` };
   }

@@ -2,6 +2,80 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 4: commands run (2026-12-14, Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 1259)
+
+| Command                           | Result                                                      |
+| --------------------------------- | ----------------------------------------------------------- |
+| `npm install playwright`          | 0 vulnerabilities                                           |
+| `npx playwright install chromium` | Chromium 1259 installed (about 1 GB on disk with extras)    |
+| `npm run check`                   | exit 0 (typecheck, lint, format check, tests)               |
+| `npm test`                        | 12 files, **181 tests passed**, about 24 s                  |
+| `npm run build`                   | exit 0; CSS 23.1 kB (5.3 kB gzip), JS 273 kB (82.8 kB gzip) |
+| `npm audit`                       | 0 vulnerabilities                                           |
+
+Tests per file: `shared/validation` 55, `server/app` 21, `server/store` 20, `server/runner/runner`
+13, `workflow` 13, `App` 11, `routes` 11, `format` 10, `badges` 9, `runStore` 6,
+`stepDraft` 6, `runs` (UI) 6.
+
+New Day 4 coverage:
+
+- **Runner, real Chromium + real demo site (13 tests):** passing Navigate → Click → Assert
+  (the assertion step took over 200 ms, proving it waited for the delayed message); failing
+  assertion with the later step skipped and a run that is `failed`, not `error`; literal,
+  case-sensitive matching (`task complete` and `Task.*` both fail); a second start while one
+  runs is refused (two simultaneous starts: exactly one wins) and a later start works;
+  run time limit: browser really closed (`isConnected()` false), finished far sooner than the
+  30 s navigation limit, next run passes; **off-origin redirect fails clearly and the other
+  server receives 0 requests**; HTTP 500 is a step failure; missing element is a step
+  failure; unreachable base URL is `setup_failed` with every step skipped and none blamed;
+  launch failure is recorded on the run and frees the slot; unapproved target, too many steps
+  and unknown journey are rejected and save nothing; a snapshot survives editing the journey
+  and a store restart; an orphaned `running` record becomes `interrupted`.
+- **Store (6):** a Day 3 version 1 file loads with its data and is upgraded on first write;
+  runs persist through a fresh store; a finished run cannot be changed back; interrupted
+  recovery; newest-first listing; a damaged run record is reported and the file untouched.
+- **API (4):** runner info, start validation (bad ids; extra properties like `url`,
+  `executablePath`, `command` are not read), 404/405, 422 for an unapproved target.
+- **UI with real service and Chromium (6):** empty states, disabled Run button with the
+  reason, run passing and failing journeys from the list and read the detail pages, refresh,
+  service restart, overview counts, and the busy message from the service.
+- A first version of the request guard passed an off-origin redirect (found by a
+  throw-away experiment: the other server was hit once). It was replaced and the test above
+  now guards against a regression.
+
+### Real browser walkthrough (Browser pane, `npm run dev`, temporary data file)
+
+1. Started the stack; listeners were on 127.0.0.1 only for 5173, 8787 and 4180.
+   `npm run demo:seed` added the project and two journeys; running it again added nothing.
+2. Ran "should pass" from the journeys list: landed on the result page, all 3 steps Passed,
+   step 3 about 1 s. Ran "should fail": the page showed the live state (step 3 Running, step 4
+   Pending), then "Failed at step 3" with the expected text, what the page really said, the
+   5 s wait, and step 4 Skipped. Mobile run showed 390×844.
+3. Reloaded the page, opened Test Runs and the Overview: both results and correct counts
+   ("1 passed · 1 failed").
+4. Started a run through the API; a second start returned **HTTP 409 run_busy**. Killed the
+   whole process tree mid-run (file still said `running`, no Chromium left), restarted:
+   "Marked 1 unfinished run(s) as interrupted"; the run showed Interrupted with steps
+   passed, passed, skipped, skipped.
+5. At 375 px: no horizontal overflow on runs, run detail, journeys; after a fix every link and
+   button measured at least 44 px. At 1440 px the layout matches the Day 2/3 design.
+6. Console: no errors from the pages themselves. The only errors seen came from my own
+   process kill (connection refused) and a syntax slip I introduced and fixed during the
+   session. The real `data/journeyledger.json` was not touched.
+
+## Not verified on Day 4
+
+- A multi-hop redirect chain (only a single off-origin hop is tested), popups, downloads,
+  JavaScript dialogs, service-worker blocking, and a blocked sub-resource: the code exists
+  but has no dedicated test.
+- The persistence-failure path (final save failing twice) and cleanup errors reported in
+  notes.
+- Chromium launch failure from a genuinely missing browser (simulated by a failing launcher).
+- Firefox/WebKit (not supported), macOS/Linux, CI, real phones, screen readers.
+- Any hostile or non-local page; the guard is not designed for them.
+- Runs of 20 steps or a long journey end to end; the 20-step limit is tested only by
+  lowering `maxSteps`.
+
 ## Day 3: commands run (2026-12-13, Windows 11, Node 26.15.0, npm 11.21.3)
 
 | Command                | Result                                                       |

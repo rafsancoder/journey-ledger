@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MAX_BODY_BYTES, createApiServer } from './app.ts';
+import { DEFAULT_LIMITS } from './runner/config.ts';
+import { RunManager } from './runner/runManager.ts';
 import { JsonStore } from './store.ts';
 
 let dir: string;
@@ -16,7 +18,11 @@ let base: string;
 beforeEach(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), 'jl-api-'));
   file = path.join(dir, 'journeyledger.json');
-  server = createApiServer(new JsonStore({ filePath: file }));
+  const store = new JsonStore({ filePath: file });
+  server = createApiServer(
+    store,
+    new RunManager({ store, approvedOrigins: [], limits: DEFAULT_LIMITS }),
+  );
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -107,7 +113,7 @@ describe('API happy path', () => {
       await fetch(`${base}/api/journeys?projectId=${project.id}`)
     ).json()) as unknown[];
     expect(list).toHaveLength(1);
-    expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({ schemaVersion: 1 });
+    expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({ schemaVersion: 2 });
   });
 
   it('answers a health check with no-store caching', async () => {
@@ -191,6 +197,63 @@ describe('API validation and errors', () => {
     });
     expect(create.status).toBe(500);
     expect(await readFile(file, 'utf8')).toBe('{ broken');
+  });
+});
+
+describe('run endpoints', () => {
+  it('lists no runs and reports the runner configuration', async () => {
+    expect(await (await fetch(`${base}/api/runs`)).json()).toEqual([]);
+    const info = (await (await fetch(`${base}/api/runner`)).json()) as {
+      activeRunId: null;
+      approvedOrigins: string[];
+      limits: { maxSteps: number };
+    };
+    expect(info.activeRunId).toBeNull();
+    expect(info.limits.maxSteps).toBe(20);
+  });
+
+  it('validates the start request and only ever reads a journey id', async () => {
+    for (const body of [{}, { journeyId: 5 }, { journeyId: '../etc' }, []]) {
+      const res = await post('/api/runs', body);
+      expect(res.status).toBe(400);
+    }
+    const missing = await post('/api/runs', { journeyId: 'nope' });
+    expect(missing.status).toBe(404);
+
+    // Extra properties that try to choose a URL, a browser or a command are not read at all.
+    const sneaky = await post('/api/runs', {
+      journeyId: 'nope',
+      url: 'http://evil.example',
+      executablePath: 'C:/x.exe',
+      command: 'calc',
+    });
+    expect(sneaky.status).toBe(404);
+  });
+
+  it('answers 404 for an unknown run and 405 for the wrong method', async () => {
+    expect((await fetch(`${base}/api/runs/nope`)).status).toBe(404);
+    expect((await fetch(`${base}/api/runs/nope`, { method: 'DELETE' })).status).toBe(405);
+    expect((await fetch(`${base}/api/runner`, { method: 'POST' })).status).toBe(405);
+  });
+
+  it('refuses to start a run for a project whose target is not approved', async () => {
+    const project = (await (
+      await post('/api/projects', { name: 'P', baseUrl: 'http://localhost:3000' })
+    ).json()) as { id: string };
+    const journey = (await (
+      await post('/api/journeys', {
+        projectId: project.id,
+        name: 'J',
+        viewport: 'desktop',
+        steps: [{ type: 'navigate', path: '/' }],
+      })
+    ).json()) as { id: string };
+    const res = await post('/api/runs', { journeyId: journey.id });
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      'unsupported_target',
+    );
+    expect(await (await fetch(`${base}/api/runs`)).json()).toEqual([]); // nothing saved
   });
 });
 

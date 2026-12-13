@@ -62,9 +62,9 @@ describe('App shell', () => {
 
   it('shows an honest placeholder, with a working link home, for sections not built yet', () => {
     render(<App />);
-    goTo('#/runs');
+    goTo('#/reports');
     expect(screen.getByText(/planned for a later milestone/i)).toBeTruthy();
-    expect(screen.getByText(/Day 4/)).toBeTruthy();
+    expect(screen.getByText(/Day 8/)).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Back to Overview' }).getAttribute('href'),
     ).toBe('#/');

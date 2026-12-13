@@ -5,6 +5,9 @@ import path from 'node:path';
 import type http from 'node:http';
 import { vi } from 'vitest';
 import { createApiServer } from '../../server/app.ts';
+import type { RunnerLimits } from '../../server/runner/config.ts';
+import { DEFAULT_LIMITS } from '../../server/runner/config.ts';
+import { RunManager } from '../../server/runner/runManager.ts';
 import { JsonStore } from '../../server/store.ts';
 
 /**
@@ -26,20 +29,33 @@ export interface TestApi {
   dispose: () => Promise<void>;
 }
 
-export async function startTestApi(): Promise<TestApi> {
+export interface TestApiOptions {
+  approvedOrigins?: string[];
+  limits?: RunnerLimits;
+}
+
+export async function startTestApi(options: TestApiOptions = {}): Promise<TestApi> {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'jl-ui-'));
   const filePath = path.join(directory, 'journeyledger.json');
   let server: http.Server | null = null;
+  let runner: RunManager | null = null;
   let origin = '';
 
   const start = async () => {
-    server = createApiServer(new JsonStore({ filePath }));
+    const store = new JsonStore({ filePath });
+    runner = new RunManager({
+      store,
+      approvedOrigins: options.approvedOrigins ?? [],
+      limits: options.limits ?? DEFAULT_LIMITS,
+    });
+    server = createApiServer(store, runner);
     await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   };
   const stop = async () => {
     const current = server;
     server = null;
+    await runner?.idle(); // never leave a browser running behind a stopped service
     if (current) await new Promise<void>((resolve) => current.close(() => resolve()));
   };
 

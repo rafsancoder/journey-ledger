@@ -5,6 +5,7 @@ import {
   ApiError,
   createJourney,
   getJourney,
+  getRunnerInfo,
   listProjects,
   updateJourney,
 } from '../../api/client';
@@ -14,6 +15,8 @@ import { Field } from '../../components/Field';
 import { LoadFailure, Loading } from '../../components/LoadStates';
 import { Notice } from '../../components/Notice';
 import { buttonPrimary, buttonSecondary, controlClass } from '../../components/styles';
+import { RunJourneyButton } from '../runs/RunJourneyButton';
+import { runDisabledReason } from '../runs/runTarget';
 import { StepEditor } from './StepEditor';
 import { draftFromStep, draftToInput, newStepDraft, type StepDraft } from './stepDraft';
 
@@ -60,8 +63,12 @@ export function JourneyCreatePage() {
 /** Edit page: load the projects and the journey, then show the form filled in. */
 export function JourneyEditPage({ id }: { id: string }) {
   const load = useCallback(async () => {
-    const [projects, journey] = await Promise.all([listProjects(), getJourney(id)]);
-    return { projects, journey };
+    const [projects, journey, runner] = await Promise.all([
+      listProjects(),
+      getJourney(id),
+      getRunnerInfo(),
+    ]);
+    return { projects, journey, runner };
   }, [id]);
   const state = useLoad(load);
 
@@ -81,7 +88,28 @@ export function JourneyEditPage({ id }: { id: string }) {
     }
     return <LoadFailure what="journey" error={state.error} onRetry={state.retry} />;
   }
-  return <JourneyForm projects={state.data.projects} journey={state.data.journey} />;
+  const { projects, journey, runner } = state.data;
+  const project = projects.find((p) => p.id === journey.projectId);
+  return (
+    <div className="space-y-6">
+      <section
+        aria-label="Run this journey"
+        className="flex flex-wrap items-start justify-between gap-3 rounded-card border border-border bg-surface p-4 sm:p-5"
+      >
+        <p className="max-w-prose text-sm text-muted">
+          Runs the last <strong className="text-ink">saved</strong> version of this
+          journey in Chromium and opens the result. Unsaved changes in the form below are
+          not included.
+        </p>
+        <RunJourneyButton
+          journeyId={journey.id}
+          journeyName={journey.name}
+          disabledReason={runDisabledReason(project, runner)}
+        />
+      </section>
+      <JourneyForm projects={projects} journey={journey} />
+    </div>
+  );
 }
 
 function JourneyForm({

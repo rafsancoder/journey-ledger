@@ -1,6 +1,9 @@
 import http from 'node:http';
 import type { ApiErrorBody } from '../shared/types.ts';
+import { summariseRun } from '../shared/types.ts';
 import { isLoopbackHostname } from '../shared/validation.ts';
+import type { RunManager } from './runner/runManager.ts';
+import { RunnerBusyError, RunRejectedError } from './runner/runManager.ts';
 import { JsonStore, NotFoundError, StoreCorruptError, ValidationError } from './store.ts';
 
 /**
@@ -122,6 +125,12 @@ function sendError(res: http.ServerResponse, error: unknown): void {
   } else if (error instanceof ValidationError) {
     status = 400;
     body = { code: 'validation', message: error.message, fields: error.fields };
+  } else if (error instanceof RunnerBusyError) {
+    status = 409;
+    body = { code: 'run_busy', message: error.message };
+  } else if (error instanceof RunRejectedError) {
+    status = 422;
+    body = { code: error.code, message: error.message };
   } else if (error instanceof NotFoundError) {
     status = 404;
     body = { code: 'not_found', message: error.message };
@@ -138,6 +147,7 @@ const ID_IN_PATH = /^[A-Za-z0-9_-]{1,64}$/;
 
 async function route(
   store: JsonStore,
+  runner: RunManager,
   req: http.IncomingMessage,
   res: http.ServerResponse,
 ): Promise<void> {
@@ -201,16 +211,49 @@ async function route(
     return methodNotAllowed(['GET', 'PUT']);
   }
 
+  if (resource === 'runner' && idPart === undefined) {
+    if (method !== 'GET') return methodNotAllowed(['GET']);
+    return sendJson(res, 200, runner.info());
+  }
+
+  if (resource === 'runs') {
+    if (idPart === undefined) {
+      if (method === 'GET') {
+        const journeyId = url.searchParams.get('journeyId') ?? undefined;
+        const runs = await store.listRuns(journeyId === undefined ? {} : { journeyId });
+        return sendJson(res, 200, runs.map(summariseRun));
+      }
+      if (method === 'POST') {
+        // Only a journey id is read. Nothing in the body can choose a URL, path, browser,
+        // command or timeout.
+        const body = await readJsonBody(req);
+        const journeyId =
+          typeof body === 'object' && body !== null && 'journeyId' in body
+            ? (body as { journeyId: unknown }).journeyId
+            : undefined;
+        if (typeof journeyId !== 'string' || !ID_IN_PATH.test(journeyId)) {
+          throw new HttpError(400, 'validation', 'The submitted data is not valid.', {
+            journeyId: 'Choose a saved journey to run.',
+          });
+        }
+        return sendJson(res, 202, await runner.start(journeyId));
+      }
+      return methodNotAllowed(['GET', 'POST']);
+    }
+    if (method === 'GET') return sendJson(res, 200, await store.getRun(idPart));
+    return methodNotAllowed(['GET']);
+  }
+
   throw new HttpError(404, 'not_found', 'Not found.');
 }
 
 /** Build the HTTP server without starting it to listen. */
-export function createApiServer(store: JsonStore): http.Server {
+export function createApiServer(store: JsonStore, runner: RunManager): http.Server {
   return http.createServer((req, res) => {
     void (async () => {
       try {
         assertLoopbackRequest(req);
-        await route(store, req, res);
+        await route(store, runner, req, res);
       } catch (error) {
         sendError(res, error);
       }

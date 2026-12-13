@@ -28,6 +28,8 @@ autonomous replacement for their judgement.
 - Tests run only against explicitly configured **local** URLs (`localhost`, `127.0.0.1`,
   `[::1]`). No open remote browser-testing endpoint.
 - Local services bind to loopback only.
+- The runner visits only operator-approved origins (`JOURNEYLEDGER_APPROVED_ORIGINS`); a
+  request or the UI can never add one. Never loosen this without a recorded decision.
 - No arbitrary shell execution, uploaded scripts, unrestricted file access or untrusted
   URL fetching. Journey files are data validated against a fixed set of step types.
 - No credentials collected or stored. No cloud services, paid APIs, auth, databases,
@@ -37,15 +39,17 @@ autonomous replacement for their judgement.
 
 ## Commands
 
-| Command                | Purpose                                                         |
-| ---------------------- | --------------------------------------------------------------- |
-| `npm run dev`          | Local service (127.0.0.1:8787) + Vite (127.0.0.1:5173)          |
-| `npm run build`        | Typecheck, then production build                                |
-| `npm run typecheck`    | `tsc --noEmit`                                                  |
-| `npm run lint`         | ESLint                                                          |
-| `npm run format:check` | Prettier check (`npm run format` to fix)                        |
-| `npm test`             | Vitest, single run                                              |
-| `npm run check`        | typecheck + lint + format:check + test (run before checkpoints) |
+| Command                   | Purpose                                                         |
+| ------------------------- | --------------------------------------------------------------- |
+| `npm run dev`             | Service (:8787) + demo site (:4180) + Vite (:5173), loopback    |
+| `npm run demo:seed`       | Add the demo project and example journeys (service running)     |
+| `npm run browser:install` | Download Chromium for Playwright (one time)                     |
+| `npm run build`           | Typecheck, then production build                                |
+| `npm run typecheck`       | `tsc --noEmit`                                                  |
+| `npm run lint`            | ESLint                                                          |
+| `npm run format:check`    | Prettier check (`npm run format` to fix)                        |
+| `npm test`                | Vitest, single run                                              |
+| `npm run check`           | typecheck + lint + format:check + test (run before checkpoints) |
 
 ## Conventions
 
