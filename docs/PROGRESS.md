@@ -5,7 +5,7 @@
 **Intended milestone.** The first working local Playwright runner: run a saved journey in
 Chromium, see per-step results, and find them again after a restart.
 
-**Status: implemented and verified; awaiting owner review. Not committed or pushed yet.**
+**Status: implemented, verified, approved by owner and pushed** to `origin/main`.
 
 **Day 3 review.** `main` equal to `origin/main` at `9cf894a`, working tree clean, Day 3
 data model, store, API and UI all present as documented. No Day 3 gaps blocked this work.
@@ -59,7 +59,7 @@ Details and what was not checked: `docs/VALIDATION.md`.
 
 ### Commit SHA
 
-Not committed yet (awaiting approval).
+`b38ed16603e2d30dee429b77f0108c003fc20495` on `origin/main` (verified with `git ls-remote`). This SHA was recorded in a follow-up commit.
 
 ### Next planned milestone
 
