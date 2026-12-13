@@ -7,7 +7,7 @@ from a passed run, approve it as a baseline, run again, compare, inspect baselin
 difference, approve an intended change as a new version, and reopen older comparisons
 unchanged. Functional result, screenshot availability and visual result stay separate.
 
-**Status: implemented and verified; awaiting owner approval before the commit.**
+**Status: implemented, verified, approved by owner and pushed** to `origin/main`.
 
 **Day 5 review.** `main` equal to `origin/main` at `15f76b1`, tree clean. `npm run check`
 passed (202 tests) before any Day 6 change; Day 5 screenshots surviving a restart is covered by
@@ -68,7 +68,7 @@ walkthrough in the browser pane with a temporary data file; see `docs/VALIDATION
 
 ### Commit SHA
 
-Not committed yet (awaiting approval).
+`1e50cc9c6aab16e8e6a5b61bcb1d8df6e50c9ec6` on `origin/main` (verified with `git ls-remote`). Recorded in a follow-up commit.
 
 ### Next planned milestone
 
