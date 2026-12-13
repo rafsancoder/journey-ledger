@@ -28,6 +28,7 @@ autonomous replacement for their judgement.
 - Tests run only against explicitly configured **local** URLs (`localhost`, `127.0.0.1`,
   `[::1]`). No open remote browser-testing endpoint.
 - Local services bind to loopback only.
+- Screenshots are PNG files in `data/artifacts/<run>/<id>.png` (git-ignored), found only by server-made ids; never put image data in the JSON store or publish evidence without review.
 - The runner visits only operator-approved origins (`JOURNEYLEDGER_APPROVED_ORIGINS`); a
   request or the UI can never add one. Never loosen this without a recorded decision.
 - No arbitrary shell execution, uploaded scripts, unrestricted file access or untrusted

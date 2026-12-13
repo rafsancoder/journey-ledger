@@ -191,6 +191,133 @@ export interface TestRun {
   error?: RunError;
   /** Non-fatal observations, e.g. requests blocked because they left the approved origin. */
   notes: string[];
+  /**
+   * Screenshot evidence and how it was captured. Absent on runs made before Day 5: those were
+   * never meant to have screenshots and are not damaged.
+   */
+  evidence?: RunEvidence;
+}
+
+/** `after-step`: taken after a step succeeded. `failure`: best-effort, taken after a step failed. */
+export type CaptureKind = 'after-step' | 'failure';
+
+/** `captured` has an image on disk. `failed` and `skipped` have no image and say why. */
+export type CaptureStatus = 'captured' | 'failed' | 'skipped';
+
+export const CAPTURE_KINDS: readonly CaptureKind[] = ['after-step', 'failure'];
+export const CAPTURE_STATUSES: readonly CaptureStatus[] = [
+  'captured',
+  'failed',
+  'skipped',
+];
+
+/**
+ * The documented screenshot profile. Kept explicit so a result says exactly how its images were
+ * made. Verified against Playwright 1.66's `page.screenshot` options.
+ */
+export const SCREENSHOT_PROFILE = {
+  format: 'png',
+  /** Only what is visible in the viewport, never the whole scrollable page. */
+  scope: 'viewport',
+  /** One image pixel per CSS pixel. */
+  scale: 'css',
+  /** The text caret is hidden so a blinking caret cannot randomly appear in evidence. */
+  caret: 'hide',
+  /** Animations keep running; nothing is fast-forwarded. */
+  animations: 'allow',
+  /** Upper bound for one capture; also limited by the run's remaining time. */
+  timeoutMs: 3000,
+} as const;
+
+export interface ScreenshotSettings {
+  format: 'png';
+  scope: 'viewport';
+  scale: 'css';
+  caret: 'hide' | 'initial';
+  animations: 'allow' | 'disabled';
+  timeoutMs: number;
+}
+
+/** One capture attempt for one step. A record exists for every attempt, successful or not. */
+export interface ScreenshotRecord {
+  /** Server-generated. The only thing used to find the image; never a path or a name. */
+  id: string;
+  runId: string;
+  stepId: string;
+  /** 1-based position of the step in the journey. */
+  position: number;
+  kind: CaptureKind;
+  status: CaptureStatus;
+  capturedAt: string;
+  durationMs?: number;
+  /** Actual pixel size of the PNG, read from the file. Only when captured. */
+  width?: number;
+  height?: number;
+  byteSize?: number;
+  /** Address of the page at that moment. */
+  pageUrl?: string;
+  /** Why there is no image (failed or skipped captures). */
+  reason?: string;
+}
+
+/** How the run was captured. Everything beyond the settings is optional. */
+export interface CaptureEnvironment {
+  viewport: { name: Viewport; width: number; height: number };
+  deviceScaleFactor: number;
+  settings: ScreenshotSettings;
+  browserName: string;
+  /** Known only once the browser has started. */
+  browserVersion?: string;
+  playwrightVersion?: string;
+  os?: string;
+  locale?: string;
+  timezoneId?: string;
+  colorScheme?: string;
+  /** Revision of JourneyLedger itself, if it could be read. NOT the revision of the tested site. */
+  journeyLedgerRevision?: string;
+  /** The tested application's revision is unknown: nothing reliable provides it. */
+  targetRevision: 'unknown';
+}
+
+export interface RunEvidence {
+  environment: CaptureEnvironment;
+  screenshots: ScreenshotRecord[];
+}
+
+/**
+ * Completeness of the screenshots, kept apart from the journey result.
+ * - `complete`: every executed step has its image (after-step, or the failure image).
+ * - `incomplete`: at least one expected image is missing or failed.
+ * - `none`: the run has no evidence record (an older run).
+ */
+export type EvidenceStatus = 'complete' | 'incomplete' | 'none';
+
+export interface EvidenceSummary {
+  status: EvidenceStatus;
+  /** Images that exist. */
+  captured: number;
+  /** Images expected: one per executed step (passed or failed). */
+  expected: number;
+}
+
+export function summariseEvidence(run: TestRun): EvidenceSummary {
+  if (!run.evidence) return { status: 'none', captured: 0, expected: 0 };
+  const have = new Set(
+    run.evidence.screenshots.filter((s) => s.status === 'captured').map((s) => s.stepId),
+  );
+  // Only steps that actually ran (passed or failed) should have an image.
+  const executed = run.steps.filter(
+    (s) => s.status === 'passed' || s.status === 'failed',
+  );
+  const captured = executed.filter((s) => have.has(s.stepId)).length;
+  // A run still in progress is not "incomplete" yet; its current step has no image yet.
+  const pending = run.status === 'running';
+  const expected = executed.length;
+  return {
+    status: captured === expected || pending ? 'complete' : 'incomplete',
+    captured,
+    expected,
+  };
 }
 
 /** Compact form for lists. */
@@ -210,6 +337,8 @@ export interface RunSummary {
   /** 1-based position of the first failed step, if any. */
   failedStep?: number;
   error?: RunError;
+  /** Screenshot completeness, separate from `status`. */
+  evidence: EvidenceSummary;
 }
 
 export function summariseRun(run: TestRun): RunSummary {
@@ -229,6 +358,7 @@ export function summariseRun(run: TestRun): RunSummary {
     passedSteps: run.steps.filter((s) => s.status === 'passed').length,
     ...(failed ? { failedStep: failed.position } : {}),
     ...(run.error ? { error: run.error } : {}),
+    evidence: summariseEvidence(run),
   };
 }
 
