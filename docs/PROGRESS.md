@@ -1,5 +1,83 @@
 # Progress log
 
+## Day 7: 2026-12-14
+
+**Intended milestone.** Optional automated accessibility scan of a journey's final page state,
+with findings, guidance and saved results, kept separate from the functional result, screenshot
+availability and visual comparison.
+
+**Status: implemented and verified; awaiting owner approval before commit and push.**
+
+**Day 6 review.** `main` equal to `origin/main` at `b33d083`, tree clean at the start. The
+existing suite passed against the Day 7 changes (249 tests) before new tests were added. Popup
+and origin guards, deadlines, cleanup, snapshots and JSON persistence were read, not assumed.
+`AGENTS.md` does not exist.
+
+### What was done
+
+- Dependency: `axe-core` 4.14.1 (MPL-2.0, unmodified), loaded from `node_modules`. Used directly,
+  not through `@axe-core/playwright`, because that wrapper opens an auxiliary page that the popup
+  guard rightly rejects (D-023).
+- `shared/accessibility.ts`: scan types, the central rule profile (`wcag2a`, `wcag2aa`, `wcag21a`,
+  `wcag21aa`, `wcag22aa`, all verified present), statuses, safe documentation-link check, wording.
+- `server/accessibility/engine.ts` (inject, run, record, profile check) and `normalise.ts`
+  (engine result → stored findings; violations / needs review / passes / inapplicable kept apart,
+  nested targets and `null` impact preserved, size caps with counted omissions).
+- Runner: `executeRun` scans once after all steps passed and the last screenshot attempt, before
+  the context closes; budget min(10 s, remaining − 1.5 s), skipped when too little; at the budget
+  the page is closed so the browser really stops; outcome only on `run.accessibility`. Statuses
+  `skipped`, `timeout`, `error`, `interrupted` carry no results. `runManager` saves the scan
+  configuration with the run at start; the active slot is still released only after cleanup and
+  save. Startup recovery marks an unfinished scan `interrupted`. New limit
+  `JOURNEYLEDGER_ACCESSIBILITY_TIMEOUT_MS`.
+- API: `POST /api/runs` accepts optional `accessibility` (real boolean only). No schema bump:
+  older runs have no record and read as "not scanned".
+- UI: the Accessibility item is real (list of scanned runs; findings page with scope, engine,
+  checkpoint, counts, impact filter, violations and needs-review, passed / not applicable lists);
+  an "Accessibility scan" section on the run page; an unticked "Include accessibility scan"
+  checkbox beside Run journey; a "New run with accessibility scan" button on unscanned runs; scan
+  badge on the runs list. Snippets render as text; help links are validated.
+- Demo: `/a11y` page with two deliberate problems, `npm run demo:a11y -- fixed|broken`, a fourth
+  example journey. The main demo page is unchanged.
+- Decisions D-023 to D-026.
+
+### Files changed
+
+New: `shared/accessibility.ts`, `server/accessibility/{engine,normalise}.ts`,
+`server/accessibility/{accessibility,normalise}.test.ts`, `server/demo/a11yCli.ts`,
+`src/features/accessibility/{labels,AccessibilityPage,AccessibilitySection,FindingsPage}.tsx`,
+`src/features/accessibility/accessibility.test.tsx`.
+Changed: `shared/types.ts`, `server/{app,store}.ts`, `server/runner/{config,executeRun,runManager}.ts`,
+`server/demo/{demoServer,main,seed}.ts`, `src/api/client.ts`, `src/App.tsx`,
+`src/app/{routes,Sidebar}.ts(x)`, `src/features/runs/{RunDetailPage,RunJourneyButton,RunsPage}.tsx`,
+`package.json`, lockfile, README, CLAUDE.md and docs.
+
+### Tests executed and actual results
+
+`npm run check` exit 0: 21 files, **291 tests passed** (249 before: 42 new — 16 real-browser, 9
+synthetic-shape and link-safety, 17 UI). `npm run build` exit 0. `npm audit`: 0 vulnerabilities.
+Manual walkthrough of the failing and corrected demo in the browser pane with a temporary data
+file; see `docs/VALIDATION.md`.
+
+### Known issues and limitations
+
+- One scan, main document only, final state of a successful journey. No iframe contents, per-step
+  scans, crawl, rule selection, suppression, assignment, fixes or reports.
+- Automated results are partial and the profile is a subset of WCAG; best-practice rules are not
+  included. Manual assessment is still needed.
+- The engine shares the page's JavaScript world; use only on pages you run locally.
+- Real needs-review output was not produced by the demo; that shape is covered by synthetic
+  fixtures only. The new screens were not scanned or tested with a screen reader.
+- Windows and one Chromium only.
+
+### Commit SHA
+
+Not committed yet (awaiting owner approval).
+
+### Next planned milestone
+
+Day 8: local HTML and Markdown evidence reports with Git commit association. Not started.
+
 ## Day 6: 2026-12-14
 
 **Intended milestone.** Explicit baseline approval and visual comparison: review a screenshot

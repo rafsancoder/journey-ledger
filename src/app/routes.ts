@@ -66,7 +66,7 @@ export const ROUTES: readonly RouteDef[] = [
     label: 'Accessibility',
     title: 'Accessibility',
     icon: 'accessibility',
-    plannedFor: 'Roadmap: Day 7 (axe-core accessibility scanning).',
+    noun: 'scan',
   },
   {
     id: 'reports',
@@ -131,6 +131,15 @@ export function resolveLocation(hash: string): AppLocation | undefined {
     // A saved comparison is viewed, never edited or created from a form.
     if (!RECORD_ID.test(segment) || segment === 'new') return undefined;
     return { route, view: { kind: 'detail', id: segment }, title: 'Comparison details' };
+  }
+  if (route.id === 'accessibility') {
+    // A scan belongs to a run and is viewed by that run's id; it is never edited or created here.
+    if (!RECORD_ID.test(segment) || segment === 'new') return undefined;
+    return {
+      route,
+      view: { kind: 'detail', id: segment },
+      title: 'Accessibility findings',
+    };
   }
   if (route.id === 'runs') {
     // Runs are created by pressing Run journey, never by a form, and are not edited.

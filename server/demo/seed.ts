@@ -18,6 +18,8 @@ export const DEMO_PROJECT_NAME = 'JourneyLedger demo site';
 export const DEMO_PASSING_NAME = 'Demo: start task (should pass)';
 export const DEMO_MOBILE_PASSING_NAME = 'Demo: start task on mobile (should pass)';
 export const DEMO_FAILING_NAME = 'Demo: wrong expected text (should fail)';
+export const DEMO_A11Y_NAME =
+  'Demo: accessibility page (steps pass, scan finds problems)';
 
 const STATUS = '[data-testid="status"]';
 const BUTTON = '[data-testid="start-button"]';
@@ -63,6 +65,18 @@ export function demoJourneys(projectId: string): JourneyInput[] {
           expectedText: 'Task finished successfully',
         },
         { type: 'click', selector: BUTTON },
+      ],
+    },
+    {
+      projectId,
+      name: DEMO_A11Y_NAME,
+      description:
+        'Opens /a11y, which has deliberate accessibility problems. The steps pass; start a run with "Include accessibility scan" to see the findings. `npm run demo:a11y -- fixed` corrects the page.',
+      viewport: 'desktop',
+      steps: [
+        { type: 'navigate', path: '/a11y' },
+        { type: 'click', selector: BUTTON },
+        { type: 'assert-text', selector: STATUS, expectedText: 'Task complete' },
       ],
     },
   ];

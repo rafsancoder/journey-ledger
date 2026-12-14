@@ -79,8 +79,8 @@ export function Sidebar({
       </nav>
 
       <p className="shrink-0 border-t border-border px-4 py-3 text-xs text-muted">
-        Day 6 build. Projects, journeys, run results, screenshots and visual baselines are
-        saved locally. Accessibility scans are not available yet.
+        Day 7 build. Projects, journeys, run results, screenshots, visual baselines and
+        accessibility scans are saved locally. Reports are not available yet.
       </p>
     </aside>
   );

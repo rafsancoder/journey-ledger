@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { RunnerInfo, TestRun } from '../../shared/types.ts';
 import { SCREENSHOT_PROFILE, VIEWPORT_SIZES } from '../../shared/types.ts';
+import { newScanRecord } from '../accessibility/engine.ts';
 import { ArtifactStore } from '../artifacts.ts';
 import type { JsonStore } from '../store.ts';
 import { BASELINE_FOLDER, COMPARISON_FOLDER } from '../store.ts';
@@ -24,8 +25,11 @@ export class RunnerBusyError extends Error {
 
 /** The journey cannot be run (too long, or its target is not approved). */
 export class RunRejectedError extends Error {
-  readonly code: 'too_many_steps' | 'unsupported_target';
-  constructor(code: 'too_many_steps' | 'unsupported_target', message: string) {
+  readonly code: 'too_many_steps' | 'unsupported_target' | 'accessibility_unavailable';
+  constructor(
+    code: 'too_many_steps' | 'unsupported_target' | 'accessibility_unavailable',
+    message: string,
+  ) {
     super(message);
     this.name = 'RunRejectedError';
     this.code = code;
@@ -45,6 +49,14 @@ export interface RunManagerOptions {
   journeyLedgerRevision?: string;
   /** Test seam, forwarded to the executor. */
   newArtifactId?: () => string;
+  /** Test seam: replaces the accessibility engine script injected into the page. */
+  axeSource?: string;
+}
+
+/** What a client may choose when starting a run. Everything else is server configuration. */
+export interface StartRunOptions {
+  /** Include one accessibility scan of the final page state. Default false. */
+  accessibility?: boolean;
 }
 
 function playwrightVersion(): string | undefined {
@@ -73,6 +85,7 @@ export class RunManager {
   readonly artifacts: ArtifactStore;
   readonly #revision: string | undefined;
   readonly #newArtifactId: (() => string) | undefined;
+  readonly #axeSource: string | undefined;
   #reserved = false;
   #activeRunId: string | null = null;
   #done: Promise<void> = Promise.resolve();
@@ -88,6 +101,7 @@ export class RunManager {
       new ArtifactStore(path.join(path.dirname(options.store.filePath), 'artifacts'));
     this.#revision = options.journeyLedgerRevision;
     this.#newArtifactId = options.newArtifactId;
+    this.#axeSource = options.axeSource;
   }
 
   info(): RunnerInfo {
@@ -112,7 +126,7 @@ export class RunManager {
    * Validate, save a `running` record and start the browser work in the background.
    * Resolves with the new run as soon as it is saved, not when it finishes.
    */
-  async start(journeyId: string): Promise<TestRun> {
+  async start(journeyId: string, options: StartRunOptions = {}): Promise<TestRun> {
     if (this.#reserved) throw new RunnerBusyError(this.#activeRunId);
     this.#reserved = true; // before any await: this is the concurrency guard
 
@@ -159,6 +173,22 @@ export class RunManager {
           screenshots: [],
         },
       };
+      if (options.accessibility === true) {
+        // The scan's configuration is fixed here, in the saved snapshot. Nothing later changes it.
+        try {
+          run.accessibility = newScanRecord({
+            id: this.#newId(),
+            runId: run.id,
+            viewport: { name: journey.viewport, ...VIEWPORT_SIZES[journey.viewport] },
+            timeBudgetMs: this.#limits.accessibilityMs,
+          });
+        } catch (error) {
+          throw new RunRejectedError(
+            'accessibility_unavailable',
+            `The accessibility engine could not be loaded: ${error instanceof Error ? error.message : 'unknown problem'}`,
+          );
+        }
+      }
       await this.#store.createRun(run);
       // Image folders of runs the store just dropped (it keeps only the newest) are removed.
       void this.#store
@@ -188,6 +218,7 @@ export class RunManager {
           approvedOrigins: this.#approved,
           artifacts: this.artifacts,
           ...(this.#newArtifactId ? { newArtifactId: this.#newArtifactId } : {}),
+          ...(this.#axeSource === undefined ? {} : { axeSource: this.#axeSource }),
           onProgress: (current) => this.#persist(current),
           ...(this.#launchBrowser ? { launchBrowser: this.#launchBrowser } : {}),
         });
@@ -209,6 +240,11 @@ export class RunManager {
             step.status = 'skipped';
             step.message = 'Skipped because the run could not be completed.';
           }
+        }
+        const scan = run.accessibility;
+        if (scan && (scan.status === 'pending' || scan.status === 'running')) {
+          scan.status = 'error';
+          scan.reason = 'The runner failed unexpectedly before the scan finished.';
         }
       }
       // Save the terminal result. One retry; if it still fails the record stays `running`
@@ -238,12 +274,15 @@ export class RunManager {
       error: run.error,
       notes: run.notes,
       evidence: run.evidence,
+      accessibility: run.accessibility,
     });
     await this.#store.updateRun(run.id, (stored) => {
       stored.status = snapshot.status;
       stored.steps = snapshot.steps;
       stored.notes = snapshot.notes;
       if (snapshot.evidence !== undefined) stored.evidence = snapshot.evidence;
+      if (snapshot.accessibility !== undefined)
+        stored.accessibility = snapshot.accessibility;
       if (snapshot.finishedAt !== undefined) stored.finishedAt = snapshot.finishedAt;
       if (snapshot.durationMs !== undefined) stored.durationMs = snapshot.durationMs;
       if (snapshot.error !== undefined) stored.error = snapshot.error;

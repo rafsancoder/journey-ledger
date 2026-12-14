@@ -35,6 +35,10 @@ autonomous replacement for their judgement.
   URL fetching. Journey files are data validated against a fixed set of step types.
 - No credentials collected or stored. No cloud services, paid APIs, auth, databases,
   Docker or Kubernetes without approved justification.
+- Accessibility scans (Day 7) run axe-core inside the already-open page, after the steps passed,
+  with a hard time budget; they never scan a PNG or reopen a URL, never loosen the popup or
+  origin guards, and a skipped/failed/timed-out scan must never read as "no violations".
+  Scan findings and HTML snippets stay in local run data, never in Git.
 - Screenshots and run data stay local (`.journeyledger/` and `evidence/` are gitignored).
   Never publish evidence to GitHub without review. The demo app uses synthetic data only.
 
@@ -45,6 +49,7 @@ autonomous replacement for their judgement.
 | `npm run dev`             | Service (:8787) + demo site (:4180) + Vite (:5173), loopback    |
 | `npm run demo:seed`       | Add the demo project and example journeys (service running)     |
 | `npm run demo:theme -- X` | Switch the running demo site's look (`changed` / `default`)     |
+| `npm run demo:a11y -- X`  | Switch the demo's `/a11y` page (`broken` / `fixed`)             |
 | `npm run browser:install` | Download Chromium for Playwright (one time)                     |
 | `npm run build`           | Typecheck, then production build                                |
 | `npm run typecheck`       | `tsc --noEmit`                                                  |

@@ -67,6 +67,44 @@ const CHANGED_THEME_CSS = `  button { background: #d9480f; color: #ffffff; borde
   h1 { color: #7a2606; }
 `;
 
+/**
+ * Accessibility fixture (Day 7). `/a11y` is a second page with the same demo selectors and
+ * behaviour, plus two DELIBERATE accessibility problems that an automated scan can find:
+ *   - a visible text input with no label or accessible name   (axe rule: label)
+ *   - a visible button with no accessible name                  (axe rule: button-name)
+ * `broken` (the default) has both; `fixed` gives the input a label and the button a name.
+ * Only `/a11y` changes; the main demo page `/` is untouched. Switch with
+ * `npm run demo:a11y -- fixed|broken`. The problems are synthetic and for demonstration only.
+ */
+export const DEMO_A11Y_STATES = ['broken', 'fixed'] as const;
+export type DemoA11yState = (typeof DEMO_A11Y_STATES)[number];
+export const isDemoA11yState = (value: unknown): value is DemoA11yState =>
+  (DEMO_A11Y_STATES as readonly unknown[]).includes(value);
+
+const A11Y_CONTROLS: Record<DemoA11yState, string> = {
+  broken: `<p><span>Your name</span> <input type="text" data-testid="name-input"></p>
+<p><button type="button" class="icon" data-testid="icon-button"></button> Settings</p>`,
+  fixed: `<p><label for="name-input">Your name</label> <input type="text" id="name-input" data-testid="name-input"></p>
+<p><button type="button" class="icon" data-testid="icon-button" aria-label="Open settings"></button> Settings</p>`,
+};
+
+function a11yPageFor(state: DemoA11yState): string {
+  return PAGE.replace(
+    '<title>JourneyLedger demo page</title>',
+    '<title>JourneyLedger demo page (accessibility fixture)</title>',
+  )
+    .replace(
+      '</style>',
+      `  input { font-size: 1rem; padding: .5rem; min-height: 44px; }
+  button.icon { width: 44px; padding: 0; background: #1f4fbf; border: 2px solid #12306f; }
+</style>`,
+    )
+    .replace(
+      '<p data-testid="status" role="status">Idle</p>',
+      `${A11Y_CONTROLS[state]}\n<p data-testid="status" role="status">Idle</p>`,
+    );
+}
+
 function pageFor(theme: DemoTheme): string {
   return theme === 'default'
     ? PAGE
@@ -76,6 +114,8 @@ function pageFor(theme: DemoTheme): string {
 export interface DemoServerOptions {
   /** Starting look. Defaults to "default". */
   theme?: DemoTheme;
+  /** Starting state of the `/a11y` page. Defaults to "broken" (it has the deliberate problems). */
+  a11y?: DemoA11yState;
   /** Where `/redirect-away` sends the browser. Must be a different origin from the demo. */
   redirectTarget: string;
 }
@@ -91,6 +131,7 @@ export { PAGE as DEFAULT_PAGE_HTML };
 export function createDemoServer(options: DemoServerOptions): DemoServer {
   const sockets = new Set<Socket>();
   let theme: DemoTheme = options.theme ?? 'default';
+  let a11y: DemoA11yState = options.a11y ?? 'broken';
 
   const server = http.createServer((req, res) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
@@ -98,6 +139,49 @@ export function createDemoServer(options: DemoServerOptions): DemoServer {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
     };
+    if (path === '/__fixture/a11y') {
+      // Same protections as the theme switch: POST, JSON, loopback host, tiny body.
+      const host = (req.headers.host ?? '').replace(/:\d+$/, '');
+      const local = host === '127.0.0.1' || host === 'localhost' || host === '[::1]';
+      if (
+        req.method !== 'POST' ||
+        !local ||
+        !(req.headers['content-type'] ?? '').startsWith('application/json')
+      ) {
+        res.writeHead(405, { ...common, Allow: 'POST' }).end();
+        return;
+      }
+      const chunks: Buffer[] = [];
+      let size = 0;
+      req.on('data', (chunk: Buffer) => {
+        size += chunk.length;
+        if (size <= 1024) chunks.push(chunk);
+      });
+      req.on('end', () => {
+        let wanted: unknown;
+        try {
+          wanted = (
+            JSON.parse(Buffer.concat(chunks).toString('utf8')) as { state?: unknown }
+          ).state;
+        } catch {
+          wanted = undefined;
+        }
+        if (size > 1024 || !isDemoA11yState(wanted)) {
+          res.writeHead(400, { ...common, 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify({
+              error: `state must be one of: ${DEMO_A11Y_STATES.join(', ')}`,
+              state: a11y,
+            }),
+          );
+          return;
+        }
+        a11y = wanted;
+        res.writeHead(200, { ...common, 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ state: a11y }));
+      });
+      return;
+    }
     if (path === '/__fixture/theme') {
       // Local test control only. JSON is required, which a web page on another site cannot send
       // to this server without a pre-flight request that the server never answers.
@@ -155,6 +239,16 @@ export function createDemoServer(options: DemoServerOptions): DemoServer {
           "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
       });
       res.end(pageFor(theme));
+      return;
+    }
+    if (path === '/a11y') {
+      res.writeHead(200, {
+        ...common,
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy':
+          "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+      });
+      res.end(a11yPageFor(a11y));
       return;
     }
     if (path === '/hang') {

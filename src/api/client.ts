@@ -93,8 +93,13 @@ export const updateJourney = (id: string, input: JourneyInput) =>
   request<TestJourney>('PUT', `/journeys/${encodeURIComponent(id)}`, input);
 
 /** Start a run of a saved journey. Resolves as soon as the run is saved as `running`. */
-export const startRun = (journeyId: string) =>
-  request<TestRun>('POST', '/runs', { journeyId });
+export const startRun = (journeyId: string, options: { accessibility?: boolean } = {}) =>
+  request<TestRun>(
+    'POST',
+    '/runs',
+    // The scan option is sent only when it is on, so a plain run is exactly what it was before.
+    options.accessibility === true ? { journeyId, accessibility: true } : { journeyId },
+  );
 export const listRuns = () => request<RunSummary[]>('GET', '/runs');
 export const getRun = (id: string) =>
   request<TestRun>('GET', `/runs/${encodeURIComponent(id)}`);

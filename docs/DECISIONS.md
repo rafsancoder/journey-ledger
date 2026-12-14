@@ -455,6 +455,101 @@ Host, 1 KB body) via `npm run demo:theme`. It restores to `default` on restart.
 **Why.** Shows a deliberate visual change without editing code, using the same real-browser
 path as any other run.
 
+## D-023: Accessibility engine and how it is integrated (Day 7)
+
+**Decision.** Use `axe-core` 4.14.1 (MPL-2.0, used unmodified as a dependency; `npm view`
+checked 2026-12-14, `npm audit` clean) and call it **directly**: the package's own script
+(`axe.source`, loaded from `node_modules`, never from a CDN) is evaluated in the page the
+journey already reached, then `axe.run(document, options)` is called there.
+
+**Why not `@axe-core/playwright` (4.14.1, also available).** It is the normal choice, but its
+`analyze()` opens an auxiliary blank page in the browser context. The runner's popup guard
+(D-015) correctly treats any new page as an unsupported popup and fails the run. Disabling or
+loosening that guard for the scanner was rejected: the guard is a safety property and an
+exception for "our own" page is exactly what a hostile page could imitate. Direct integration
+opens nothing, so the popup guard and the approved-origin guard are unchanged. It also avoids a
+second dependency and any deprecated "legacy mode".
+
+**Costs and limits.** The engine runs in the page's own JavaScript world (Playwright offers no
+separate world for `evaluate`), so a hostile page could tamper with a global called `axe`; the
+runner is for pages the operator runs locally (D-015). We do not get the wrapper's convenience
+features (iframe orchestration across frames), which is fine because iframe contents are out of
+scope for Day 7. Page CSP is not a problem: Playwright's `evaluate` goes through the debugging
+protocol, not a `<script>` tag.
+
+## D-024: One scan, at one checkpoint, with a hard stop (Day 7)
+
+**Checkpoint.** One scan per enabled run, after **every step passed** and after the last step's
+screenshot attempt, inside the existing context, before it is closed. The result is tied to the
+final step id/position, the actual page URL, the viewport, start and finish times, scope and
+engine version. A run whose steps did not all pass records the scan as `skipped` with the reason;
+screenshot failure alone does not prevent a scan. The final screenshot is linked as nearby context
+by id; its own capture time stays on its record, and the UI says it is not the same instant.
+
+**Scope.** The main document only: `iframes: false` is passed to the engine, nothing is excluded,
+no rule is disabled (we do not "clean" results).
+
+**Deadline.** Budget = min(configured 10 s, what is left of the run limit − 1.5 s clean-up
+reserve); under 1 s means `skipped`. It never extends `runMs`. At the end of the budget the PAGE
+is closed (`page.close`), which rejects the pending `evaluate` and ends the browser's work, rather
+than merely abandoning the promise; status `timeout`. The orchestrator then closes the context and
+browser, saves the record and only then frees the run slot, as before.
+
+**Independence.** The scan only writes `run.accessibility`. It cannot touch step results or
+`run.status`: a journey can be `passed` while the scan is `skipped`, `timeout`, `error` or has
+violations. A failed, skipped, timed-out or interrupted scan has **no `results` at all** (the
+store refuses a file that says otherwise), so it can never read as "zero violations".
+
+**Recovery.** The run stays `running` on disk until the scan is finished; if the process dies, the
+existing startup recovery marks the run interrupted and now also an unfinished scan `interrupted`.
+
+## D-025: Rule profile and the meaning of results (Day 7)
+
+**Profile** (central, `ACCESSIBILITY_PROFILE`, copied into each scan): axe tags `wcag2a`,
+`wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`. Support is checked against the installed engine
+(each tag must select at least one rule; 62, 3, 1, 3 and 1 rules in 4.14.1) and any unsupported
+tag would be recorded in `unsupportedTags`, not silently claimed. axe has no `wcag22a` tag in the
+requested list; WCAG 2.2 level A rules, best-practice rules and experimental rules are not
+selected. This is a documented automated subset, not a complete WCAG audit.
+
+**Categories are never merged.** violations → Violations; **incomplete → Needs review** (the engine
+could not decide: a human must); passes and inapplicable → rule summaries only. Needs-review is a
+result; a timeout or interruption is a scan state. Impact keeps `null` ("Not specified"); an
+unknown value is stored as `null`, never guessed. Targets keep their nesting (shadow-DOM paths are
+arrays), and snippets are stored and rendered as text. Counts are given as rules, node entries
+and distinct targets, with a note that one element can appear under several rules. Per-rule node
+entries are capped at 100 (the engine's real count and the number omitted are kept); html 1000,
+explanations 2000 characters.
+
+**Wording.** "No automated violations detected in this scanned state." Never "100% accessible",
+"certified", a score, or a claim about the whole site.
+
+**Links.** A rule's help URL becomes a link only if it is https on `dequeuniversity.com`
+(`safeGuidanceUrl`), no credentials or port; otherwise the UI says no safe link exists.
+
+## D-026: Persistence, the run option and the demo fixture (Day 7)
+
+**Additive model, no schema bump.** `TestRun.accessibility?` is an optional record created with
+the run (status `pending`, profile, engine version, viewport) so the configuration is saved in the
+snapshot before anything runs and never changes afterwards. Runs without it (all older runs)
+are "not scanned" and still load; the store checks the record's shape lightly, like other run
+fields. It is saved through the existing serialised store writes. Enabling a scan does not touch
+the journey definition, the screenshot settings or the visual fingerprint (D-019), so it does not
+invalidate a baseline.
+
+**Option.** `POST /api/runs` accepts `accessibility` as a real boolean only (default false).
+The UI has an unticked checkbox per run, and a "new run with scan" button on unscanned runs;
+nothing edits an old run. Profile, scope and budget are server configuration.
+
+**Demo fixture.** `/a11y` on the demo site has the same `data-testid`s and behaviour as `/` plus
+two deliberate, synthetic problems (unlabelled input → `label`; nameless button → `button-name`),
+switched by loopback-only `POST /__fixture/a11y`, `npm run demo:a11y -- fixed|broken` or
+`JOURNEYLEDGER_DEMO_A11Y`. The main page `/` is untouched, so Day 5 and Day 6 pixels and baselines
+are unaffected.
+
+**Not done on purpose:** reports, suppression, assignment, automatic fixes, AI diagnosis, per-step
+or multi-page scans, crawling, iframe scanning, rule selection UI.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```

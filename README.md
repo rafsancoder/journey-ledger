@@ -2,14 +2,14 @@
 
 A local-first visual QA and user-journey evidence tool for small development teams.
 
-> **Status: Day 6 of 10 — approved visual baselines and screenshot comparison.** A local
-> Playwright runner executes Navigate, Click and Assert text steps against approved local
-> targets and saves a PNG after each successful step. You can now review one of those
-> screenshots, **explicitly approve it as a baseline**, run the journey again, and compare the
-> new screenshot with the baseline (baseline, current and difference images). Functional
-> results, screenshot availability and visual comparison are three separate things.
-> Accessibility scanning and report generation do not exist yet. See
-> [docs/PROGRESS.md](docs/PROGRESS.md) for what is implemented and verified.
+> **Status: Day 7 of 10 — automated accessibility scan of a journey's final page state.** A
+> local Playwright runner executes Navigate, Click and Assert text steps against approved
+> local targets and saves a PNG after each successful step. You can compare screenshots with
+> **explicitly approved baselines**, and you can now tick **Include accessibility scan** to
+> run one automated axe-core scan of the page the journey ends on. Functional results,
+> screenshot availability, visual comparison and accessibility scan results are four separate
+> things. Report generation does not exist yet. See [docs/PROGRESS.md](docs/PROGRESS.md) for
+> what is implemented and verified.
 
 ## Goal (planned, not yet built)
 
@@ -21,7 +21,7 @@ Product hypothesis, to be tested rather than assumed: a lightweight, local-first
 workflow can be useful for students and small teams. JourneyLedger is not a replacement
 for Playwright, Argos or Chromatic; see [docs/DECISIONS.md](docs/DECISIONS.md) (D-001).
 
-## What works today (Day 6)
+## What works today (Day 7)
 
 | Area               | Status                                                                           |
 | ------------------ | -------------------------------------------------------------------------------- |
@@ -34,7 +34,7 @@ for Playwright, Argos or Chromatic; see [docs/DECISIONS.md](docs/DECISIONS.md) (
 | Screenshots        | **Works.** One PNG per executed step; view, open and download on the run page.   |
 | Visual baselines   | **Works.** Explicit approval, versions, replace; nothing is approved for you.    |
 | Visual comparison  | **Works.** Pixel comparison of saved PNGs; baseline, current and difference.     |
-| Accessibility scan | **Not available** (planned Day 7).                                               |
+| Accessibility scan | **Works.** Optional axe-core scan of the final page state; findings page.        |
 | Reports            | **Not available** (planned Day 8).                                               |
 | Settings           | **Not available.**                                                               |
 
@@ -251,6 +251,83 @@ anti-aliasing. JourneyLedger does not disable animations or retake pictures to h
 6. `npm run demo:theme -- default` restores the normal page (it is also the default whenever
    the demo site starts; `JOURNEYLEDGER_DEMO_THEME=changed npm run demo` starts it changed).
 
+### Accessibility scanning (Day 7)
+
+**What it is.** One automated [axe-core](https://github.com/dequelabs/axe-core) scan of the
+**main document** of the page the journey ended on. It is evidence about that one state: not a
+WCAG audit, not a certification, not a score, and not a statement about the rest of the site.
+
+**Turning it on.** It is **off by default**. On Test Journeys, tick **Include accessibility
+scan** beside **Run journey** (the choice applies to that run only). On a run that was not
+scanned, press **New run with accessibility scan**: a new run is made and the old one is never
+changed. The choice is saved with the run when it starts and cannot change afterwards. Over the
+API: `POST /api/runs` with `{"journeyId": "...", "accessibility": true}` (a real boolean; any
+other value is refused with 400). Nothing else about the scan (profile, scope, time budget) can
+be chosen by a request.
+
+**When and where it runs.** Once, **after every step has succeeded** and after the last step's
+screenshot attempt, **inside the same browser, before it is closed**. It analyses the live page
+the journey reached. It never scans a PNG, never reopens a URL later and never crawls. If a step
+fails, or the run cannot finish, the scan is recorded as **Skipped** with the reason. If the
+screenshot failed but the page is fine, the scan still runs. The run stays active until the scan
+and the clean-up have finished. The final screenshot is shown as _nearby_ visual context only:
+its capture time is separate from the scan time.
+
+**Rule profile** (`ACCESSIBILITY_PROFILE` in `shared/accessibility.ts`, recorded in every
+scan): the axe-core rules tagged `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`
+(all five are present in the installed axe-core 4.14.1). Best-practice and experimental rules
+are **not** included. No rule is disabled and no element is excluded. Iframe contents are
+**not** scanned (the engine is told not to enter them).
+
+**What you see.** Under **Accessibility** there is a list of scanned runs and, per run, a
+findings page with four separate categories:
+
+- **Violations**: rules the engine found failing, with the affected elements.
+- **Needs review**: the engine's _incomplete_ results. It could not decide; a person must
+  look. They are neither passes nor failures, and "needs review" is not the same thing as a
+  timeout or an interrupted scan.
+- **Passed** and **Not applicable**: rule names only.
+
+For each rule: title, rule id, impact (or "Not specified"), tags, a documentation link
+(only `https://dequeuniversity.com`, otherwise no link), and each element's selector, HTML
+snippet (shown as text) and the engine's explanation. Counts are given as **rules** and as
+**node entries**; the same element can be listed under several rules, so entries are not unique
+elements (distinct targets are also shown). A scan with no violations says "No automated
+violations detected in this scanned state" and nothing more.
+
+**Reproducing a finding.** Open the run's page URL (shown on the findings page) at the recorded
+viewport in your own browser, reach the same state by the same steps, and run axe-core or the
+browser's accessibility tools on the target selector shown. Findings are historical evidence:
+after you fix the page, make a **new run**; the old scan keeps its original findings.
+
+**Time and failures.** The scan gets up to 10 s (`JOURNEYLEDGER_ACCESSIBILITY_TIMEOUT_MS`),
+cut down to what is left of the run's own limit minus a clean-up reserve; it can never extend
+the run limit. With too little time left it is **Skipped**. If it runs out of time the page is
+**closed** so the browser really stops working, and it is recorded as **Timed out**. A scanner
+exception is **Scan failed**. If the application stops during a scan, the next start records it
+as **Interrupted**. None of these ever shows as "zero violations", and none changes a step
+result: a journey can pass while its scan fails, and a scan with violations leaves a passed
+journey passed.
+
+**Try the failing and corrected demo** (about two minutes). The demo site has a second page,
+`/a11y`, with the same button and status text plus two deliberate problems (a text input with
+no label and a button with no accessible name). With `npm run dev` and `npm run demo:seed`:
+
+1. On Test Journeys find "Demo: accessibility page", tick **Include accessibility scan**,
+   press **Run journey**. The steps pass; open **Accessibility** and the run: two rules with
+   violations (`label` on `input`, `button-name` on `.icon`).
+2. `npm run demo:a11y -- fixed` corrects the page (`-- broken` restores the problems; the demo
+   site also starts "broken" by default, or set `JOURNEYLEDGER_DEMO_A11Y=fixed`).
+3. Run the same journey again with the scan ticked: those two violations are gone (and the
+   page makes no claim beyond that).
+4. Reopen the first scan from **Accessibility**: its two findings are unchanged.
+
+**Limits.** Automated checks find only part of what matters; keyboard use, screen-reader use,
+reading order, content quality and many contrast cases need a person. Only the main document at
+the final state is checked; dialogs that were not open, other pages and iframes are not. The
+engine runs in the page's own JavaScript world, so a hostile page could interfere with it (this
+tool is for pages you run locally). See D-023 to D-026 in [docs/DECISIONS.md](docs/DECISIONS.md).
+
 ### Approved targets and limits
 
 The runner only visits origins that whoever starts the service has approved. It cannot be
@@ -266,17 +343,19 @@ npm run dev
 A project whose base URL is not approved can still be saved, but its Run button is disabled
 and says why. Other settings (all optional, milliseconds unless noted):
 
-| Variable                              | Default                   | Meaning                                    |
-| ------------------------------------- | ------------------------- | ------------------------------------------ |
-| `JOURNEYLEDGER_APPROVED_ORIGINS`      | demo                      | Comma-separated loopback origins with port |
-| `JOURNEYLEDGER_LAUNCH_TIMEOUT_MS`     | 15000                     | Starting Chromium                          |
-| `JOURNEYLEDGER_NAVIGATION_TIMEOUT_MS` | 10000                     | One page load                              |
-| `JOURNEYLEDGER_ACTION_TIMEOUT_MS`     | 5000                      | One click, or one text assertion           |
-| `JOURNEYLEDGER_RUN_TIMEOUT_MS`        | 60000                     | The whole run; then the browser is closed  |
-| `JOURNEYLEDGER_MAX_STEPS`             | 20                        | Longest journey the runner will start      |
-| `JOURNEYLEDGER_DEMO_PORT`             | 4180                      | Port of the demo website                   |
-| `JOURNEYLEDGER_PORT`                  | 8787                      | Port of the service                        |
-| `JOURNEYLEDGER_DATA_FILE`             | `data/journeyledger.json` | Where data is stored                       |
+| Variable                                 | Default                   | Meaning                                    |
+| ---------------------------------------- | ------------------------- | ------------------------------------------ |
+| `JOURNEYLEDGER_APPROVED_ORIGINS`         | demo                      | Comma-separated loopback origins with port |
+| `JOURNEYLEDGER_LAUNCH_TIMEOUT_MS`        | 15000                     | Starting Chromium                          |
+| `JOURNEYLEDGER_NAVIGATION_TIMEOUT_MS`    | 10000                     | One page load                              |
+| `JOURNEYLEDGER_ACTION_TIMEOUT_MS`        | 5000                      | One click, or one text assertion           |
+| `JOURNEYLEDGER_RUN_TIMEOUT_MS`           | 60000                     | The whole run; then the browser is closed  |
+| `JOURNEYLEDGER_MAX_STEPS`                | 20                        | Longest journey the runner will start      |
+| `JOURNEYLEDGER_ACCESSIBILITY_TIMEOUT_MS` | 10000                     | One accessibility scan (within the run)    |
+| `JOURNEYLEDGER_DEMO_A11Y`                | broken                    | Start state of the demo's `/a11y` page     |
+| `JOURNEYLEDGER_DEMO_PORT`                | 4180                      | Port of the demo website                   |
+| `JOURNEYLEDGER_PORT`                     | 8787                      | Port of the service                        |
+| `JOURNEYLEDGER_DATA_FILE`                | `data/journeyledger.json` | Where data is stored                       |
 
 Only one run can be active at a time. Starting another while one is running is refused
 ("Another run is already in progress").
@@ -310,7 +389,11 @@ server/visual/           compare.ts (pngjs + pixelmatch, bounds), visualManager.
                          eligibility, versions, comparison flow, per-run visual state)
 shared/visual.ts         baseline/comparison types, execution fingerprint, capture-context
                          compatibility, state summary (browser and service)
-server/demo/             demoServer.ts (the demo website + fixture theme), seed.ts, themeCli.ts
+server/accessibility/    engine.ts (axe-core injected into the open page, profile, scan record),
+                         normalise.ts (engine result -> stored findings, size caps)
+shared/accessibility.ts  scan types, rule profile, safe documentation links (browser and service)
+server/demo/             demoServer.ts (the demo website + themes + /a11y fixture), seed.ts,
+                         themeCli.ts, a11yCli.ts
 scripts/dev.mjs          starts service + Vite together
 src/
   main.tsx, App.tsx      entry point; maps a location to a page
@@ -324,6 +407,8 @@ src/
                          Evidence (screenshot viewer, capture settings)
   features/visual/       VisualChangesPage, ComparisonDetailPage, VisualSection (per run),
                          ApprovalReview, labels (state wording)
+  features/accessibility/ AccessibilityPage (list), FindingsPage (per run), AccessibilitySection
+                         (on the run page), labels
   pages/                 PlaceholderPage, NotFoundPage
   test/                  setup, helpers, apiHarness (real service behind fake fetch)
 docs/                    ROADMAP, PROGRESS, DECISIONS, VALIDATION
@@ -350,8 +435,10 @@ How it fits together:
 `GET /api/health`, `GET|POST /api/projects`, `GET|PUT /api/projects/:id`,
 `GET|POST /api/journeys`, `GET|PUT /api/journeys/:id`, and for runs:
 
-- `POST /api/runs` with `{"journeyId": "..."}` returns **202** and the new run (status
-  `running`) straight away. It reads nothing else from the body.
+- `POST /api/runs` with `{"journeyId": "...", "accessibility": true}` (the second field is
+  optional, a real boolean, default false) returns **202** and the new run (status `running`)
+  straight away. It reads nothing else from the body. A scan-enabled run carries an
+  `accessibility` record (status, profile, engine version, findings) that the run keeps for good.
   Errors: 400 invalid id, 404 unknown journey, 409 `run_busy`, 422 `unsupported_target` or
   `too_many_steps`.
 - `GET /api/runs` (newest first, summaries), `GET /api/runs/:id` (full result with steps).
@@ -386,8 +473,10 @@ label, hint and error wired with `aria-describedby` / `aria-invalid`; focus move
 first invalid field after a failed save; step reordering is announced in a live region and
 focus stays on the moved step; drawer with `aria-expanded`, Escape to close, page behind it
 `inert`; status always shown as text as well as colour; `prefers-reduced-motion` respected.
-This is good practice, **not a WCAG conformance claim**; no screen-reader or automated
-audit has been done yet (see [docs/VALIDATION.md](docs/VALIDATION.md)).
+The accessibility screens add labelled filter and checkbox controls, text beside every status
+colour, and findings rendered as text. This is good practice, **not a WCAG conformance
+claim**; the new screens have not been scanned with the scanner itself and no screen-reader
+test has been done (see [docs/VALIDATION.md](docs/VALIDATION.md)).
 
 ## Security stance
 
@@ -426,7 +515,9 @@ Details in [CLAUDE.md](CLAUDE.md) and D-010 to D-015.
   budget is nearly spent. No full-page, per-element or video capture, no mask for sensitive
   areas, no automatic desktop-and-mobile matrix, and the artifact folder is not size-limited
   beyond keeping the newest 200 runs.
-- No visual comparison, accessibility scanning or reports yet (Days 6 to 8).
+- Accessibility scan: one scan, main document only, at the final state of a successful
+  journey. No per-step scans, no crawl, no iframe contents, no rule selection, suppression,
+  assignment or automatic fixes, and no reports yet (Day 8). Automated results are partial.
 - The request guard buffers whole responses (fine for local dev pages; not for streaming).
 - No delete for projects, journeys or runs; a journey cannot move to another project.
 - A single file store: fine for one person, not for several users or computers. Editing the
