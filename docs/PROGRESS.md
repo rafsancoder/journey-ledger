@@ -6,7 +6,7 @@
 with findings, guidance and saved results, kept separate from the functional result, screenshot
 availability and visual comparison.
 
-**Status: implemented and verified; awaiting owner approval before commit and push.**
+**Status: implemented, verified, approved by owner and pushed** to `origin/main`.
 
 **Day 6 review.** `main` equal to `origin/main` at `b33d083`, tree clean at the start. The
 existing suite passed against the Day 7 changes (249 tests) before new tests were added. Popup
@@ -72,7 +72,7 @@ file; see `docs/VALIDATION.md`.
 
 ### Commit SHA
 
-Not committed yet (awaiting owner approval).
+`ff7ecf2d85643c2bc6f91711429109b92ba18152` on `origin/main` (verified with `git ls-remote`). Recorded in a follow-up commit.
 
 ### Next planned milestone
 
