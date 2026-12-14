@@ -5,6 +5,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { LoadFailure, Loading } from '../../components/LoadStates';
 import { StatusBadge } from '../../components/StatusBadge';
 import { formatDateTime, formatDuration } from '../../data/format';
+import { ScanBadge } from '../accessibility/labels';
 import { evidenceNote } from './Evidence';
 
 const hasRunning = (runs: RunSummary[]) => runs.some((r) => r.status === 'running');
@@ -40,6 +41,11 @@ export function RunSummaryCard({ run }: { run: RunSummary }) {
       {evidenceNote(run.evidence, run.status === 'running') ? (
         <p className="mt-1 text-sm font-medium text-sev-moderate">
           {evidenceNote(run.evidence, run.status === 'running')}
+        </p>
+      ) : null}
+      {run.accessibility ? (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          Accessibility: <ScanBadge status={run.accessibility.status} />
         </p>
       ) : null}
       <p className="mt-2 text-xs text-muted">

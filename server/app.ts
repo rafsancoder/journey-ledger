@@ -137,7 +137,7 @@ function sendError(res: http.ServerResponse, error: unknown): void {
     status = 409;
     body = { code: 'run_busy', message: error.message };
   } else if (error instanceof RunRejectedError) {
-    status = 422;
+    status = error.code === 'accessibility_unavailable' ? 500 : 422;
     body = { code: error.code, message: error.message };
   } else if (error instanceof VisualError) {
     status = error.status;
@@ -325,7 +325,22 @@ async function route(
             journeyId: 'Choose a saved journey to run.',
           });
         }
-        return sendJson(res, 202, await runner.start(journeyId));
+        // The only option a client may set is whether to include an accessibility scan. It must
+        // be a real boolean; the scan's profile, scope and time budget are server configuration.
+        const wanted =
+          typeof body === 'object' && body !== null && 'accessibility' in body
+            ? (body as { accessibility: unknown }).accessibility
+            : undefined;
+        if (wanted !== undefined && typeof wanted !== 'boolean') {
+          throw new HttpError(400, 'validation', 'The submitted data is not valid.', {
+            accessibility: 'Use true or false.',
+          });
+        }
+        return sendJson(
+          res,
+          202,
+          await runner.start(journeyId, { accessibility: wanted === true }),
+        );
       }
       return methodNotAllowed(['GET', 'POST']);
     }

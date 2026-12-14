@@ -1,5 +1,11 @@
 import { DEFAULT_DEMO_PORT } from '../runner/config.ts';
-import { createDemoServer, DEMO_THEMES, isDemoTheme } from './demoServer.ts';
+import {
+  createDemoServer,
+  DEMO_A11Y_STATES,
+  DEMO_THEMES,
+  isDemoA11yState,
+  isDemoTheme,
+} from './demoServer.ts';
 
 /** `npm run demo`: the bundled demo website on 127.0.0.1 only. */
 const HOST = '127.0.0.1';
@@ -19,9 +25,17 @@ if (!isDemoTheme(requestedTheme)) {
   );
   process.exit(1);
 }
+const requestedA11y = process.env.JOURNEYLEDGER_DEMO_A11Y ?? 'broken';
+if (!isDemoA11yState(requestedA11y)) {
+  console.error(
+    `Invalid JOURNEYLEDGER_DEMO_A11Y: ${requestedA11y} (use ${DEMO_A11Y_STATES.join(' or ')})`,
+  );
+  process.exit(1);
+}
 const demo = createDemoServer({
   redirectTarget: `http://${HOST}:${port + 1}/`,
   theme: requestedTheme,
+  a11y: requestedA11y,
 });
 
 demo.server.on('error', (error: NodeJS.ErrnoException) => {

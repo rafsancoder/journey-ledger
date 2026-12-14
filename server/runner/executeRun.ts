@@ -10,6 +10,7 @@ import type {
   TestRun,
 } from '../../shared/types.ts';
 import { SCREENSHOT_PROFILE } from '../../shared/types.ts';
+import { scanPage } from '../accessibility/engine.ts';
 import type { ArtifactStore } from '../artifacts.ts';
 import { readPngSize } from '../artifacts.ts';
 import type { RunnerLimits } from './config.ts';
@@ -47,12 +48,19 @@ export interface ExecuteDeps {
   artifacts?: ArtifactStore;
   /** Test seam: artifact id generator. */
   newArtifactId?: () => string;
+  /** Test seam: replaces the engine script injected for an accessibility scan. */
+  axeSource?: string;
 }
 
 /** A capture needs at least this much of the run's time budget left, or it is skipped. */
 const MIN_CAPTURE_BUDGET_MS = 300;
 /** Kept back from the budget so a capture can never be the reason the run times out. */
 const CAPTURE_SAFETY_MS = 150;
+
+/** Kept back from the run budget so a scan can never be the reason the run times out. */
+const SCAN_CLEANUP_RESERVE_MS = 1500;
+/** A scan needs at least this much budget, or it is skipped. */
+const MIN_SCAN_BUDGET_MS = 1000;
 
 /** A failure that belongs to the step being executed. */
 class StepFailure extends Error {}
@@ -189,6 +197,87 @@ export async function executeRun(run: TestRun, deps: ExecuteDeps): Promise<void>
                 : errorText(error)
             }`,
       });
+    }
+  };
+
+  /**
+   * One accessibility scan of the live page, after the last step and its screenshot attempt and
+   * before the context is closed. It only runs for a run that was started with scanning on, and
+   * only when every step succeeded.
+   *
+   * It never throws and never touches `run.status` or a step result: whatever happens here is
+   * recorded on `run.accessibility` alone. The time budget is the configured one, cut down to
+   * what is left of the run's own limit (minus a cleanup reserve), so it can never extend the
+   * run. When the budget ends the PAGE is closed, which rejects the pending evaluation and stops
+   * the browser's work; the orchestrator then closes the context and browser as usual.
+   */
+  const scanFinalState = async (page: Page) => {
+    const scan = run.accessibility;
+    if (!scan || scan.status !== 'pending') return;
+    const last = run.steps[run.steps.length - 1];
+    if (!last) {
+      scan.status = 'skipped';
+      scan.reason = 'The journey has no steps, so there is no final page state to scan.';
+      return;
+    }
+    scan.checkpoint = {
+      kind: 'final-step',
+      stepId: last.stepId,
+      position: last.position,
+    };
+    const shot = run.evidence?.screenshots.find(
+      (s) =>
+        s.stepId === last.stepId && s.kind === 'after-step' && s.status === 'captured',
+    );
+    if (shot) scan.nearbyScreenshotId = shot.id;
+
+    const remaining = limits.runMs - (Date.now() - startedAtMs);
+    const budget = Math.min(limits.accessibilityMs, remaining - SCAN_CLEANUP_RESERVE_MS);
+    if (finished || timedOut || page.isClosed() || !browser?.isConnected()) {
+      scan.status = 'skipped';
+      scan.reason = 'The run time limit was reached, so the scan was not started.';
+      return;
+    }
+    if (budget < MIN_SCAN_BUDGET_MS) {
+      scan.status = 'skipped';
+      scan.reason =
+        'Too little time was available to scan the page and still clean up. The scan budget is cut to what is left of the run time limit.';
+      return;
+    }
+
+    scan.status = 'running';
+    scan.budgetMs = budget;
+    scan.startedAt = new Date().toISOString();
+    scan.pageUrl = page.url();
+    await progress(); // a restart now finds the scan `running` and records it as interrupted
+
+    let scanTimedOut = false;
+    const scanTimer = setTimeout(() => {
+      scanTimedOut = true;
+      void page.close({ runBeforeUnload: false }).catch(() => undefined);
+    }, budget);
+    const started = Date.now();
+    try {
+      scan.results = await scanPage(page, scan.profile, deps.axeSource);
+      scan.status = 'completed';
+    } catch (error) {
+      delete scan.results;
+      if (scanTimedOut) {
+        scan.status = 'timeout';
+        scan.reason = `The scan did not finish within ${seconds(budget)}, so the page was closed to stop it. This is not a result: nothing is known about the page's accessibility.`;
+      } else if (timedOut) {
+        scan.status = 'timeout';
+        scan.reason =
+          'The run time limit was reached during the scan. This is not a result: nothing is known about the page’s accessibility.';
+        run.notes.push('The run time limit was reached during the accessibility scan.');
+      } else {
+        scan.status = 'error';
+        scan.reason = `The scanner failed: ${errorText(error)}. This is not a result: nothing is known about the page's accessibility.`;
+      }
+    } finally {
+      clearTimeout(scanTimer);
+      scan.completedAt = new Date().toISOString();
+      scan.durationMs = Date.now() - started;
     }
   };
 
@@ -350,6 +439,12 @@ export async function executeRun(run: TestRun, deps: ExecuteDeps): Promise<void>
       }
       await progress();
     }
+
+    // 4c. Accessibility checkpoint: every step succeeded and the last screenshot attempt is
+    // done. A failed or interrupted journey never reaches here and is recorded as skipped below.
+    if (run.accessibility && !run.steps.some((s) => s.status !== 'passed') && !fatal) {
+      await scanFinalState(page);
+    }
   } catch (error) {
     if (timedOut || error instanceof RunTimedOut) {
       runError = {
@@ -414,6 +509,23 @@ export async function executeRun(run: TestRun, deps: ExecuteDeps): Promise<void>
       if (step.status === 'pending' || step.status === 'running') {
         step.status = 'skipped';
         step.message = skipReason;
+      }
+    }
+    // A scan that never started is recorded as skipped, with the reason: never as "no problems".
+    const scan = run.accessibility;
+    if (scan && (scan.status === 'pending' || scan.status === 'running')) {
+      if (scan.status === 'running') {
+        scan.status = 'error';
+        scan.reason = 'The scan did not finish.';
+      } else {
+        scan.status = 'skipped';
+        scan.reason = runError
+          ? `The run could not be completed (${runError.message}), so the final page state was not reached.`
+          : failedStep
+            ? `Step ${failedStep.position} failed, so the final page state of the journey was not reached.`
+            : fatal
+              ? 'The page tried to leave the approved origin, so it was not scanned.'
+              : 'The journey did not reach its final step, so no scan was made.';
       }
     }
     if (runError) {

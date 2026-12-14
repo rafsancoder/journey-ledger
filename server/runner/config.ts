@@ -1,3 +1,4 @@
+import { ACCESSIBILITY_PROFILE } from '../../shared/accessibility.ts';
 import { isLoopbackHostname } from '../../shared/validation.ts';
 
 /**
@@ -16,6 +17,8 @@ export interface RunnerLimits {
   runMs: number;
   /** Longest journey the runner will start. */
   maxSteps: number;
+  /** One accessibility scan after the last step. Never extends `runMs`. */
+  accessibilityMs: number;
 }
 
 export const DEFAULT_LIMITS: RunnerLimits = {
@@ -24,6 +27,7 @@ export const DEFAULT_LIMITS: RunnerLimits = {
   actionMs: 5_000,
   runMs: 60_000,
   maxSteps: 20,
+  accessibilityMs: ACCESSIBILITY_PROFILE.timeBudgetMs,
 };
 
 /** The origin of the bundled demo website (see server/demo). */
@@ -90,6 +94,10 @@ export function limitsFromEnv(env: NodeJS.ProcessEnv = process.env): RunnerLimit
     actionMs: read('JOURNEYLEDGER_ACTION_TIMEOUT_MS', DEFAULT_LIMITS.actionMs),
     runMs: read('JOURNEYLEDGER_RUN_TIMEOUT_MS', DEFAULT_LIMITS.runMs),
     maxSteps: read('JOURNEYLEDGER_MAX_STEPS', DEFAULT_LIMITS.maxSteps),
+    accessibilityMs: read(
+      'JOURNEYLEDGER_ACCESSIBILITY_TIMEOUT_MS',
+      DEFAULT_LIMITS.accessibilityMs,
+    ),
   };
 }
 

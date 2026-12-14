@@ -10,6 +10,7 @@ import type {
   TestJourney,
   TestRun,
 } from '../shared/types.ts';
+import { SCAN_STATUSES } from '../shared/accessibility.ts';
 import type { BaselineVersion, ComparisonRecord } from '../shared/visual.ts';
 import {
   CAPTURE_KINDS,
@@ -306,6 +307,10 @@ function describeRunProblem(entry: unknown): string | null {
     const problem = describeEvidenceProblem(entry.evidence);
     if (problem !== null) return `bad evidence: ${problem}`;
   }
+  if (entry.accessibility !== undefined) {
+    const problem = describeScanProblem(entry.accessibility);
+    if (problem !== null) return `bad accessibility record: ${problem}`;
+  }
   if (!Array.isArray(entry.steps)) return 'steps must be an array';
   for (const step of entry.steps as unknown[]) {
     if (
@@ -318,6 +323,40 @@ function describeRunProblem(entry: unknown): string | null {
     ) {
       return 'bad step result';
     }
+  }
+  return null;
+}
+
+/** Shape check for an accessibility scan record. Runs without one (older runs) never reach this. */
+function describeScanProblem(scan: unknown): string | null {
+  if (!isRecord(scan)) return 'not an object';
+  if (!isString(scan.id) || !isString(scan.runId)) return 'missing id or runId';
+  if (!(SCAN_STATUSES as readonly unknown[]).includes(scan.status)) return 'bad status';
+  if (!isRecord(scan.engine) || !isString(scan.engine.version)) return 'bad engine';
+  if (!isRecord(scan.profile) || !Array.isArray(scan.profile.tags)) return 'bad profile';
+  if (!isRecord(scan.viewport)) return 'bad viewport';
+  for (const key of ['startedAt', 'completedAt'] as const) {
+    if (scan[key] !== undefined && !isIsoDate(scan[key])) return `bad ${key}`;
+  }
+  if (scan.results !== undefined) {
+    const results = scan.results;
+    if (
+      !isRecord(results) ||
+      !Array.isArray(results.violations) ||
+      !Array.isArray(results.needsReview) ||
+      !Array.isArray(results.passes) ||
+      !Array.isArray(results.inapplicable) ||
+      !isRecord(results.counts)
+    ) {
+      return 'bad results';
+    }
+  }
+  // Only a completed scan may carry findings: anything else must not look like "no problems".
+  if (scan.status === 'completed' && scan.results === undefined) {
+    return 'a completed scan has no results';
+  }
+  if (scan.status !== 'completed' && scan.results !== undefined) {
+    return 'results on a scan that did not complete';
   }
   return null;
 }
@@ -718,6 +757,16 @@ export class JsonStore {
             step.status = 'skipped';
             step.message = 'Not completed: the run was interrupted.';
           }
+        }
+        // An unfinished scan is recorded as interrupted: unknown, never "no problems found".
+        const scan = run.accessibility;
+        if (scan && (scan.status === 'pending' || scan.status === 'running')) {
+          scan.reason =
+            scan.startedAt === undefined
+              ? 'JourneyLedger stopped before the scan started.'
+              : 'JourneyLedger stopped while the scan was in progress, so its result is unknown.';
+          scan.status = 'interrupted';
+          scan.completedAt = finishedAt;
         }
       }
       if (changed > 0) await this.#save(data);

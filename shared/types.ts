@@ -5,6 +5,8 @@
  * the server runs it directly with Node's built-in TypeScript type stripping.
  */
 
+import type { AccessibilityScan, ScanSummary } from './accessibility.ts';
+import { summariseScan } from './accessibility.ts';
 import type { BaselineVersion, ComparisonRecord } from './visual.ts';
 
 export type Viewport = 'desktop' | 'mobile';
@@ -206,6 +208,13 @@ export interface TestRun {
    * never meant to have screenshots and are not damaged.
    */
   evidence?: RunEvidence;
+  /**
+   * The accessibility scan this run was started with. Present ONLY when scanning was enabled
+   * when the run started (Day 7); absent means "not scanned" and is never read as "no problems".
+   * It is its own record, separate from `status` (the journey result), `evidence` (screenshots)
+   * and the visual comparisons.
+   */
+  accessibility?: AccessibilityScan;
 }
 
 /** `after-step`: taken after a step succeeded. `failure`: best-effort, taken after a step failed. */
@@ -349,6 +358,8 @@ export interface RunSummary {
   error?: RunError;
   /** Screenshot completeness, separate from `status`. */
   evidence: EvidenceSummary;
+  /** Accessibility scan outcome, separate from `status`. Absent when the run was not scanned. */
+  accessibility?: ScanSummary;
 }
 
 export function summariseRun(run: TestRun): RunSummary {
@@ -369,6 +380,7 @@ export function summariseRun(run: TestRun): RunSummary {
     ...(failed ? { failedStep: failed.position } : {}),
     ...(run.error ? { error: run.error } : {}),
     evidence: summariseEvidence(run),
+    ...(run.accessibility ? { accessibility: summariseScan(run.accessibility) } : {}),
   };
 }
 
@@ -383,6 +395,8 @@ export interface RunnerInfo {
     actionMs: number;
     runMs: number;
     maxSteps: number;
+    /** Time allowed for one accessibility scan (also limited by the run's remaining time). */
+    accessibilityMs: number;
   };
 }
 

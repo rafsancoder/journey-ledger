@@ -1,5 +1,7 @@
 import { AppShell } from './app/AppShell';
 import type { AppLocation } from './app/routes';
+import { AccessibilityPage } from './features/accessibility/AccessibilityPage';
+import { FindingsPage } from './features/accessibility/FindingsPage';
 import { JourneyCreatePage, JourneyEditPage } from './features/journeys/JourneyFormPage';
 import { JourneysPage } from './features/journeys/JourneysPage';
 import { OverviewPage } from './features/overview/OverviewPage';
@@ -34,6 +36,9 @@ function renderPage(location: AppLocation | undefined) {
       if (view.kind === 'detail')
         return <ComparisonDetailPage key={view.id} id={view.id} />;
       return <VisualChangesPage />;
+    case 'accessibility':
+      if (view.kind === 'detail') return <FindingsPage key={view.id} id={view.id} />;
+      return <AccessibilityPage />;
     default:
       return <PlaceholderPage route={route} />;
   }

@@ -2,6 +2,82 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 7: commands run (2026-12-14, Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, axe-core 4.14.1)
+
+| Command                         | Result                                                           |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `npm test` (code, no new tests) | 18 files, 249 tests passed (existing suite vs the Day 7 changes) |
+| `npm run check` (after)         | exit 0 (typecheck, lint, format check), 21 files, **291 tests**  |
+| `npm run build`                 | exit 0; CSS 25.8 kB (5.7 kB gzip), JS 325 kB (94.5 kB gzip)      |
+| `npm audit`                     | found 0 vulnerabilities (with axe-core 4.14.1)                   |
+
+Engine facts checked: `npm view axe-core` 4.14.1 (MPL-2.0); `@axe-core/playwright` 4.14.1 exists
+but was not used (D-023); a node check of the installed engine showed `axe.source` is a string
+and the requested tags select 62 (`wcag2a`), 3, 1, 3 and 1 rules (`wcag2aa`, `wcag21a`,
+`wcag21aa`, `wcag22aa`), 105 rules in all. A throwaway script (deleted) ran the real runner on
+the demo's `/a11y` page before the tests were written: 2 violations (`button-name` on `.icon`,
+`label` on `input`), 13 passed rules, 50 inapplicable, 140 ms.
+
+### Automated, by area (42 new tests)
+
+- Real Chromium + real axe-core + the real demo site (`server/accessibility/accessibility.test.ts`,
+  16): the fixture serves problems only on `/a11y` and a corrected page on request; scanning off
+  leaves no record; steps pass while exactly the two deliberate rules are reported with targets
+  `input` and `.icon`, page URL, checkpoint (final step id, position 3), viewport, engine
+  version, profile, times, nearby screenshot id; the run has no notes and no error (popup and
+  origin guards untouched); a restart reloads the scan; a fixed page gives a NEW run and scan
+  without those rules while the first scan's stored JSON is byte-identical; a failed step gives
+  `skipped` with a reason and no results; an unreachable base page gives run `error` and a
+  skipped scan; too little time gives `skipped`; a scanner that never answers (the engine script
+  is replaced in the real page) is stopped at its budget as `timeout`, the browser is really
+  disconnected, the steps and run stay `passed`, the slot is free and a following run
+  succeeds; a throwing scanner and an unreadable engine answer are `error` with no results and a
+  later real scan works; unfinished scans (`running`, `pending`) become `interrupted` on startup;
+  an older run has no `accessibility` key; the store refuses a completed scan without results
+  and a failed scan with results; the API accepts only a real boolean and saves the
+  configuration with the run; every requested tag is supported by the installed engine.
+- Synthetic engine-shaped fixtures (`normalise.test.ts`, 9; clearly labelled, not real
+  findings): categories kept apart (incomplete → needs review), nested shadow-DOM targets kept,
+  `null` and unknown impacts, rule vs node-entry vs distinct-target counts, hostile snippets
+  unchanged, the 100-entry cap with omitted count, incomplete or malformed results refused, and
+  `safeGuidanceUrl` rejecting http, `javascript:`, `data:`, other hosts, look-alike hosts,
+  credentials, ports and non-strings.
+- UI against the real service with synthetic scan records (`accessibility.test.tsx`, 17): not
+  scanned wording and the new-run button; skipped, timed-out, failed and interrupted scans show
+  the reason, no counts and never "no violations"; violations and needs-review separate with
+  rule and node-entry counts, impact badges including "Not specified"; no "100%", "certified" or
+  score text; a hostile snippet is shown as text (no `img`, no script, no side effect) and a
+  nested target keeps its grouping; unsafe help URLs get no link and safe ones open with
+  `noopener`; the impact filter (labelled select) including "Not specified"; a clean scan wording;
+  list page empty state and ordering; the unticked checkbox sends no scan option and ticking
+  it sends `accessibility: true` (request intercepted, no browser started).
+
+### Real walkthrough (Browser pane, isolated temporary data file, repo `data/` untouched)
+
+Started the service, demo site and Vite with a temporary data file and ran `npm run demo:seed`
+(the fourth example journey is new). On Test Journeys the checkbox was unticked; ticking it and
+running "Demo: accessibility page" gave a passed run and **Scan completed**: 2 rules with
+violations (`button-name` "Buttons must have discernible text" on `.icon` and `label` "Form
+elements must have labels" on `input`, both Critical), 0 needs review, 13 passed, 50 not
+applicable, the page URL, "after the final step (step 3)", viewport, axe-core 4.14.1, the five
+tags, scope text, time budget, a link to the nearby screenshot and the "not the same instant"
+note. After `npm run demo:a11y -- fixed` a second scanned run passed and its scan said "No
+automated violations detected in this scanned state". The Accessibility list showed both scans;
+the first still said 2 rules. After stopping and restarting the service (by PID) the API still
+returned both scans with the same counts. At a 375 px viewport the findings page had no
+horizontal overflow (document scroll width 375). The sidebar footer was corrected from "Day 6"
+text. Processes I started were stopped by PID; viewport emulation was reset.
+
+### Not verified on Day 7
+
+- The new screens were **not** scanned with axe themselves and not tested with a screen reader;
+  keyboard operation relies on native controls (checkbox, select, links, `details`) and was not
+  walked through by hand. Focus rings come from the existing global style.
+- Real needs-review results from a real page (the demo produces none); that shape is only tested
+  with synthetic fixtures. Real shadow-DOM or iframe pages were not scanned.
+- Other browsers or operating systems; heavy pages near the 100-entry cap or the time budget.
+- Reproducing a finding in another tool is documented, not automated.
+
 ## Day 6: commands run (2026-12-14, Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19)
 
 | Command                  | Result                                                          |
