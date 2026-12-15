@@ -304,6 +304,69 @@ async function main() {
       cliStatus.code === 0 && cliStatus.json?.run?.state === 'passed',
       'cli: status of that run is exit 0 and reports state "passed"',
     );
+    // Portable journey file: export, preview, apply into a second project, then run the copy.
+    const second = await api(apiBase, 'POST', '/api/projects', {
+      name: 'Smoke destination',
+      baseUrl: demoOrigin,
+    });
+    const file = path.join(work, 'exported.journey.json');
+    const exported = await cli([
+      'journeys',
+      'export',
+      '--project',
+      project.json.id,
+      '--journey',
+      journey.json.id,
+      '--output',
+      file,
+    ]);
+    check(exported.code === 0, 'cli: journeys export wrote a new file (exit 0)');
+    const previewed = await cli([
+      'journeys',
+      'import',
+      '--project',
+      second.json.id,
+      '--file',
+      file,
+    ]);
+    const afterPreview = await api(
+      apiBase,
+      'GET',
+      `/api/journeys?projectId=${second.json.id}`,
+    );
+    check(
+      previewed.code === 0 &&
+        previewed.json?.outcome === 'previewed' &&
+        afterPreview.json.length === 0,
+      'cli: import preview exited 0 and saved nothing',
+    );
+    const imported = await cli([
+      'journeys',
+      'import',
+      '--project',
+      second.json.id,
+      '--file',
+      file,
+      '--apply',
+    ]);
+    const newJourney = imported.json?.import?.journey?.id;
+    check(
+      imported.code === 0 &&
+        imported.json?.outcome === 'created' &&
+        newJourney !== journey.json.id,
+      'cli: import --apply created a journey with a new id (exit 0)',
+    );
+    const copyRun = await cli([
+      'run',
+      '--project',
+      second.json.id,
+      '--journey',
+      newJourney,
+    ]);
+    check(
+      copyRun.code === 0 && copyRun.json?.outcome === 'passed',
+      'cli: the imported journey ran separately and passed (exit 0)',
+    );
     log('PASSED');
   } finally {
     await writeFile(path.join(outDir, 'service.log'), `${service.output()}\n`).catch(

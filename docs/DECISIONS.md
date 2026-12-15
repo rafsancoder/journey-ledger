@@ -679,6 +679,27 @@ address must be a bare loopback origin, redirects are refused. **Not chosen:** a
 cancel endpoint, a run-history command, selecting by name, and a CLI library (Node's `util.parseArgs` is enough).
 `summariseEvidence` in `shared/types.ts` now takes the minimal structure it reads, so the CLI can reuse it.
 
+## D-036: Portable journey files are definition-only, validated strictly, and imported only by explicit apply (Day 14)
+
+**Decision.** A journey can be exported to a one-journey JSON file (`format` + integer `formatVersion` 1, kept apart from
+the store schema version, the CLI `schemaVersion` and the package version) and imported into an explicitly chosen
+existing project. Details: `docs/JOURNEY_FILE.md`. **Definition only:** name, description, viewport and ordered steps;
+never ids, timestamps, project address, runs, screenshots, baselines or scan data, so a copy never reconnects to history
+and its first run produces new evidence. **Strict, not tolerant:** unknown fields, unknown actions and text that would
+need trimming are rejected (the editor trims, so an exported file never needs it; a hand-edited one is refused rather than
+silently changed). The file validator calls the same `validateJourneyInput` the editor uses, so the two cannot disagree.
+**Where the work happens:** the service owns validation and persistence (`GET /api/journeys/:id/export`,
+`POST /api/journey-imports/preview` and `/apply`); the CLI also checks locally for fast, offline errors but is never
+trusted. The service receives document content, not a path. **Preview reads only; apply** calls the store's existing
+serialized, atomic `createJourney` with a project check that runs inside the lock, so a failed save or a project
+that changed leaves the data file byte-identical. **Destination origin:** paths are resolved with the URL parser against
+the destination's current base URL and must stay on its origin; whether that origin is approved for running is reported
+as a warning, because journeys for unapproved projects could already be saved, and an import must not widen the allowlist.
+**Names:** the store has no unique-name rule, so an import keeps the name, never renames or merges, and the preview lists
+same-named journeys. **Uncertainty:** `--apply` is sent once; a lost answer is exit 3 with no id guessed and no history
+search. **Not chosen:** import by file path on the server, bulk import, overwrite/update by name or id, export of runs or
+evidence, a signature or checksum (nothing here defends against a malicious file beyond validation; the file is data).
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```

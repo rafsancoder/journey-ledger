@@ -554,13 +554,23 @@ export class JsonStore {
     });
   }
 
-  createJourney(raw: unknown): Promise<TestJourney> {
+  /**
+   * `checkProject` (used by import) runs inside the locked read-modify-write, against the project
+   * as it is at that moment; any errors it returns abort the create before anything is saved.
+   */
+  createJourney(
+    raw: unknown,
+    options: { checkProject?: (project: Project) => FieldErrors | undefined } = {},
+  ): Promise<TestJourney> {
     const checked = validateJourneyInput(raw);
     if (!checked.ok) return Promise.reject(new ValidationError(checked.errors));
     return this.#mutate((data) => {
-      if (!data.projects.some((p) => p.id === checked.value.projectId)) {
+      const project = data.projects.find((p) => p.id === checked.value.projectId);
+      if (!project) {
         throw new ValidationError({ projectId: 'The selected project does not exist.' });
       }
+      const problems = options.checkProject?.(project);
+      if (problems) throw new ValidationError(problems);
       const timestamp = this.#now().toISOString();
       const { steps, ...rest } = checked.value;
       const journey: TestJourney = {

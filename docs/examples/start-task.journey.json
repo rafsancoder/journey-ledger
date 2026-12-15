@@ -1,0 +1,24 @@
+{
+  "format": "journeyledger.journey",
+  "formatVersion": 1,
+  "journey": {
+    "name": "Start task and see the result",
+    "description": "Synthetic example for the portable journey file.",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "type": "navigate",
+        "path": "/"
+      },
+      {
+        "type": "click",
+        "selector": "[data-testid=\"start-button\"]"
+      },
+      {
+        "type": "assert-text",
+        "selector": "[data-testid=\"status\"]",
+        "expectedText": "Task complete"
+      }
+    ]
+  }
+}

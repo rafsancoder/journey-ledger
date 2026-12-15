@@ -567,14 +567,16 @@ service. It needs no extra install.
 **Quiet invocation.** Use `npm run --silent cli -- <command>` (the `--silent` stops npm printing its own
 banner before the output, which matters for `--json`). `node cli/main.ts <command>` is equivalent.
 
-| Command                                                        | What it does                                                    |
-| -------------------------------------------------------------- | --------------------------------------------------------------- |
-| `npm run --silent cli -- projects list`                        | Project ids, names and base URLs                                |
-| `npm run --silent cli -- journeys list --project <project-id>` | Journey ids, names, viewport and step count                     |
-| `npm run --silent cli -- run --project <id> --journey <id>`    | Start **one** journey, print the run id, wait, print the result |
-| `npm run --silent cli -- status --run <run-id>`                | Read an existing run's recorded state (running or finished)     |
-| any of them with `--json`                                      | One JSON object on stdout (progress and warnings go to stderr)  |
-| `--help`, `<command> --help`, `--version`                      | Help and the package version                                    |
+| Command                                                                                 | What it does                                                    |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `npm run --silent cli -- projects list`                                                 | Project ids, names and base URLs                                |
+| `npm run --silent cli -- journeys list --project <project-id>`                          | Journey ids, names, viewport and step count                     |
+| `npm run --silent cli -- journeys export --project <id> --journey <id> --output <file>` | Write one journey's definition to a new file (see below)        |
+| `npm run --silent cli -- journeys import --project <id> --file <file> [--apply]`        | Preview importing a file, or with `--apply` create one journey  |
+| `npm run --silent cli -- run --project <id> --journey <id>`                             | Start **one** journey, print the run id, wait, print the result |
+| `npm run --silent cli -- status --run <run-id>`                                         | Read an existing run's recorded state (running or finished)     |
+| any of them with `--json`                                                               | One JSON object on stdout (progress and warnings go to stderr)  |
+| `--help`, `<command> --help`, `--version`                                               | Help and the package version                                    |
 
 Other options: `--api <url>` (or the environment variable `JOURNEYLEDGER_API_URL`; default
 `http://127.0.0.1:8787`; only `localhost`, `127.0.0.1` and `[::1]` are accepted, no credentials or path;
@@ -605,15 +607,80 @@ Duration: 1.4 s
 (The ids differ on every computer and every run; the demo ran on port 44180 here only because a spare port was
 used. The `--json` output is shown in `docs/VALIDATION.md`.)
 
+### Moving a journey to another project (export and import)
+
+A journey's **definition** (name, description, viewport and steps) can be written to a JSON file and imported into
+another project. The file format is described in [docs/JOURNEY_FILE.md](docs/JOURNEY_FILE.md); a synthetic example
+is [docs/examples/start-task.journey.json](docs/examples/start-task.journey.json). Exporting, previewing and
+importing never run anything: running the new journey is a separate command.
+
+```text
+# 1. Export: writes a NEW file; an existing file is never replaced
+npm run --silent cli -- journeys export --project <source-project-id> --journey <journey-id> --output start-task.journey.json
+
+# 2. Preview: validates the file against the destination project; nothing is saved
+npm run --silent cli -- journeys import --project <destination-project-id> --file start-task.journey.json
+
+# 3. Apply: creates ONE new journey and prints its id
+npm run --silent cli -- journeys import --project <destination-project-id> --file start-task.journey.json --apply
+
+# 4. Run it separately, with the id from step 3
+npm run --silent cli -- run --project <destination-project-id> --journey <new-journey-id>
+```
+
+Observed on 2026-12-15 with synthetic demo data (ids shortened):
+
+```text
+$ npm run --silent cli -- journeys import --project e6a713b9-… --file start-task.journey.json
+PREVIEW ONLY: nothing was saved and nothing was run.
+Journey: "Start task and see the result" (desktop, 3 steps)
+Destination project: Demo destination project (e6a713b9-…), http://127.0.0.1:44181
+Steps:
+  1. navigate  /  ->  http://127.0.0.1:44181/
+  2. click  [data-testid="start-button"]
+  3. assert-text  [data-testid="status"]  contains  "Task complete"
+
+$ npm run --silent cli -- journeys import --project e6a713b9-… --file start-task.journey.json --apply
+CREATED journey f244abda-… in project Demo destination project (e6a713b9-…).
+```
+
+- **What is kept and what is new.** Kept: the name, description, viewport, and every step's type, order, path,
+  selector and expected text, exactly as written (a file whose text would need trimming is refused, not changed).
+  New: the journey id, every step id, and the creation time; the journey belongs to the destination project you
+  chose. Not carried over: runs, screenshots, comparisons, baselines, approvals, scan results, reports, and the source
+  project's address. Evidence for the copy starts empty: its first run makes new screenshots, and a baseline
+  needs your explicit approval again.
+- **Names.** Journey names are not unique in JourneyLedger, and the import never renames, merges or replaces
+  anything. A second import creates a second, independent copy. The preview lists existing journeys in the
+  destination with exactly the same name so you can decide before applying.
+- **Preview versus apply.** Without `--apply` the CLI asks the service to validate and describe the import and
+  prints `PREVIEW ONLY`; nothing is saved or reserved. With `--apply` the service validates the file **again**,
+  checks the destination as it is at that moment, and saves one complete journey in a single atomic write, or
+  nothing. A preview is advice about that moment only.
+- **Destination.** You must name an existing project. Navigate paths are resolved against its base URL by the
+  URL parser and must stay on its origin. The file cannot add an approved run target: if the destination's address
+  is not approved for runs, the preview says so, the journey can still be saved, and the service will refuse to
+  run it until whoever starts it approves that address.
+- **Limits.** Format version 1 only; at most 192 KiB (196,608 bytes) and 50 steps; the usual limits on names,
+  paths, selectors and text. A structurally valid journey still may not match the destination page (selectors
+  are not checked against the page), and the destination application and browser environment can change the
+  result: only a new run tells you.
+- **If `--apply` ends in exit code 3** (the answer was lost or unclear), the journey may or may not exist. The CLI
+  does not repeat the request, does not guess which journey is the new one, and prints no journey id. Look at the
+  destination with `journeys list --project <id>` (or its page in the web interface) **before** importing again.
+  If you interrupt with Ctrl+C while the request is in flight, the same applies.
+- **Privacy.** The file holds the text you typed into the journey (see docs/JOURNEY_FILE.md); review it before
+  sharing it, and do not commit personal exports. Only the synthetic example in `docs/examples` is committed.
+
 ### Exit codes
 
-| Code  | `run`                                                                                                      | `projects list`, `journeys list`, `status` |
-| ----- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `0`   | The service **confirmed** the run finished and **passed** (the functional result)                          | The query worked                           |
-| `1`   | The service confirmed a finished run that did not pass: failed, error or interrupted                       | not used                                   |
-| `2`   | Invalid arguments or address; a refused start (busy, not approved, missing); a failed read before starting | Invalid arguments, or the read failed      |
-| `3`   | Acceptance or completion **not confirmed** (see below)                                                     | not used                                   |
-| `130` | You pressed Ctrl+C                                                                                         | You pressed Ctrl+C                         |
+| Code  | `run`                                                                                                      | All other commands (lists, `status`, `journeys export`, `journeys import`)                           |
+| ----- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `0`   | The service **confirmed** the run finished and **passed** (the functional result)                          | The query worked; export written; import previewed (nothing saved); import applied **and confirmed** |
+| `1`   | The service confirmed a finished run that did not pass: failed, error or interrupted                       | not used                                                                                             |
+| `2`   | Invalid arguments or address; a refused start (busy, not approved, missing); a failed read before starting | Invalid arguments, file or format; a refused import; a failed read; a local file error               |
+| `3`   | Acceptance or completion **not confirmed** (see below)                                                     | `journeys import --apply` was sent but its result is not confirmed                                   |
+| `130` | You pressed Ctrl+C                                                                                         | You pressed Ctrl+C                                                                                   |
 
 `run` exits 0 only for the **functional** result. A passing run can still have a visual difference or
 accessibility findings if those were requested elsewhere; the summary always prints the screenshot,
@@ -646,7 +713,7 @@ visual-comparison and accessibility lines separately ("no approved baseline", "n
 the service confirmed that it finished. Unavailable information is `null` or `{"available": false, ...}`,
 never left out. Errors use the same envelope.
 
-**Not supported.** Starting every journey, choosing by name, requesting scans, comparisons or reports,
+**Not supported.** Starting every journey, choosing by name, requesting scans, comparisons or reports, importing several journeys or overwriting one, exporting runs or evidence,
 cancelling a run, listing run history, creating or editing projects and journeys, a global install, and
 reconnecting to a run after an unconfirmed start other than with `status` and a known id. The Ctrl+C test
 against a real child process runs only on Linux (in CI); on Windows it was covered in-process.

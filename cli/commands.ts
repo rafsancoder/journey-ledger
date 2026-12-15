@@ -5,6 +5,7 @@ import {
   parseErrorBody,
   parseJourney,
   parseJourneys,
+  parseImport,
   parseProject,
   parseProjects,
   parseRun,
@@ -12,9 +13,17 @@ import {
   parseVisual,
   request,
 } from './api.ts';
-import type { ApiError, ApiResult, RunView, VisualView } from './api.ts';
+import type { ApiError, ApiResult, ImportView, RunView, VisualView } from './api.ts';
+import path from 'node:path';
+import {
+  JOURNEY_FILE_FORMAT,
+  JOURNEY_FILE_VERSION,
+  MAX_JOURNEY_FILE_BYTES,
+  validateJourneyFile,
+} from '../shared/journeyFile.ts';
 import { parseCli } from './args.ts';
 import type { CommandName } from './args.ts';
+import { exists, readBoundedFile, writeNewFile } from './files.ts';
 import { helpText } from './help.ts';
 import { CLI_COMMAND, plain, runHeadline, runSummaryLines, table } from './format.ts';
 
@@ -50,6 +59,11 @@ export interface CliTuning {
 
 type Outcome =
   | 'ok'
+  | 'exported'
+  | 'previewed'
+  | 'created'
+  | 'invalid-input'
+  | 'file-error'
   | 'passed'
   | 'not-passed'
   | 'rejected'
@@ -164,6 +178,22 @@ export async function runCli(
       break;
     case 'journeys list':
       result = await journeysList(ctx, parsed.project ?? '');
+      break;
+    case 'journeys export':
+      result = await journeysExport(
+        ctx,
+        parsed.project ?? '',
+        parsed.journey ?? '',
+        parsed.output ?? '',
+      );
+      break;
+    case 'journeys import':
+      result = await journeysImport(
+        ctx,
+        parsed.project ?? '',
+        parsed.file ?? '',
+        parsed.apply,
+      );
       break;
     case 'status':
       result = await statusCommand(ctx, parsed.run ?? '');
@@ -742,6 +772,326 @@ function interruptedAfterAccept(ctx: Context, runId: string, last: RunView): Out
       `Interrupted. Run ${runId} was accepted; the CLI stopped waiting. This does not cancel it and does not change its saved record.`,
       `Last state seen: ${last.status}`,
     ],
+  };
+}
+
+// ------------------------------------------------------ journey files: export and import
+
+const exportHint = (project: string) =>
+  `${CLI_COMMAND} journeys list --project ${project}`;
+
+async function journeysExport(
+  ctx: Context,
+  projectId: string,
+  journeyId: string,
+  output: string,
+): Promise<Outcome3> {
+  const command = 'journeys export';
+  const base = { command, apiUrl: ctx.api };
+  const fileError = (message: string, code = 'file_error'): Outcome3 => ({
+    ...base,
+    outcome: 'file-error',
+    exitCode: 2,
+    error: { code, message },
+    err: [`Error: ${message}`],
+  });
+
+  // Refuse early, before any request. The write below refuses again, atomically.
+  if (await exists(output)) {
+    return fileError(
+      `${output} already exists; it was not changed. Choose a new file name.`,
+      'output_exists',
+    );
+  }
+  const saved = await read(
+    ctx,
+    command,
+    `/api/journeys/${journeyId}`,
+    'reading the journey',
+    parseJourney,
+    'query-failed',
+  );
+  if (!saved.ok) return saved.result;
+  if (saved.value.projectId !== projectId) {
+    const message = `Journey ${journeyId} does not belong to project ${projectId}. List its journeys with: ${exportHint(projectId)}`;
+    return {
+      ...base,
+      outcome: 'query-failed',
+      exitCode: 2,
+      error: { code: 'journey_not_in_project', message },
+      err: [`Error: ${message}`],
+    };
+  }
+  const res = await call(ctx, `/api/journeys/${journeyId}/export`, ctx.requestTimeoutMs);
+  if (res.kind !== 'response' || res.status !== 200) {
+    return readFailure(ctx, command, res, 'exporting the journey', 'query-failed');
+  }
+  // Never write a file this program would not read back.
+  const checked = validateJourneyFile(res.json);
+  if (!checked.ok || !isExportDocument(res.json)) {
+    return readFailure(
+      ctx,
+      command,
+      { kind: 'response', status: 200, json: undefined },
+      'exporting the journey (the service sent a document that is not a valid journey file)',
+      'query-failed',
+    );
+  }
+  const text = `${JSON.stringify(res.json, null, 2)}\n`;
+  const bytes = Buffer.byteLength(text, 'utf8');
+  if (bytes > MAX_JOURNEY_FILE_BYTES) {
+    return fileError(
+      `The exported file would be ${bytes} bytes; the limit is ${MAX_JOURNEY_FILE_BYTES}.`,
+    );
+  }
+  const written = await writeNewFile(output, text);
+  if (!written.ok) {
+    return fileError(
+      written.message,
+      written.code === 'exists' ? 'output_exists' : 'file_error',
+    );
+  }
+  const file = path.resolve(output);
+  return {
+    ...base,
+    outcome: 'exported',
+    exitCode: 0,
+    data: {
+      export: {
+        file,
+        bytes,
+        formatVersion: JOURNEY_FILE_VERSION,
+        journey: {
+          id: saved.value.id,
+          name: saved.value.name,
+          stepCount: saved.value.stepCount,
+        },
+        projectId,
+      },
+    },
+    out: [
+      `Exported "${plain(saved.value.name)}" (${saved.value.id}) to ${file}`,
+      `${bytes} bytes, ${saved.value.stepCount} steps, format version ${JOURNEY_FILE_VERSION}. Review the file before sharing it: it contains your step text exactly as saved.`,
+    ],
+  };
+}
+
+/** The document is exactly the three top-level fields; `validateJourneyFile` has checked the rest. */
+function isExportDocument(value: unknown): boolean {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as Record<string, unknown>).format === JOURNEY_FILE_FORMAT &&
+    (value as Record<string, unknown>).formatVersion === JOURNEY_FILE_VERSION
+  );
+}
+
+function importLines(view: ImportView, file: string): string[] {
+  const lines = [
+    `File: ${file}`,
+    `Journey: "${plain(view.journey.name)}" (${view.journey.viewport}, ${view.journey.stepCount} steps)`,
+    `Destination project: ${plain(view.destination.projectName)} (${view.destination.projectId}), ${plain(view.destination.baseUrl)}`,
+    'Steps:',
+  ];
+  for (const step of view.steps) {
+    const detail =
+      step.type === 'navigate'
+        ? `${plain(step.path ?? '')}  ->  ${plain(step.resolvedUrl ?? '')}`
+        : step.type === 'click'
+          ? plain(step.selector ?? '')
+          : `${plain(step.selector ?? '')}  contains  "${plain(step.expectedText ?? '')}"`;
+    lines.push(`  ${step.position}. ${step.type}  ${detail}`);
+  }
+  for (const note of view.warnings) lines.push(`Note: ${plain(note.message, 400)}`);
+  return lines;
+}
+
+async function journeysImport(
+  ctx: Context,
+  projectId: string,
+  file: string,
+  apply: boolean,
+): Promise<Outcome3> {
+  const command = 'journeys import';
+  const base = { command, apiUrl: ctx.api };
+  const invalid = (
+    code: string,
+    message: string,
+    extra: string[] = [],
+    fields?: Record<string, string>,
+  ): Outcome3 => ({
+    ...base,
+    outcome: code === 'file_error' ? 'file-error' : 'invalid-input',
+    exitCode: 2,
+    error: { code, message, ...(fields ? { fields } : {}) },
+    err: [`Error: ${message}`, ...extra],
+  });
+
+  // 1. Local checks. Nothing has been sent anywhere yet.
+  const text = await readBoundedFile(file, MAX_JOURNEY_FILE_BYTES);
+  if (!text.ok) return invalid('file_error', text.message);
+  let document: unknown;
+  try {
+    document = JSON.parse(text.text);
+  } catch (error) {
+    return invalid(
+      'invalid_json',
+      `${file} is not valid JSON (${(error as Error).message}).`,
+    );
+  }
+  const checked = validateJourneyFile(document);
+  if (!checked.ok) {
+    return invalid(
+      'invalid_file',
+      `${file} is not a valid journey file (${Object.keys(checked.errors).length} problem(s)).`,
+      Object.entries(checked.errors).map(
+        ([key, message]) => `  ${plain(key)}: ${plain(message, 300)}`,
+      ),
+      checked.errors,
+    );
+  }
+  const body = { projectId, document };
+
+  if (!apply) {
+    // 2a. Preview: one POST that the service answers without saving anything.
+    const res = await call(ctx, '/api/journey-imports/preview', ctx.requestTimeoutMs, {
+      method: 'POST',
+      body,
+    });
+    const view =
+      res.kind === 'response' && res.status === 200
+        ? parseImport(res.json, 'preview')
+        : undefined;
+    if (!view) return importFailure(ctx, command, res, 'previewing the import');
+    return {
+      ...base,
+      outcome: 'previewed',
+      exitCode: 0,
+      nextAction: `Nothing was saved. To create this journey, run the same command again with --apply.`,
+      data: { import: importJson(view, file) },
+      out: [
+        'PREVIEW ONLY: nothing was saved and nothing was run.',
+        ...importLines(view, file),
+      ],
+    };
+  }
+
+  // 2b. Apply. Read-only checks first; nothing has been sent if those fail.
+  const project = await read(
+    ctx,
+    command,
+    `/api/projects/${projectId}`,
+    'reading the destination project',
+    parseProject,
+    'not-started',
+  );
+  if (!project.ok) return project.result;
+  progress(
+    ctx,
+    `Importing ${file} into ${plain(project.value.name)} (${project.value.id}).`,
+  );
+  const res = await call(ctx, '/api/journey-imports/apply', ctx.requestTimeoutMs, {
+    method: 'POST',
+    body,
+  });
+  const view =
+    res.kind === 'response' && res.status === 201
+      ? parseImport(res.json, 'apply')
+      : undefined;
+  if (view?.journey.id) {
+    return {
+      ...base,
+      outcome: 'created',
+      exitCode: 0,
+      nextAction: `Importing does not run the journey. Run it with: ${CLI_COMMAND} run --project ${view.destination.projectId} --journey ${view.journey.id}`,
+      data: { import: importJson(view, file) },
+      out: [
+        `CREATED journey ${view.journey.id} in project ${plain(view.destination.projectName)} (${view.destination.projectId}).`,
+        ...importLines(view, file),
+        'It has new ids and no run history, baselines or screenshots.',
+      ],
+    };
+  }
+  // A structured refusal means nothing was saved.
+  if (
+    res.kind === 'response' &&
+    res.status >= 400 &&
+    res.status < 500 &&
+    parseErrorBody(res.json)
+  ) {
+    return importFailure(ctx, command, res, 'importing the journey');
+  }
+  if (res.kind === 'failed' && res.reason === 'aborted') {
+    return {
+      ...base,
+      outcome: 'interrupted',
+      exitCode: 130,
+      error: {
+        code: 'interrupted',
+        message: 'Interrupted while the import request was in flight.',
+      },
+      nextAction: `The service may or may not have created the journey. Inspect the project with: ${exportHint(projectId)}`,
+      data: { import: null },
+      err: [
+        'Interrupted while the import request was in flight: it is NOT known whether the journey was created.',
+      ],
+    };
+  }
+  const message =
+    res.kind === 'failed'
+      ? `The import request got no usable answer (${res.reason}). The service may or may not have created the journey.`
+      : `The service answered the import request with something unexpected (HTTP ${res.status}). It may or may not have created the journey.`;
+  return {
+    ...base,
+    outcome: 'unconfirmed',
+    exitCode: 3,
+    error: { code: 'import_unconfirmed', message },
+    nextAction: `Do not import again yet. Inspect the project with: ${exportHint(projectId)} (or its page in the web interface) and look for the new journey.`,
+    data: { import: null },
+    err: [`Error: ${message}`],
+  };
+}
+
+/** A failed preview or a refused apply: the service said no (or could not be read). Nothing was saved. */
+function importFailure(
+  ctx: Context,
+  command: string,
+  res: ApiResult,
+  what: string,
+): Outcome3 {
+  if (res.kind === 'response') {
+    const error = parseErrorBody(res.json);
+    if (error && res.status >= 400 && res.status < 500) {
+      const fields = Object.entries(error.fields ?? {}).map(
+        ([key, message]) => `  ${plain(key)}: ${plain(message, 300)}`,
+      );
+      return {
+        command,
+        apiUrl: ctx.api,
+        outcome: 'rejected',
+        exitCode: 2,
+        error,
+        err: [
+          `The service refused the import: ${plain(error.message)} [${plain(error.code)}]`,
+          ...fields,
+        ],
+      };
+    }
+  }
+  return readFailure(ctx, command, res, what, 'query-failed');
+}
+
+function importJson(view: ImportView, file: string) {
+  return {
+    mode: view.mode,
+    created: view.created,
+    file: path.resolve(file),
+    formatVersion: JOURNEY_FILE_VERSION,
+    destination: view.destination,
+    journey: view.journey,
+    steps: view.steps,
+    sameNameJourneys: view.sameNameJourneys,
+    warnings: view.warnings,
   };
 }
 

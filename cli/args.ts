@@ -5,7 +5,13 @@ import { parseArgs } from 'node:util';
  * Uses Node's own `util.parseArgs` in strict mode, then checks which options each command allows.
  */
 
-export type CommandName = 'projects list' | 'journeys list' | 'run' | 'status';
+export type CommandName =
+  | 'projects list'
+  | 'journeys list'
+  | 'journeys export'
+  | 'journeys import'
+  | 'run'
+  | 'status';
 
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 export const MAX_WAIT_SECONDS = 86_400;
@@ -21,6 +27,9 @@ export type Parsed =
       project: string | undefined;
       journey: string | undefined;
       run: string | undefined;
+      file: string | undefined;
+      output: string | undefined;
+      apply: boolean;
       waitSeconds: number | undefined;
     }
   | { kind: 'error'; message: string; json: boolean };
@@ -28,6 +37,8 @@ export type Parsed =
 const ALLOWED: Record<CommandName, readonly string[]> = {
   'projects list': ['json', 'api'],
   'journeys list': ['json', 'api', 'project'],
+  'journeys export': ['json', 'api', 'project', 'journey', 'output'],
+  'journeys import': ['json', 'api', 'project', 'file', 'apply'],
   run: ['json', 'api', 'project', 'journey', 'wait-seconds'],
   status: ['json', 'api', 'run'],
 };
@@ -35,6 +46,8 @@ const ALLOWED: Record<CommandName, readonly string[]> = {
 const REQUIRED: Record<CommandName, readonly string[]> = {
   'projects list': [],
   'journeys list': ['project'],
+  'journeys export': ['project', 'journey', 'output'],
+  'journeys import': ['project', 'file'],
   run: ['project', 'journey'],
   status: ['run'],
 };
@@ -59,6 +72,9 @@ export function parseCli(argv: readonly string[]): Parsed {
         project: { type: 'string' },
         journey: { type: 'string' },
         run: { type: 'string' },
+        file: { type: 'string' },
+        output: { type: 'string' },
+        apply: { type: 'boolean' },
         'wait-seconds': { type: 'string' },
       },
     });
@@ -100,8 +116,10 @@ export function parseCli(argv: readonly string[]): Parsed {
     }
   }
   for (const name of REQUIRED[command]) {
-    if (values[name as 'project' | 'journey' | 'run'] === undefined) {
-      return fail(`"${command}" needs --${name} <id>.`);
+    if ((values as Record<string, unknown>)[name] === undefined) {
+      return fail(
+        `"${command}" needs --${name} <${name === 'file' || name === 'output' ? 'file' : 'id'}>.`,
+      );
     }
   }
   for (const name of ['project', 'journey', 'run'] as const) {
@@ -133,6 +151,9 @@ export function parseCli(argv: readonly string[]): Parsed {
     project: values.project,
     journey: values.journey,
     run: values.run,
+    file: values.file,
+    output: values.output,
+    apply: values.apply === true,
     waitSeconds,
   };
 }
