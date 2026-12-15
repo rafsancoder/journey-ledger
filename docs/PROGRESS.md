@@ -4,7 +4,7 @@
 
 **Intended milestone.** A read-only dashboard view that compares two explicitly selected finished runs of the same journey.
 
-**Status:** IN PROGRESS until the pushed commit's GitHub Actions run is inspected (see VALIDATION.md). Day 11 external feedback is still pending.
+**Status:** complete. Source commit `9ecdba6` passed GitHub Actions run 49670944368 (see VALIDATION.md). Day 11 external feedback is still pending.
 
 **Starting point (inspected).** No comparison existed. A saved run already stores everything needed: `project` and `journey` snapshots, per-step results with stable step ids and a copy of each step, screenshot records keyed by run and step id, the capture environment (browser, OS, locale and so on; the tested application's revision is always `unknown`) and the accessibility scan record (engine, profile, checkpoint, counts). `GET /api/runs` and `GET /api/runs/:id` therefore suffice and no endpoint was added. `shared/visual.ts` already has the canonical definition text, which was reused. Terminal means any status except `running`.
 
