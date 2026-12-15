@@ -553,6 +553,47 @@ range are **not tested** (the test suite and a clean install were only run on th
 | My earlier projects and runs are gone                                                                                                       | Check the terminal for `Data file:` and make sure `JOURNEYLEDGER_DATA_FILE` is the same as before; a different value means a different (empty) data file.                                                                                                         |
 | Every request answers `store_corrupt`                                                                                                       | The data file is not valid JSON. It is never overwritten: restore your backup or fix the file.                                                                                                                                                                    |
 
+## Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) (workflow **CI**, job **Checks**) runs on
+every push to `main`, on every pull request, and by hand (**Actions → CI → Run workflow**). It uses
+read-only repository access and no secrets. A newer run for the same branch or pull request replaces
+an older one; other branches are never cancelled. It runs on `ubuntu-24.04` with Node.js 24
+(inside the `engines` range), and installs Chromium with the Playwright version the lock file
+selected.
+
+| Step in the job                     | What it runs                                           | Same thing locally                                               |
+| ----------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------- |
+| Install dependencies                | `npm ci` (exact lock file; fails if it is out of date) | `npm ci`                                                         |
+| Install Chromium                    | `npx playwright install --with-deps chromium`          | `npm run browser:install` (`--with-deps` is for Linux libraries) |
+| Type check, lint, formatting        | `npm run typecheck`, `npm run lint`, `format:check`    | the same commands, or `npm run check` (those three plus tests)   |
+| Unit, integration and browser tests | `npm test` (one run, JUnit file written)               | `npm test`                                                       |
+| Production build                    | `npm run build`                                        | `npm run build`                                                  |
+| Chromium smoke test                 | `npm run smoke -- --out smoke-out`                     | `npm run smoke` (needs Chromium; writes logs to a temp folder)   |
+
+The test suite already drives real Chromium against the synthetic demo site (runs, screenshots,
+baselines and comparisons, accessibility scans, the offline report). Those tests use temporary folders
+and free ports. The **smoke test** (`scripts/smoke.mjs`) adds what they do not cover: it starts the
+real `server/main.ts` and `server/demo/main.ts` entry points as separate processes with a temporary
+data file, then through the HTTP API creates a project and a three-step journey, starts a real run,
+waits for its result, checks that all three steps passed, that three real PNG screenshots were
+recorded and that one can be fetched, and that a run for an origin that was not approved is refused.
+It needs no internet, and stops the processes it started. A failed check exits with a non-zero code.
+
+**When a run fails.** Open the run under the repository's **Actions** tab, then the **Checks** job:
+the failed step is marked with a red cross and its log is expanded. Only on failure the job uploads one
+artifact, `ci-diagnostics` (kept 7 days), containing `test-results/junit.xml` and `smoke-out/` (logs,
+the run record and the first screenshot of the synthetic demo). Nothing else is uploaded.
+
+**Differences from your computer.** CI starts from an empty checkout with an empty data folder, never
+touches `data/`, and runs on Linux, so it also checks that the suite does not depend on Windows.
+Visual comparisons in the tests capture and compare inside the same CI run; screenshots from your
+computer are never compared with CI captures.
+
+**Not covered.** macOS and Windows (CI runs Linux only), other Node versions, Firefox and WebKit, a
+browser-installation cache, and anything that needs a person (usability; see
+[docs/USER_TESTING.md](docs/USER_TESTING.md)). There is no deployment or release step.
+
 ## Architecture
 
 ```
@@ -730,7 +771,8 @@ Details in [CLAUDE.md](CLAUDE.md) and D-010 to D-015.
 - No delete for projects, journeys or runs; a journey cannot move to another project.
 - A single file store: fine for one person, not for several users or computers. Editing the
   same record in two tabs: the last save wins.
-- No CI workflow is configured; every check in this repository was run by hand on one Windows machine.
+- Local development was done on one Windows machine; the GitHub Actions workflow checks Linux only
+  (see "Continuous integration").
 - Light theme only. Verified in one Chromium-based browser pane on Windows, not Firefox,
   Safari, macOS or Linux, and with no screen-reader testing.
 

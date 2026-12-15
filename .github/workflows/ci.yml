@@ -1,0 +1,85 @@
+name: CI
+
+# Checks every change to main and every pull request. Runs with read-only access to the repository
+# and uses no secrets. See "Continuous integration" in README.md for how to reproduce each step.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer run for the same branch or pull request replaces an older one. Other branches and pull
+# requests have their own group, so unrelated work is never cancelled.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Show versions
+        run: |
+          node --version
+          npm --version
+
+      # Installs exactly what package-lock.json says, and fails if the lock file and package.json disagree.
+      - name: Install dependencies
+        run: npm ci
+
+      # Uses the Playwright version that npm ci installed, so the browser always matches the library.
+      - name: Install Chromium and its Linux libraries
+        run: npx playwright install --with-deps chromium
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      # One run (not watch mode). Includes the tests that drive real Chromium against the demo site.
+      - name: Unit, integration and browser tests
+        timeout-minutes: 15
+        run: npm test -- --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+
+      - name: Production build
+        run: npm run build
+
+      # Starts the real service and demo site on free loopback ports with temporary data.
+      - name: Chromium smoke test
+        timeout-minutes: 5
+        run: npm run smoke -- --out smoke-out
+
+      # Only these two folders are uploaded, and only when something failed.
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-diagnostics
+          path: |
+            test-results/
+            smoke-out/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -4,7 +4,7 @@ Format: newest first. Dates are real calendar dates (UTC).
 
 ## Unreleased
 
-Not part of the 0.1.0 draft release (which targets commit d1020cf).
+Day 11 changes are in the 0.1.0 draft release, which was retargeted to commit 81ba93e on 2026-12-15. Day 12 changes (CI) are not: they were committed after that target.
 
 ### Fixed
 
@@ -17,6 +17,7 @@ Not part of the 0.1.0 draft release (which targets commit d1020cf).
 
 ### Added
 
+- [GitHub Actions workflow](.github/workflows/ci.yml) running type check, lint, formatting, tests, build and a Chromium smoke test (`npm run smoke`); see README, "Continuous integration".
 - [docs/USER_TESTING.md](docs/USER_TESTING.md): a pilot feedback session guide with a blank observation template.
 
 ## 0.1.0 - 2026-12-15 (first release candidate, local use only)

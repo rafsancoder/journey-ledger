@@ -63,6 +63,7 @@ autonomous replacement for their judgement.
 | `npm run lint`            | ESLint                                                          |
 | `npm run format:check`    | Prettier check (`npm run format` to fix)                        |
 | `npm test`                | Vitest, single run                                              |
+| `npm run smoke`           | Real-process Chromium smoke test (what CI runs last)            |
 | `npm run check`           | typecheck + lint + format:check + test (run before checkpoints) |
 
 ## Conventions
@@ -77,3 +78,6 @@ autonomous replacement for their judgement.
 - Day 11 rule: verify release workflows with the **default** data location inside the repository, not only
   an isolated folder elsewhere (a Windows dev-server file watcher broke report export there). An AI
   walkthrough is not user evidence; never write that users found something intuitive without a real session.
+- Day 12 rule: CI is `.github/workflows/ci.yml` (read-only token, no secrets, action references pinned to full
+  commit SHAs with a version comment). A workflow file is configuration only: report CI as verified only after
+  inspecting the real run of the pushed commit, and never describe an earlier run as proof for a later commit.
