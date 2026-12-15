@@ -7,6 +7,7 @@
 
 import type { AccessibilityScan, ScanSummary } from './accessibility.ts';
 import { summariseScan } from './accessibility.ts';
+import type { ReportRecord } from './report.ts';
 import type { BaselineVersion, ComparisonRecord } from './visual.ts';
 
 export type Viewport = 'desktop' | 'mobile';
@@ -109,6 +110,8 @@ export interface StoreData {
   activeBaselines: Record<string, string>;
   /** Every finished comparison. Append-only. */
   comparisons: ComparisonRecord[];
+  /** Ready evidence reports (Day 8). Only records of finished, published packages. */
+  reports: ReportRecord[];
 }
 
 /**

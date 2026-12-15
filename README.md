@@ -2,14 +2,17 @@
 
 A local-first visual QA and user-journey evidence tool for small development teams.
 
-> **Status: Day 7 of 10 — automated accessibility scan of a journey's final page state.** A
+> **Status: Day 8 of 10 — portable HTML and Markdown evidence reports.** A
 > local Playwright runner executes Navigate, Click and Assert text steps against approved
 > local targets and saves a PNG after each successful step. You can compare screenshots with
 > **explicitly approved baselines**, and you can now tick **Include accessibility scan** to
 > run one automated axe-core scan of the page the journey ends on. Functional results,
 > screenshot availability, visual comparison and accessibility scan results are four separate
-> things. Report generation does not exist yet. See [docs/PROGRESS.md](docs/PROGRESS.md) for
-> what is implemented and verified.
+> things. From any finished run you can now **generate an evidence report**: a ZIP with
+> index.html,
+> eport.md, manifest.json and the exact images, built only from what was
+> already recorded. See [docs/PROGRESS.md](docs/PROGRESS.md) for what is implemented and
+> verified.
 
 ## Goal (planned, not yet built)
 
@@ -21,22 +24,22 @@ Product hypothesis, to be tested rather than assumed: a lightweight, local-first
 workflow can be useful for students and small teams. JourneyLedger is not a replacement
 for Playwright, Argos or Chromatic; see [docs/DECISIONS.md](docs/DECISIONS.md) (D-001).
 
-## What works today (Day 7)
+## What works today (Day 8)
 
-| Area               | Status                                                                           |
-| ------------------ | -------------------------------------------------------------------------------- |
-| Projects           | **Works.** List, create, edit. No delete.                                        |
-| Test journeys      | **Works.** List, create, edit; add, remove and reorder steps.                    |
-| Running journeys   | **Works.** "Run journey" executes the saved steps in headless Chromium.          |
-| Run results        | **Works.** Saved per step; survive refresh and restart; Test Runs page + detail. |
-| Demo website       | **Works.** `npm run demo`; example journeys via `npm run demo:seed`.             |
-| Overview dashboard | **Works.** Real project, journey and run counts.                                 |
-| Screenshots        | **Works.** One PNG per executed step; view, open and download on the run page.   |
-| Visual baselines   | **Works.** Explicit approval, versions, replace; nothing is approved for you.    |
-| Visual comparison  | **Works.** Pixel comparison of saved PNGs; baseline, current and difference.     |
-| Accessibility scan | **Works.** Optional axe-core scan of the final page state; findings page.        |
-| Reports            | **Not available** (planned Day 8).                                               |
-| Settings           | **Not available.**                                                               |
+| Area               | Status                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| Projects           | **Works.** List, create, edit. No delete.                                          |
+| Test journeys      | **Works.** List, create, edit; add, remove and reorder steps.                      |
+| Running journeys   | **Works.** "Run journey" executes the saved steps in headless Chromium.            |
+| Run results        | **Works.** Saved per step; survive refresh and restart; Test Runs page + detail.   |
+| Demo website       | **Works.** `npm run demo`; example journeys via `npm run demo:seed`.               |
+| Overview dashboard | **Works.** Real project, journey and run counts.                                   |
+| Screenshots        | **Works.** One PNG per executed step; view, open and download on the run page.     |
+| Visual baselines   | **Works.** Explicit approval, versions, replace; nothing is approved for you.      |
+| Visual comparison  | **Works.** Pixel comparison of saved PNGs; baseline, current and difference.       |
+| Accessibility scan | **Works.** Optional axe-core scan of the final page state; findings page.          |
+| Reports            | **Works.** One run per report; preview; download a ZIP (HTML + Markdown + images). |
+| Settings           | **Not available.**                                                                 |
 
 A journey that was never run shows "Not run". A run ends as one of: **Passed**, **Failed**
 (a step did not succeed), **Error** (the run could not be completed: browser would not
@@ -328,6 +331,90 @@ the final state is checked; dialogs that were not open, other pages and iframes 
 engine runs in the page's own JavaScript world, so a hostile page could interfere with it (this
 tool is for pages you run locally). See D-023 to D-026 in [docs/DECISIONS.md](docs/DECISIONS.md).
 
+### Evidence reports (Day 8)
+
+A report is **one run's recorded evidence, frozen at the moment you generate it**, written as a
+package you can download, extract and open without JourneyLedger. Generating it only _reads_ what
+is already saved: it never runs the journey again, captures a screenshot, compares images, scans
+a page or approves a baseline.
+
+**Which runs.** Any finished run: **passed, failed, error or interrupted** (a failed run often has
+the most useful evidence). A run that is still in progress, or whose clean-up has not finished,
+is refused (409 `run_active`).
+
+**Generate, preview, download.**
+
+1. Open **Test Runs**, open a finished run, press **Generate report** (or open **Reports** later).
+2. The report page shows a state (**Ready**, **Ready, evidence incomplete** or **Package
+   missing**), a sandboxed preview of the HTML (no scripts) and a Markdown text view.
+3. Press **Download report package (.zip)**.
+4. **Extract the whole ZIP into a folder**, then open `index.html` in a browser or `report.md` in
+   a Markdown viewer.
+
+```
+index.html       static HTML: no script, no network, no font or CDN; needs assets/ for images
+report.md        the same report as Markdown, with relative image links into assets/
+manifest.json    the frozen selection, asset mapping, evidence coverage, warnings and schema version
+assets/          the exact PNG files referenced (img-001-xxxxxxxx.png ...), each stored once
+```
+
+Keep the four together: the images are separate files, so `index.html` alone does not contain
+them. Documentation links (axe rule help pages) are ordinary web links and need internet; the
+report itself does not. The ZIP contains only this run's evidence, never the database.
+
+**What a report contains.** Overview (IDs, names **as saved with the run**, target URL, viewport,
+start, finish, duration); a results summary with **four separate results** (functional execution,
+screenshots, visual comparison, accessibility scan; there is deliberately no single "all passed"
+badge); every step with its saved input, status, duration and reason; screenshots in step order
+with capture time, size and what is missing; visual comparisons (baseline version, current image,
+difference image, pixel counts, sensitivity and tolerance settings, incompatible and error
+states); the accessibility scan (checkpoint, scope, profile, engine version, violations and
+needs-review findings with targets and snippets as text, guidance links); environment and
+provenance; and an **evidence limitations** section.
+
+**How comparisons are chosen and frozen.** If you pass `comparisonIds` (API), exactly those are
+used and each must belong to the run (another run's comparison is a 400 validation error).
+Otherwise, for each screenshot the **latest finished comparison at the moment generation begins**
+is used, whatever its outcome (matched, changed, incompatible, error). The baseline shown is the
+exact version recorded **inside that comparison**, never "whatever is active now". Everything is
+resolved once from one consistent snapshot of the data file, so a baseline approved, a journey
+edited or a scan run afterwards cannot change an existing report. Generating again makes a **new
+report with a new ID**; earlier reports are never touched.
+
+**Missing evidence is named, not hidden.** These are different states and are worded differently:
+no screenshot captured (step did not run), capture failed or skipped (with the recorded reason),
+screenshot recorded but its file unavailable at export time, no comparison performed, no approved
+baseline existed, accessibility not requested, scan skipped/timed out/failed/interrupted (not a
+result), and a completed scan with no violations. A missing or unusable image is shown as a gap,
+**never replaced by a newer image**, the recorded result is kept, and the report is marked
+**evidence incomplete**. A recorded image whose size or checksum no longer matches is treated as
+unusable.
+
+**Revision labels.** Three things are kept apart: the JourneyLedger revision **recorded when the run
+executed** (older runs: "Not recorded"), the **tested application's revision** ("Unknown": nothing
+reliable provides it), and the **report generator's revision at export time** (which is not proof
+of what ran the journey). The repository's current HEAD is never used as a stand-in. The
+working-tree-dirty flag was never recorded, so it is shown as "Not recorded". No commit links are
+made because the repository address is not recorded. All times are UTC and say so.
+
+**Safety.** Stored text is data: HTML output escapes it; Markdown output escapes it for where it
+appears (inline, table cell, code span, fenced block with a fence longer than any backtick run
+inside it), and captured HTML cannot become active markup. Only plain `https://` documentation
+links are linked (others are printed as text). Report files are found by a server-made ID and a
+fixed file name; the API accepts no path, no ZIP entry name and no output location.
+
+**Why it is not proof of quality.** A report is a record. It does **not certify accessibility**
+(the scan is an automated subset of rules), and a visual difference is not necessarily a defect,
+nor is a match proof that a page is right.
+
+**Where reports are stored.** `data/reports/<report id>/` (git-ignored, never committed):
+`package.zip`, `model.json` (the frozen data the preview reads), the unpacked files and
+`assets/`. A report is built in a hidden `.tmp-*` folder and renamed into place before its record
+is saved, so a failed or interrupted export is never listed; leftovers are removed on the next
+start. If `package.zip` is later deleted, the record stays and is shown as "Package missing".
+Limits: 200 images and 150 MB of images per report, 200 reports; over a limit the export is
+**refused**, nothing is cut off. Reports can contain sensitive page content: review before sharing.
+
 ### Approved targets and limits
 
 The runner only visits origins that whoever starts the service has approved. It cannot be
@@ -364,7 +451,8 @@ Only one run can be active at a time. Starting another while one is running is r
 
 `data/journeyledger.json` in the project folder, written by the local service. It holds
 projects, journeys **and run results**; screenshots are PNG files in the `artifacts` folder
-beside it. Both are **git-ignored** and never committed. To start from scratch, stop the app
+beside it. Evidence reports are in a `reports` folder beside it. All of them are **git-ignored**
+and never committed. To start from scratch, stop the app
 and delete the `data` folder. There is no automatic seeding. The newest 200 runs are kept;
 older finished runs (and their images) are dropped, **except** runs that a saved comparison
 used as its "current" image. Baseline images (`artifacts/baselines/`) and difference images
@@ -392,6 +480,9 @@ shared/visual.ts         baseline/comparison types, execution fingerprint, captu
 server/accessibility/    engine.ts (axe-core injected into the open page, profile, scan record),
                          normalise.ts (engine result -> stored findings, size caps)
 shared/accessibility.ts  scan types, rule profile, safe documentation links (browser and service)
+server/reports/          buildModel.ts (ONE report model), renderHtml.ts, renderMarkdown.ts, escape.ts,
+                         labels.ts (shared wording), reportManager.ts (selection, ZIP, storage)
+shared/report.ts         report model, record and manifest types (browser and service)
 server/demo/             demoServer.ts (the demo website + themes + /a11y fixture), seed.ts,
                          themeCli.ts, a11yCli.ts
 scripts/dev.mjs          starts service + Vite together
@@ -409,6 +500,8 @@ src/
                          ApprovalReview, labels (state wording)
   features/accessibility/ AccessibilityPage (list), FindingsPage (per run), AccessibilitySection
                          (on the run page), labels
+  features/reports/      ReportsPage, ReportDetailPage (preview, download), ReportSection and
+                         GenerateReportButton (on the run page), labels
   pages/                 PlaceholderPage, NotFoundPage
   test/                  setup, helpers, apiHarness (real service behind fake fetch)
 docs/                    ROADMAP, PROGRESS, DECISIONS, VALIDATION
@@ -460,6 +553,23 @@ Visual review (Day 6):
 - `GET /api/comparisons/:id` (the record plus the exact baseline version it used),
   `GET /api/visual` (overview), `GET /api/visual/runs/:id` (per-step state for a run).
 - `GET /api/artifacts/:id` also serves baseline and difference images by id.
+
+Evidence reports (Day 8):
+
+- POST /api/reports with {runId, comparisonIds?} builds a report from recorded evidence and
+  returns **201** with its record. 400 invalid input or a comparison of another run, 404 unknown
+  run, 409
+  un_active or
+  eport_limit, 413
+  eport_too_large, 422 invalid_evidence, 500
+
+eport_write_failed (nothing published).
+
+- GET /api/reports (newest first, with packageAvailable), GET /api/reports/:id (record,
+  frozen model), GET /api/reports/:id/files/<name> where <name> is package.zip,
+  index.html,
+  eport.md, manifest.json or ssets/img-NNN-xxxxxxxx.png. Anything else is a
+  404; a file removed from disk is a 404 package_missing. No response contains a file path.
 
 There is no delete, and no endpoint accepts a URL, file path, browser path, command or
 script. Errors look like
@@ -517,7 +627,12 @@ Details in [CLAUDE.md](CLAUDE.md) and D-010 to D-015.
   beyond keeping the newest 200 runs.
 - Accessibility scan: one scan, main document only, at the final state of a successful
   journey. No per-step scans, no crawl, no iframe contents, no rule selection, suppression,
-  assignment or automatic fixes, and no reports yet (Day 8). Automated results are partial.
+  assignment or automatic fixes. Automated results are partial.
+- Reports: one run per report; no PDF, sharing, email, branding or hosting; no diff between two
+  reports; reports are not deleted by the app; commit links are never made (the repository is not
+  recorded); the dirty-tree flag and the tested app's revision are not recorded. The Markdown
+  report relies on your viewer for table and image support, and some viewers turn plain URLs in
+  text into links. The exported HTML was checked in one Chromium; the Markdown in one renderer.
 - The request guard buffers whole responses (fine for local dev pages; not for streaming).
 - No delete for projects, journeys or runs; a journey cannot move to another project.
 - A single file store: fine for one person, not for several users or computers. Editing the

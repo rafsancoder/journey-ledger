@@ -10,6 +10,7 @@ import { buttonSecondary } from '../../components/styles';
 import { formatDateTime, formatDuration } from '../../data/format';
 import { STEP_TYPE_LABELS } from '../journeys/stepDraft';
 import { AccessibilitySection } from '../accessibility/AccessibilitySection';
+import { ReportSection } from '../reports/ReportSection';
 import { VisualSection } from '../visual/VisualSection';
 import { EvidenceSection, evidenceNote, StepEvidence } from './Evidence';
 
@@ -184,6 +185,8 @@ function RunView({ run }: { run: TestRun }) {
       <VisualSection run={run} />
 
       <AccessibilitySection run={run} />
+
+      <ReportSection run={run} />
 
       {run.notes.length > 0 ? (
         <section aria-labelledby="notes-heading">

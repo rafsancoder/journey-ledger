@@ -88,7 +88,16 @@ const A11Y_CONTROLS: Record<DemoA11yState, string> = {
 <p><button type="button" class="icon" data-testid="icon-button" aria-label="Open settings"></button> Settings</p>`,
 };
 
-function a11yPageFor(state: DemoA11yState): string {
+/** The accessibility page also honours the look switch, so one report can show both a real scan
+ * and a real visual change. With the default look the page is exactly what Day 7 served. */
+function a11yPageFor(state: DemoA11yState, theme: DemoTheme = 'default'): string {
+  const page = a11yBase(state);
+  return theme === 'default'
+    ? page
+    : page.replace('</style>', `${CHANGED_THEME_CSS}</style>`);
+}
+
+function a11yBase(state: DemoA11yState): string {
   return PAGE.replace(
     '<title>JourneyLedger demo page</title>',
     '<title>JourneyLedger demo page (accessibility fixture)</title>',
@@ -248,7 +257,7 @@ export function createDemoServer(options: DemoServerOptions): DemoServer {
         'Content-Security-Policy':
           "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
       });
-      res.end(a11yPageFor(a11y));
+      res.end(a11yPageFor(a11y, theme));
       return;
     }
     if (path === '/hang') {

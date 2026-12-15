@@ -12,6 +12,7 @@ import {
   StoreCorruptError,
   ValidationError,
 } from './store.ts';
+import { ReportError, ReportManager } from './reports/reportManager.ts';
 import { VisualError, VisualManager } from './visual/visualManager.ts';
 
 /**
@@ -146,6 +147,13 @@ function sendError(res: http.ServerResponse, error: unknown): void {
       message: error.message,
       ...(error.fields ? { fields: error.fields } : {}),
     };
+  } else if (error instanceof ReportError) {
+    status = error.status;
+    body = {
+      code: error.code,
+      message: error.message,
+      ...(error.fields ? { fields: error.fields } : {}),
+    };
   } else if (error instanceof ConflictError) {
     status = 409;
     body = { code: 'baseline_conflict', message: error.message };
@@ -167,6 +175,7 @@ async function route(
   store: JsonStore,
   runner: RunManager,
   visual: VisualManager,
+  reports: ReportManager,
   req: http.IncomingMessage,
   res: http.ServerResponse,
 ): Promise<void> {
@@ -199,6 +208,45 @@ async function route(
       return sendJson(res, 200, await visual.runVisual(runId));
     }
     throw new HttpError(404, 'not_found', 'Not found.');
+  }
+
+  // Evidence reports (Day 8). Generating only reads recorded evidence: no browser, screenshot,
+  // comparison, scan or approval happens here.
+  //   GET  /api/reports                 list        POST /api/reports   generate (JSON body)
+  //   GET  /api/reports/:id             metadata and the frozen model
+  //   GET  /api/reports/:id/files/<n>   package.zip | index.html | report.md | manifest.json |
+  //                                     assets/img-NNN-xxxxxxxx.png (fixed names, no paths)
+  if (resource === 'reports') {
+    if (idPart === undefined) {
+      if (method === 'GET') return sendJson(res, 200, await reports.list());
+      if (method === 'POST') {
+        return sendJson(res, 201, await reports.generate(await readJsonBody(req)));
+      }
+      return methodNotAllowed(['GET', 'POST']);
+    }
+    if (!ID_IN_PATH.test(idPart)) throw new HttpError(404, 'not_found', 'Not found.');
+    if (method !== 'GET') return methodNotAllowed(['GET']);
+    if (extra.length === 0) return sendJson(res, 200, await reports.detail(idPart));
+    if (extra[0] !== 'files' || extra.length < 2 || extra.length > 3) {
+      throw new HttpError(404, 'not_found', 'Not found.');
+    }
+    const name = extra.slice(1).join('/');
+    const file = await reports.file(idPart, name);
+    const asAttachment =
+      name === 'package.zip' || url.searchParams.get('download') === '1';
+    res.writeHead(200, {
+      'Content-Type': file.contentType,
+      'Content-Length': file.bytes.length,
+      'Content-Disposition': `${asAttachment ? 'attachment' : 'inline'}; filename="${file.fileName}"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      // The report may show only its own images and styles: no script, frame or form can run.
+      // (The preview iframe is additionally sandboxed by the app.)
+      'Content-Security-Policy':
+        "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+    });
+    res.end(file.bytes);
+    return;
   }
 
   if (extra.length > 0) throw new HttpError(404, 'not_found', 'Not found.');
@@ -356,12 +404,17 @@ export function createApiServer(
   store: JsonStore,
   runner: RunManager,
   visual: VisualManager = new VisualManager({ store, artifacts: runner.artifacts }),
+  reports: ReportManager = new ReportManager({
+    store,
+    artifacts: runner.artifacts,
+    isRunActive: (runId) => runner.info().activeRunId === runId,
+  }),
 ): http.Server {
   return http.createServer((req, res) => {
     void (async () => {
       try {
         assertLoopbackRequest(req);
-        await route(store, runner, visual, req, res);
+        await route(store, runner, visual, reports, req, res);
       } catch (error) {
         sendError(res, error);
       }

@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { createApiServer } from './app.ts';
 import { approvedOriginsFromEnv, limitsFromEnv } from './runner/config.ts';
+import { ReportManager } from './reports/reportManager.ts';
 import { RunManager } from './runner/runManager.ts';
+import { VisualManager } from './visual/visualManager.ts';
 import { JsonStore } from './store.ts';
 
 /**
@@ -65,7 +67,27 @@ try {
   console.error(`Could not check for unfinished runs: ${(error as Error).message}`);
 }
 
-const server = createApiServer(store, runner);
+// Reports are built only from recorded evidence. Leftovers of a generation that was cut short
+// (temporary folders, unpublished folders) are removed; a finished report is never touched.
+const reports = new ReportManager({
+  store,
+  artifacts: runner.artifacts,
+  isRunActive: (runId) => runner.info().activeRunId === runId,
+  generatorRevision: journeyLedgerRevision ?? null,
+});
+try {
+  const cleaned = await reports.reconcile();
+  if (cleaned > 0) console.log(`Removed ${cleaned} unfinished report export(s).`);
+} catch (error) {
+  console.error(`Could not check report storage: ${(error as Error).message}`);
+}
+
+const server = createApiServer(
+  store,
+  runner,
+  new VisualManager({ store, artifacts: runner.artifacts }),
+  reports,
+);
 
 server.on('error', (error: NodeJS.ErrnoException) => {
   if (error.code === 'EADDRINUSE') {
@@ -82,6 +104,7 @@ server.listen(port, HOST, () => {
   console.log(`JourneyLedger local service: http://${HOST}:${port}`);
   console.log(`Data file: ${store.filePath}`);
   console.log(`Screenshots: ${runner.artifacts.root}`);
+  console.log(`Reports: ${reports.root}`);
   console.log(`Approved run targets: ${runner.info().approvedOrigins.join(', ')}`);
 });
 

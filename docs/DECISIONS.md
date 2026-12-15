@@ -550,6 +550,74 @@ are unaffected.
 **Not done on purpose:** reports, suppression, assignment, automatic fixes, AI diagnosis, per-step
 or multi-page scans, crawling, iframe scanning, rule selection UI.
 
+## D-027: Reports are a frozen model rendered twice (Day 8)
+
+**Decision.** One pure function (`buildReport`) turns a single consistent snapshot of the store
+plus the image bytes that were read into a typed `ReportModel`. Both renderers only print that
+model, and the wording and counts both print come from one shared module (`labels.ts`), so HTML
+and Markdown cannot disagree. Nothing is "looked up" during rendering: the selected comparisons,
+the exact baseline versions recorded inside them, the screenshot records and the scan are copied
+in once. The model is saved as `model.json` and is what a later preview shows.
+
+**Why.** The alternatives were rendering from live data each time (a later baseline approval or
+journey edit would silently change an old report) or generating HTML and deriving Markdown from it
+(two sources of numbers). The frozen model is a little more storage for a record that cannot drift.
+
+**Default selection.** Latest finished comparison per screenshot at the moment generation begins,
+any outcome; an explicit `comparisonIds` list overrides it. A comparison or scan that belongs to a
+different run is a **validation/invalid-evidence error** (HTTP 400/422); a valid reference whose
+image file is missing is an **evidence gap** (the report is still written and marked incomplete).
+Those are different failures with different handling on purpose.
+
+## D-028: The export is a ZIP; an `index.html` alone is not self-contained (Day 8)
+
+**Decision.** The package is `index.html`, `report.md`, `manifest.json` and `assets/*.png`
+(`fflate` 0.8.4, MIT, no runtime dependencies listed by `npm view`, pure JS, chosen over `jszip`,
+whose licence is "MIT OR GPL-3.0-or-later" per `npm view`; `npm audit` stays at 0 vulnerabilities). Images are separate files with generated names
+(`img-NNN-<first 8 hex of sha-256>.png`), stored once per distinct content and mapped back to every
+reference in the manifest. The HTML has no script, no remote resource and a restrictive CSP meta
+tag; images use relative paths. Inlining the PNGs as data URIs was rejected: it would triple the
+HTML size and make `report.md` impossible to keep consistent.
+
+**Storage and publication.** Built in `reports/.tmp-<id>-<rand>/`, verified (the ZIP is read back
+and its entries compared), renamed into `reports/<id>/`, and only then is the record added to the
+store through the existing serialised writer. A failed write removes the temporary folder; a
+crash leaves a `.tmp-*` or unrecorded folder that the next start deletes. A record therefore never
+points at a half-made export. Both the ZIP and the unpacked files are kept so the preview can be
+served without unzipping; the cost is about twice the disk space of one report.
+
+**Limits.** 200 images, 150 MB of images, 200 reports. Over a limit the request is refused (413 or
+409); evidence is never silently dropped to fit.
+
+**Preview.** The same stored `index.html` is shown in an iframe with `sandbox="allow-same-origin"`
+(no script, form or popup permission). `allow-same-origin` is only there so the report's own images
+can load from the service; the response also carries `default-src 'none'` so no script could run
+even without the sandbox. A fully opaque sandbox (`sandbox=""`) was tried first and the images
+and frame were blocked in the embedded browser used for verification, so it was not used.
+
+## D-029: Provenance is labelled, never inferred (Day 8)
+
+Three revisions are kept apart: JourneyLedger's revision **recorded when the run executed**
+(`run.evidence.environment.journeyLedgerRevision`, absent on older runs), the tested application's
+revision (always unknown today), and the report generator's revision at export time (explicitly
+described as not proof of what ran the journey). The repository HEAD is never used as a stand-in.
+`journeyLedgerDirtyAtRun` and `repositoryUrl` exist in the model as `null`, shown as "Not
+recorded", because no earlier day recorded them; commit links are therefore never produced. All
+times print in UTC with the zone spelled out. Adding the dirty flag to runs would be a future
+change to the runner, not something a report can reconstruct.
+
+## D-030: Safe rendering rules for stored text (Day 8)
+
+HTML: every stored string passes `escapeHtml` where it is printed; control characters are
+replaced; no stored value reaches an attribute other than `alt` text, `title`, `href` or `src`;
+`href` is only a validated `https://` URL (`safeHttpsUrl`, no credentials) and `src` only a
+generated `assets/img-NNN-xxxxxxxx.png` path (`isPackageAssetPath`). Markdown: text is escaped for
+its context (backslash-escape of markup characters, `<`/`&` as entities, newlines to spaces in
+inline and table text; code spans and fenced blocks use a fence one longer than the longest
+backtick run inside). Snippets inside code blocks stay literal, which is how Markdown shows them.
+Known gap: Markdown viewers differ, and some auto-link plain `http(s)` text; `javascript:` and
+`data:` are never auto-linked.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```

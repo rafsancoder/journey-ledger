@@ -9,6 +9,12 @@ import type {
   TestRun,
 } from '../../shared/types.ts';
 import type {
+  GenerateReportInput,
+  ReportDetail,
+  ReportListItem,
+  ReportRecord,
+} from '../../shared/report.ts';
+import type {
   ApproveBaselineInput,
   BaselineVersion,
   CompareOutcome,
@@ -122,6 +128,19 @@ export const compareRun = (runId: string, stepId?: string) =>
   );
 export const getComparison = (id: string) =>
   request<ComparisonDetail>('GET', `/comparisons/${encodeURIComponent(id)}`);
+
+/**
+ * Evidence reports. Generating reads recorded evidence only: it never runs a journey, captures,
+ * compares, scans or approves anything. Files are addressed by a server-made report id and a
+ * fixed file name, never by a path.
+ */
+export const listReports = () => request<ReportListItem[]>('GET', '/reports');
+export const getReport = (id: string) =>
+  request<ReportDetail>('GET', `/reports/${encodeURIComponent(id)}`);
+export const generateReport = (input: GenerateReportInput) =>
+  request<ReportRecord>('POST', '/reports', input);
+export const reportFileUrl = (id: string, name: string) =>
+  `/api/reports/${encodeURIComponent(id)}/files/${name}`;
 
 /** Projects and journeys together: what the list pages and the overview need. */
 export async function loadWorkspace(): Promise<{
