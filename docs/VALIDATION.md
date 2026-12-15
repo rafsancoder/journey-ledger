@@ -2,6 +2,94 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 8: commands run (2026-12-15, Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, fflate 0.8.4)
+
+| Command                         | Result                                                          |
+| ------------------------------- | --------------------------------------------------------------- |
+| `npm run check` (after changes) | exit 0 (typecheck, lint, format check), 23 files, **318 tests** |
+| `npm run build`                 | exit 0; CSS 26.3 kB (5.8 kB gzip), JS 337 kB (96.9 kB gzip)     |
+| `npm audit`                     | found 0 vulnerabilities (with fflate 0.8.4)                     |
+
+The first full run after the UI work failed one test (the old placeholder test expected Reports to
+be a placeholder). It was corrected to use Settings and the suite was re-run to green; the earlier
+failure is not hidden. Library facts: `npm view fflate` gave 0.8.4, MIT; `npm view jszip` gave
+3.10.2, "MIT OR GPL-3.0-or-later".
+
+### Automated, by area (27 new tests)
+
+- Real Chromium + real demo site + real services (`server/reports/reports.test.ts`, 19): an
+  accessibility journey run three times (baseline approved from run A, run B matched, the demo look
+  changed for run C); a report for run B has two real matched comparisons, a real scan (2 rules,
+  2 node entries), 3 screenshots, step 2 shown as "no approved baseline" and a ZIP with exactly
+  `index.html`, `manifest.json`, `report.md` and generated `assets/img-NNN-xxxxxxxx.png`; the HTML
+  has no script, no `<link>`, no `/api/`, no remote `src`, and only dequeuniversity `href`s; HTML
+  and Markdown print the same four results and counts; the baseline version and id used are
+  present; asset bytes equal the recorded files; assets are stored once per distinct content;
+  a report for run C shows real changed comparisons with pixel counts; a failed run exports with
+  its failure, skipped step, failure screenshot and a skipped scan that is not worded as clean; an
+  unscanned run says "Accessibility was not scanned for this run."; approving a new baseline and
+  editing the journey and project afterwards change nothing in an earlier report (ZIP and HTML
+  byte-identical) and a new report gets a new id; explicit comparison ids are respected, another
+  run's id, an unknown id and duplicates are 400; unknown run 404; bad body or extra fields 400;
+  an active run 409; a scan pointing at another run 422 and nothing published; a deleted screenshot
+  file is an explicit gap with the result kept and coverage incomplete; a damaged baseline file is
+  `file-invalid`; a failing write publishes nothing and leaves no folder, and a retry works; a
+  deleted package leaves the record, reports `packageAvailable: false` and 404 `package_missing`,
+  and file names such as `../model.json` are refused; `reconcile` removes `.tmp-*` and unrecorded
+  folders and keeps finished reports; reports, detail and files survive a restart through the real
+  HTTP API; an edited **copy** of a real run holding `<script>`, quotes, backticks, pipes, newlines,
+  a `javascript:` help URL and a snippet containing a fence stays inert (no raw tag, no unsafe
+  `href`, fences not closable, every Markdown table row has the header's column count); the
+  extracted package opened with `file://` in Chromium with every non-file request aborted and the
+  context offline shows all images, no script and no console errors; helper tests for fences,
+  code spans, inline escaping and https-only links.
+- UI against the real service with synthetic runs (`src/features/reports/reports.test.tsx`, 8):
+  empty state; Generate report offered only for a finished run and states what it does not do;
+  not offered while running; a generated ready report shows the extraction steps, a download link
+  to the ZIP, a sandboxed frame and a real Markdown text tab; a report with a gap is "Ready,
+  evidence incomplete" with the gaps listed; a refused generation shows the reason and publishes
+  nothing; the list reopens after a service restart; a deleted package shows the error state with
+  no download link and the record kept.
+
+### Real walkthrough (isolated temporary data file, repo `data/` untouched)
+
+Service, demo site and Vite started with a temporary data file; `npm run demo:seed`. Through the
+API: ran "Demo: accessibility page" with a scan (run A), approved baseline v1 for steps 1 and 3,
+ran again (run B) and compared, switched the demo look with `npm run demo:theme -- changed`, ran
+again (run C) and compared: **steps 1 and 3 changed, 6,574 differing pixels each**, step 2 skipped
+(no baseline); also ran "wrong expected text" (failed at step 3, skipped step 4). In the browser
+pane: opened run C, pressed **Generate report** (nothing else ran), the report page opened
+("Ready", 7 images, 114 KB), the HTML preview showed the report with all 9 images loaded, and the
+download link pointed at `package.zip`. Downloaded the ZIP over HTTP (116,547 bytes) and extracted
+it with `Expand-Archive` into a separate folder: `assets/` (7 PNGs), `index.html`, `manifest.json`,
+`report.md`. A report for the failed run was generated too (functional `failed`, scan `skipped`).
+Then **the service, demo site and Vite were stopped (by PID; ports 8787, 4180, 5173 confirmed
+free)**, and with the browser context offline and every non-file request aborted, Chromium opened
+`index.html` from the extracted folder: 9 images loaded, 0 scripts, 0 non-file requests, 0 console
+errors, 14 tables. `report.md` was rendered with `marked` 18.4.1 installed in a throwaway folder
+outside the repository: 13 tables, 9 images (all loaded offline), 6 code blocks, 0 script elements,
+and the rule links pointed at dequeuniversity.com. This run's scan genuinely found 3 rules with
+violations in the changed look (the two deliberate ones plus a contrast rule).
+
+Problem found and fixed during the walkthrough: the first HTML response carried a `sandbox` CSP
+directive, which made the document's origin opaque so `img-src 'self'` blocked every image; the
+header no longer includes `sandbox` (the app's preview iframe is sandboxed instead). A fully opaque
+iframe (`sandbox=""`) also rendered blank in the embedded browser, so the preview uses
+`allow-same-origin` with no script permission (D-028). After the fix the preview showed all images.
+
+### Not verified on Day 8
+
+- Opening `index.html` in browsers other than Chromium, on other systems, or by double-click from a
+  file manager (the offline check used Chromium with `file://`, which is the same path).
+- Markdown in other viewers (GitHub, VS Code preview, Obsidian); only `marked` was used.
+- A real disk-full, a crash between the folder rename and the record write, and antivirus locking
+  of the folder (simulated or reasoned about only).
+- Large reports near the 200-image and 150 MB limits (the limit logic exists but was not exercised
+  with that much data).
+- Screen-reader and keyboard walkthrough of the new screens and of the exported HTML; keyboard
+  reachability was checked only by the skip link taking focus first (a test) and reading the DOM.
+- The new screens and the exported HTML were not scanned with axe.
+
 ## Day 7: commands run (2026-12-14, Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, axe-core 4.14.1)
 
 | Command                         | Result                                                           |

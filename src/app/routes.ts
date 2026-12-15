@@ -74,7 +74,7 @@ export const ROUTES: readonly RouteDef[] = [
     label: 'Reports',
     title: 'Reports',
     icon: 'reports',
-    plannedFor: 'Roadmap: Day 8 (local HTML and Markdown reports).',
+    noun: 'report',
   },
   {
     id: 'settings',
@@ -140,6 +140,11 @@ export function resolveLocation(hash: string): AppLocation | undefined {
       view: { kind: 'detail', id: segment },
       title: 'Accessibility findings',
     };
+  }
+  if (route.id === 'reports') {
+    // A report is generated from a run and then only viewed; there is no form and no editing.
+    if (!RECORD_ID.test(segment) || segment === 'new') return undefined;
+    return { route, view: { kind: 'detail', id: segment }, title: 'Evidence report' };
   }
   if (route.id === 'runs') {
     // Runs are created by pressing Run journey, never by a form, and are not edited.

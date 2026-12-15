@@ -11,6 +11,7 @@ import type {
   TestRun,
 } from '../shared/types.ts';
 import { SCAN_STATUSES } from '../shared/accessibility.ts';
+import type { ReportRecord } from '../shared/report.ts';
 import type { BaselineVersion, ComparisonRecord } from '../shared/visual.ts';
 import {
   CAPTURE_KINDS,
@@ -71,6 +72,7 @@ const emptyData = (): StoreData => ({
   baselines: [],
   activeBaselines: {},
   comparisons: [],
+  reports: [],
 });
 
 const COMPARISON_STATUSES: readonly string[] = [
@@ -202,7 +204,35 @@ function parseStoreData(raw: unknown, filePath: string): StoreData {
   });
 
   const visual = parseVisualData(raw, fail);
-  return { schemaVersion: SCHEMA_VERSION, projects, journeys, runs, ...visual };
+  const reports = parseReports(raw, fail);
+  return { schemaVersion: SCHEMA_VERSION, projects, journeys, runs, ...visual, reports };
+}
+
+/** Evidence reports (Day 8). Absent in older files, which is fine: no reports yet. */
+function parseReports(
+  raw: Record<string, unknown>,
+  fail: (detail: string) => never,
+): ReportRecord[] {
+  const reports: unknown = raw.reports ?? [];
+  if (!Array.isArray(reports)) return fail('"reports" must be an array.');
+  const ids = new Set<string>();
+  reports.forEach((entry: unknown, index: number) => {
+    if (
+      !isRecord(entry) ||
+      !isString(entry.id) ||
+      !isString(entry.runId) ||
+      !isIsoDate(entry.createdAt) ||
+      entry.status !== 'ready' ||
+      !isRecord(entry.package) ||
+      !isString(entry.package.fileName) ||
+      !isRecord(entry.summary)
+    ) {
+      return fail(`reports[${index}] is invalid.`);
+    }
+    if (ids.has(entry.id)) return fail(`reports[${index}] repeats id ${entry.id}.`);
+    ids.add(entry.id);
+  });
+  return reports as ReportRecord[];
 }
 
 /** Shape checks for baselines and comparisons (absent in files older than version 3). */
@@ -621,6 +651,39 @@ export class JsonStore {
         data.runs.splice(oldest, 1);
       }
       return run;
+    });
+  }
+
+  /** Newest first. */
+  listReports(): Promise<ReportRecord[]> {
+    return this.#run(async () =>
+      [...(await this.#load()).reports].sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt),
+      ),
+    );
+  }
+
+  getReport(id: string): Promise<ReportRecord> {
+    return this.#run(async () => {
+      const report = (await this.#load()).reports.find((r) => r.id === id);
+      if (!report) throw new NotFoundError('Report not found.');
+      return report;
+    });
+  }
+
+  /**
+   * Publish a finished report. Called only after its package is complete on disk, so a record
+   * never points at a half-made export. Earlier reports are never touched.
+   */
+  addReport(record: ReportRecord, maxReports: number): Promise<ReportRecord> {
+    return this.#mutate((data) => {
+      if (data.reports.length >= maxReports) {
+        throw new ValidationError({
+          reports: `The limit of ${maxReports} reports is reached. Reports are never deleted automatically.`,
+        });
+      }
+      data.reports.push(record);
+      return record;
     });
   }
 

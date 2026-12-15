@@ -62,9 +62,9 @@ describe('App shell', () => {
 
   it('shows an honest placeholder, with a working link home, for sections not built yet', () => {
     render(<App />);
-    goTo('#/reports');
+    goTo('#/settings'); // Reports became real on Day 8; Settings is the section still not built
     expect(screen.getByText(/planned for a later milestone/i)).toBeTruthy();
-    expect(screen.getByText(/Day 8/)).toBeTruthy();
+    expect(screen.getByText(/Not yet scheduled in the roadmap/)).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Back to Overview' }).getAttribute('href'),
     ).toBe('#/');

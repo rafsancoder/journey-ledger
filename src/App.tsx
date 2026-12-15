@@ -7,6 +7,8 @@ import { JourneysPage } from './features/journeys/JourneysPage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { ProjectCreatePage, ProjectEditPage } from './features/projects/ProjectFormPage';
 import { ProjectsPage } from './features/projects/ProjectsPage';
+import { ReportDetailPage } from './features/reports/ReportDetailPage';
+import { ReportsPage } from './features/reports/ReportsPage';
 import { RunDetailPage } from './features/runs/RunDetailPage';
 import { RunsPage } from './features/runs/RunsPage';
 import { ComparisonDetailPage } from './features/visual/ComparisonDetailPage';
@@ -39,6 +41,9 @@ function renderPage(location: AppLocation | undefined) {
     case 'accessibility':
       if (view.kind === 'detail') return <FindingsPage key={view.id} id={view.id} />;
       return <AccessibilityPage />;
+    case 'reports':
+      if (view.kind === 'detail') return <ReportDetailPage key={view.id} id={view.id} />;
+      return <ReportsPage />;
     default:
       return <PlaceholderPage route={route} />;
   }

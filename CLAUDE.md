@@ -39,6 +39,11 @@ autonomous replacement for their judgement.
   with a hard time budget; they never scan a PNG or reopen a URL, never loosen the popup or
   origin guards, and a skipped/failed/timed-out scan must never read as "no violations".
   Scan findings and HTML snippets stay in local run data, never in Git.
+- Evidence reports (Day 8) are built only from saved data, never by re-running, capturing,
+  comparing or scanning. `buildReport` is the one model; HTML and Markdown only print it. Missing
+  evidence is a named gap, never a newer substitute or "clean". The API accepts a run id and
+  optional comparison ids only (no paths or ZIP entry names). Publish = temp folder, rename, then
+  record. Reports live in `data/reports/` and never go to Git.
 - Screenshots and run data stay local (`.journeyledger/` and `evidence/` are gitignored).
   Never publish evidence to GitHub without review. The demo app uses synthetic data only.
 

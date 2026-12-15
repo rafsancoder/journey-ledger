@@ -1,5 +1,76 @@
 # Progress log
 
+## Day 8: 2026-12-15
+
+**Intended milestone.** From a finished run, generate an evidence report built only from recorded
+evidence; preview it; download a ZIP with `index.html`, `report.md`, `manifest.json` and the exact
+images; open it offline; reopen older reports unchanged.
+
+**Status: implemented and verified; awaiting owner approval before commit and push.**
+
+**Day 7 review.** `main` equal to `origin/main` at `18e6de0`, tree clean at the start. Run
+snapshots, screenshot records, baseline versions, comparison records, scan results, the existing
+Reports placeholder and the demo fixtures were read, and the existing 291 tests were still green
+before changes. `AGENTS.md` does not exist. No earlier feature was rebuilt.
+
+### What was done
+
+- `shared/report.ts`: the typed `ReportModel`, record, manifest and limits.
+- `server/reports/buildModel.ts`: one pure function that freezes a store snapshot plus read image
+  bytes into the model (four separate results, steps, screenshots, visual rows, comparisons with
+  their exact baseline versions, scan, environment, three kinds of revision, limitations, gaps).
+- `renderHtml.ts`, `renderMarkdown.ts`, `labels.ts` (shared wording and counts), `escape.ts`
+  (HTML and Markdown escaping, https-only links, generated asset paths).
+- `reportManager.ts`: validation (a run id and optional comparison ids only), eligibility (finished
+  runs; refuses an active run), selection and cross-run checks, image probing (missing, unusable,
+  size or checksum mismatch are gaps, not errors), limits, ZIP via `fflate` (read back and verified),
+  temp folder then rename, then record in the existing serialised store, startup cleanup.
+- Store: additive `reports` array (no schema bump; older files read as no reports).
+- API: `POST/GET /api/reports`, `GET /api/reports/:id`, `GET /api/reports/:id/files/<fixed name>`.
+- UI: Reports page (list with ready / evidence-incomplete / package-missing states), report page
+  (record, warnings, download, extraction steps, sandboxed HTML preview, Markdown text), and a
+  "Generate report" section on every run page.
+- Demo: `/a11y` now also honours the demo look switch so one real report can contain a real scan
+  and a real visual change (the default look is byte-for-byte what Day 7 served).
+- Fix to an older test: the placeholder test used Reports; it now uses Settings.
+- Decisions D-027 to D-030.
+
+### Files changed
+
+New: `shared/report.ts`, `server/reports/{buildModel,renderHtml,renderMarkdown,labels,escape,reportManager}.ts`,
+`server/reports/reports.test.ts`, `src/features/reports/{labels,GenerateReportButton,ReportSection,ReportsPage,ReportDetailPage}.tsx`,
+`src/features/reports/reports.test.tsx`.
+Changed: `shared/types.ts`, `server/{app,main,store}.ts`, `server/demo/demoServer.ts`,
+`src/App.tsx`, `src/App.test.tsx`, `src/api/client.ts`, `src/app/{routes.ts,Sidebar.tsx}`,
+`src/features/runs/RunDetailPage.tsx`, `package.json`, lockfile, README, CLAUDE.md and docs.
+
+### Tests executed and actual results
+
+`npm run check` exit 0: 23 files, **318 tests passed** (291 before: 27 new, 19 real-browser/service
+and 8 UI). `npm run build` exit 0. `npm audit`: 0 vulnerabilities. A manual walkthrough with real
+runs, a real baseline, a real visual change and a real scan, then a ZIP opened offline with
+JourneyLedger stopped; see `docs/VALIDATION.md`.
+
+### Known issues and limitations
+
+- One run per report; no PDF, sharing, email, hosting or report-to-report diff.
+- The repository address, working-tree dirty flag and tested application's revision are not
+  recorded by any version, so reports say "Not recorded" / "Unknown" and make no commit links.
+- A report and its unpacked copy use about twice the disk space of the ZIP; nothing deletes reports.
+- Markdown was rendered with one renderer (`marked`, outside the repo); other viewers differ and
+  some auto-link plain URLs in text.
+- The preview iframe uses `sandbox="allow-same-origin"` (no scripts); see D-028.
+- A disk-full or crash in the middle of a write was simulated (a failing write function), not
+  provoked for real. Windows and one Chromium only.
+
+### Commit SHA
+
+Not committed yet (awaiting owner approval).
+
+### Next planned milestone
+
+Day 9: integration testing, security hardening and reliability improvements. Not started.
+
 ## Day 7: 2026-12-14
 
 **Intended milestone.** Optional automated accessibility scan of a journey's final page state,
