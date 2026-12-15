@@ -7,6 +7,7 @@ import { LoadFailure, Loading } from '../../components/LoadStates';
 import { Notice } from '../../components/Notice';
 import { StatusBadge } from '../../components/StatusBadge';
 import { buttonSecondary } from '../../components/styles';
+import { compareHref } from '../../app/routes';
 import { formatDateTime, formatDuration } from '../../data/format';
 import { STEP_TYPE_LABELS } from '../journeys/stepDraft';
 import { AccessibilitySection } from '../accessibility/AccessibilitySection';
@@ -236,10 +237,15 @@ function RunView({ run }: { run: TestRun }) {
         </section>
       ) : null}
 
-      <div>
+      <div className="flex flex-wrap gap-2">
         <a href={`#/journeys/${run.journeyId}`} className={buttonSecondary}>
           Open this journey
         </a>
+        {run.status === 'running' ? null : (
+          <a href={compareHref(run.id)} className={buttonSecondary}>
+            Compare with another run
+          </a>
+        )}
       </div>
     </div>
   );

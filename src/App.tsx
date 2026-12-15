@@ -9,6 +9,7 @@ import { ProjectCreatePage, ProjectEditPage } from './features/projects/ProjectF
 import { ProjectsPage } from './features/projects/ProjectsPage';
 import { ReportDetailPage } from './features/reports/ReportDetailPage';
 import { ReportsPage } from './features/reports/ReportsPage';
+import { CompareRunsPage } from './features/runs/compare/CompareRunsPage';
 import { RunDetailPage } from './features/runs/RunDetailPage';
 import { RunsPage } from './features/runs/RunsPage';
 import { ComparisonDetailPage } from './features/visual/ComparisonDetailPage';
@@ -32,6 +33,8 @@ function renderPage(location: AppLocation | undefined) {
       if (view.kind === 'edit') return <JourneyEditPage key={view.id} id={view.id} />;
       return <JourneysPage />;
     case 'runs':
+      if (view.kind === 'compare')
+        return <CompareRunsPage a={view.a} b={view.b} invalid={view.invalid} />;
       if (view.kind === 'detail') return <RunDetailPage key={view.id} id={view.id} />;
       return <RunsPage />;
     case 'visual-changes':

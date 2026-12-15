@@ -17,6 +17,7 @@ Day 11 changes are in the 0.1.0 draft release, which was retargeted to commit 81
 
 ### Added
 
+- **Compare runs**: a read-only dashboard view for two finished runs of the same journey (`#/runs/compare?a=&b=`): step outcomes aligned by step id, side-by-side saved screenshots and accessibility summaries, with unknown context and incompatible scans stated instead of compared. See README, "Compare two runs".
 - `npm run example:ci`: a runnable example that imports a committed journey file and runs it through the public CLI and API, saves a summary and diagnostics, and runs in CI. Guide: [docs/EXAMPLE_CI.md](docs/EXAMPLE_CI.md).
 - Portable journey files: `journeys export`, `journeys import` (preview) and `journeys import --apply` in the CLI, with service endpoints that validate and atomically create one new journey; format in [docs/JOURNEY_FILE.md](docs/JOURNEY_FILE.md) with a synthetic example.
 - A local command-line interface (`npm run --silent cli -- projects list | journeys list | run | status`, with `--json`, bounded waiting and documented exit codes); see README, "Command-line interface". The CI smoke test also exercises it.

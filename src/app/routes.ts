@@ -97,7 +97,13 @@ export type View =
   | { kind: 'new' }
   | { kind: 'edit'; id: string }
   /** A saved record that is viewed, not edited (a run result). */
-  | { kind: 'detail'; id: string };
+  | { kind: 'detail'; id: string }
+  /**
+   * Two saved runs of one journey, read-only (`#/runs/compare?a=<id>&b=<id>`). `a` and `b` are
+   * the ids exactly as written in the link; `invalid` names a parameter that is present but is
+   * not a valid run id, so the page can say so instead of guessing.
+   */
+  | { kind: 'compare'; a: string | null; b: string | null; invalid: ('a' | 'b')[] };
 
 export interface AppLocation {
   route: RouteDef;
@@ -116,8 +122,38 @@ const RECORD_ID = /^[A-Za-z0-9_-]{1,64}$/;
  */
 export function resolveLocation(hash: string): AppLocation | undefined {
   const withoutHash = hash.startsWith('#') ? hash.slice(1) : hash;
-  const trimmed = withoutHash.replace(/\/+$/, '');
+  const queryAt = withoutHash.indexOf('?');
+  const query = queryAt >= 0 ? withoutHash.slice(queryAt + 1) : null;
+  const trimmed = (queryAt >= 0 ? withoutHash.slice(0, queryAt) : withoutHash).replace(
+    /\/+$/,
+    '',
+  );
   const path = trimmed === '' ? '/' : trimmed;
+
+  if (path === '/runs/compare') {
+    const runsRoute = ROUTES.find((r) => r.id === 'runs') as RouteDef;
+    const params = new URLSearchParams(query ?? '');
+    const read = (name: 'a' | 'b') => params.get(name);
+    const invalid: ('a' | 'b')[] = [];
+    const pick = (name: 'a' | 'b'): string | null => {
+      const value = read(name);
+      if (value === null || value === '') return null;
+      if (!RECORD_ID.test(value)) {
+        invalid.push(name);
+        return null;
+      }
+      return value;
+    };
+    const a = pick('a');
+    const b = pick('b');
+    return {
+      route: runsRoute,
+      view: { kind: 'compare', a, b, invalid },
+      title: 'Compare runs',
+    };
+  }
+  // Only the compare page takes a query. Anywhere else a "?" is not a page we know.
+  if (query !== null) return undefined;
 
   const exact = ROUTES.find((route) => route.path === path);
   if (exact) return { route: exact, view: { kind: 'list' }, title: exact.title };
@@ -156,6 +192,15 @@ export function resolveLocation(hash: string): AppLocation | undefined {
   }
   if (!RECORD_ID.test(segment)) return undefined;
   return { route, view: { kind: 'edit', id: segment }, title: `Edit ${route.noun}` };
+}
+
+/** The address of the compare page, with the selected run ids when given. */
+export function compareHref(a?: string | null, b?: string | null): string {
+  const params = new URLSearchParams();
+  if (a) params.set('a', a);
+  if (b) params.set('b', b);
+  const query = params.toString();
+  return `#/runs/compare${query ? `?${query}` : ''}`;
 }
 
 export const OVERVIEW_ROUTE: RouteDef = ROUTES[0] as RouteDef;

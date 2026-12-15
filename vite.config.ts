@@ -29,5 +29,8 @@ export default defineConfig({
       'examples/**/*.test.mjs',
     ],
     setupFiles: ['src/test/setup.ts'],
+    // Many files start a real Chromium. Unlimited parallelism (one worker per core) made their
+    // time limits flaky once the suite grew; a smaller pool keeps them reliable. (Day 16)
+    maxWorkers: 4,
   },
 });
