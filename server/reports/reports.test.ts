@@ -789,6 +789,18 @@ describe('portable export opened offline', () => {
           expect(await page.evaluate(() => document.activeElement?.className)).toBe(
             'skip',
           );
+          // On a phone-width window a wide table scrolls inside its own box; the page itself
+          // must not become wider than the window (Day 9 regression: it used to).
+          await page.setViewportSize({ width: 360, height: 800 });
+          const narrow = await page.evaluate(() => ({
+            pageWidth: document.documentElement.scrollWidth,
+            windowWidth: window.innerWidth,
+            tables: document.querySelectorAll('table').length,
+            wrapped: document.querySelectorAll('.table-wrap > table').length,
+          }));
+          expect(narrow.tables).toBeGreaterThan(0);
+          expect(narrow.wrapped).toBe(narrow.tables);
+          expect(narrow.pageWidth).toBeLessThanOrEqual(narrow.windowWidth);
           await context.close();
         } finally {
           await browser.close();

@@ -157,7 +157,7 @@ describe('Journeys workflow', () => {
     // 4. Save.
     click('Create journey');
     expect(await screen.findByText('Journey "Guest checkout" created')).toBeTruthy();
-    expect(screen.getByText(/has not been run/)).toBeTruthy();
+    expect(screen.getByText(/Run it from the journey list/)).toBeTruthy();
 
     // 5. Refresh: still listed, in order, with no execution result.
     refresh('#/journeys');

@@ -634,6 +634,17 @@ export function visualOfRun(data: StoreData, run: TestRun): RunVisual {
         ? data.baselines.find((b) => b.id === activeId)
         : undefined;
       if (baseline) row.activeBaseline = baseline;
+      // Approving the very screenshot that is already the active baseline would only add an
+      // identical version, so it is not offered.
+      if (
+        baseline &&
+        row.canApprove &&
+        baseline.source.runId === run.id &&
+        baseline.source.artifactId === candidate.artifactId
+      ) {
+        row.canApprove = false;
+        row.approveBlockedReason = `This screenshot is already the active baseline (v${baseline.version}).`;
+      }
       const latest = [...data.comparisons]
         .filter((c) => c.candidate.runId === run.id && c.candidate.stepId === step.stepId)
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt))

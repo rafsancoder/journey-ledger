@@ -2,6 +2,49 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 9: commands run (2026-12-15, Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, headless)
+
+| Command                                                       | Result                                                                                                                     |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check` (final)                                       | exit 0: typecheck, lint, format, 24 files, **323 tests** (318 before: 5 new, plus extended assertions in 3 existing tests) |
+| `npm run build`                                               | exit 0                                                                                                                     |
+| `npm audit`                                                   | found 0 vulnerabilities                                                                                                    |
+| Clean copy of the working tree in an empty folder: `npm ci`   | exit 0 (5 s), 0 vulnerabilities                                                                                            |
+| `npm run browser:install`                                     | exit 0 (Chromium already present)                                                                                          |
+| `npm run dev` then `npm run demo:seed`                        | service, demo site and Vite up on 8787, 4180, 5173; seed added 4 journeys                                                  |
+| Smoke run of "Demo: start task (should pass)" through the API | passed, 3 screenshots                                                                                                      |
+| `npm run check` in the clean copy                             | exit 0, 323 tests                                                                                                          |
+
+The clean copy first failed typecheck because my copy command excluded every folder named `data`
+(including the tracked `src/data`); that was my mistake in the copy, not a project defect, and the
+re-run above is after correcting it (the tracked-file list was then compared with the copy).
+
+New or extended automated checks: `server/integration.test.ts` (final-save retry; persistent save
+failure frees the slot and restart recovers; two simultaneous HTTP starts give 202 + 409; damaged
+storage answers `store_corrupt` on reads and writes and the file stays byte-identical); the offline
+report test now also opens the package at 360 px; the approval tests assert focus moves and returns
+and that the active baseline's own screenshot is not offered again; a UI test for Overview with a
+skipped scan. Failure paths already covered by earlier days were reused, not repeated: failed
+assertion with skipped steps and a later run, run time limit, stalled scan, screenshot failure
+keeping the functional result, scan skipped/error not read as clean, missing artifact, interrupted
+run recovery, failed export publishing nothing, late updates to a finished run refused.
+
+Real-browser and manual checks (isolated data in the scratchpad; the repository's `data/` was never
+touched; every process started was stopped by its own PID and the three ports were confirmed free):
+the full workflow described in PROGRESS; unknown record URLs; keyboard operation of the project
+form, the run button, the approval review, the mobile menu; layout at 360, 768 and desktop widths
+on every main route after the fixes; a real kill of the service during a run (no Playwright browser
+left; the run became Interrupted with the open step Skipped); path and origin probes; the
+8-megapixel and 150 MB timing script and the 200-run store timing (throwaway scripts, not in the repo).
+
+### Not verified on Day 9
+
+- macOS, Linux, Firefox, Safari, real phones, screen readers; Windows 11 with Chromium only.
+- A full-disk or permission failure on the real data folder (simulated by a faulty store only).
+- The responsive fixes have no automated test; an automated layout test would need a real browser per page.
+- Concurrency between two service processes (not supported).
+- Whether the new narrow-screen CSS looks right in every state (only the pages above were measured).
+
 ## Day 8: commands run (2026-12-15, Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, fflate 0.8.4)
 
 | Command                         | Result                                                          |

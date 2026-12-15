@@ -18,7 +18,7 @@ export function RunSummaryCard({ run }: { run: RunSummary }) {
           <h2 className="text-base font-semibold">
             <a
               href={`#/runs/${run.id}`}
-              className="inline-flex min-h-11 items-center text-ink underline decoration-border-strong underline-offset-2 hover:decoration-accent"
+              className="inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] text-ink underline decoration-border-strong underline-offset-2 hover:decoration-accent"
             >
               {run.journeyName}
               <span className="sr-only">, started {formatDateTime(run.startedAt)}</span>

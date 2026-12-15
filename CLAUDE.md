@@ -44,6 +44,8 @@ autonomous replacement for their judgement.
   evidence is a named gap, never a newer substitute or "clean". The API accepts a run id and
   optional comparison ids only (no paths or ZIP entry names). Publish = temp folder, rename, then
   record. Reports live in `data/reports/` and never go to Git.
+- Day 9 rule: UI text must never claim a feature is missing that exists, and must not mention a
+  milestone day. Long user text must wrap inside its box (global `overflow-wrap: anywhere`).
 - Screenshots and run data stay local (`.journeyledger/` and `evidence/` are gitignored).
   Never publish evidence to GitHub without review. The demo app uses synthetic data only.
 

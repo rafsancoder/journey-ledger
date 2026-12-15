@@ -36,7 +36,7 @@ export function ReportSection({ run }: { run: TestRun }) {
                 <li key={report.id} className="flex flex-wrap items-center gap-2">
                   <a
                     href={`#/reports/${report.id}`}
-                    className="inline-flex min-h-11 items-center font-medium text-accent underline"
+                    className="inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] font-medium text-accent underline"
                   >
                     Report generated {formatDateTime(report.createdAt)}
                   </a>

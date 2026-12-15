@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { CaptureEnvironment } from '../../../shared/types.ts';
 import type { StepVisual } from '../../../shared/visual.ts';
 import { ApiError, approveBaseline, artifactUrl } from '../../api/client';
@@ -31,6 +31,11 @@ export function ApprovalReview({
   onCancel: () => void;
 }) {
   const noteId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
+  // The button that opened this review is replaced by it, so move focus here (not to <body>).
+  useEffect(() => {
+    sectionRef.current?.focus();
+  }, []);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,8 +66,10 @@ export function ApprovalReview({
   const env = environment;
   return (
     <section
+      ref={sectionRef}
+      tabIndex={-1}
       aria-label={`Review step ${step.position} before approving it as a baseline`}
-      className="mt-3 space-y-3 rounded-card border border-accent/40 bg-accent-soft/40 p-4 text-sm"
+      className="mt-3 space-y-3 rounded-card border border-accent/40 bg-accent-soft/40 p-4 text-sm focus:outline-2 focus:outline-offset-2 focus:outline-accent"
     >
       <h4 className="font-semibold">Approve step {step.position} as a baseline?</h4>
       <p>

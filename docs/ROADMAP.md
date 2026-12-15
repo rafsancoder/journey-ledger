@@ -14,7 +14,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 6   | Explicit visual baseline approval and comparison                  | Complete    |
 | 7   | Accessibility scanning with axe-core                              | Complete    |
 | 8   | Local HTML/Markdown evidence reports; Git commit association      | Complete    |
-| 9   | Integration testing, security hardening, UX improvements          | Not started |
+| 9   | Integration testing, security hardening, UX improvements          | In review   |
 | 10  | Final documentation, screenshots, demo and release                | Not started |
 
 ## Acceptance criteria: Day 1

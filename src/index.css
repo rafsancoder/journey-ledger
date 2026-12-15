@@ -62,6 +62,9 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    /* Names, selectors and error messages come from users and have no spaces to break at:
+       wrap them inside their box instead of widening the whole page. */
+    overflow-wrap: anywhere;
   }
 
   /* One consistent, high-visibility keyboard focus indicator for every control. */
