@@ -38,6 +38,29 @@ async function createProject() {
 }
 
 describe('Projects workflow', () => {
+  it('says at once when a saved address cannot be run, and stays quiet when it can (Day 11)', async () => {
+    goTo('#/projects/new');
+    render(<App />);
+    type('Project name', 'Demo Shop');
+    type('Base URL', 'http://localhost:3000/');
+    click('Create project');
+    await screen.findByText('Project "Demo Shop" created');
+    expect(await screen.findByText('This project cannot be run yet')).toBeTruthy();
+    expect(screen.getByText(/not an approved target/)).toBeTruthy();
+
+    cleanup();
+    await api.dispose();
+    api = await startTestApi({ approvedOrigins: ['http://localhost:3000'] });
+    goTo('#/projects/new');
+    render(<App />);
+    expect(await screen.findByText(/can currently be run only against/)).toBeTruthy();
+    type('Project name', 'Demo Shop');
+    type('Base URL', 'http://localhost:3000/');
+    click('Create project');
+    await screen.findByText('Project "Demo Shop" created');
+    expect(screen.queryByText('This project cannot be run yet')).toBeNull();
+  });
+
   it('starts empty, creates a project, and lists it after a refresh', async () => {
     goTo('#/projects');
     render(<App />);

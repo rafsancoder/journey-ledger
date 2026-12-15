@@ -172,11 +172,19 @@ function Body({
         <button
           type="button"
           disabled={busy || !canCompareAny}
+          aria-describedby={canCompareAny ? undefined : 'compare-unavailable'}
           onClick={() => void compare()}
           className={buttonPrimary}
         >
           {busy ? 'Comparing…' : 'Compare run with baselines'}
         </button>
+        {canCompareAny ? null : (
+          <p id="compare-unavailable" className="mt-2 text-xs text-muted">
+            Nothing to compare yet. A step can be compared once a screenshot from an
+            earlier run has been approved as its baseline: approve one below, then run the
+            journey again.
+          </p>
+        )}
       </div>
       <ul className="space-y-3">
         {visual.steps.map((step) => (

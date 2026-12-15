@@ -35,7 +35,7 @@ The run page, the comparison page and the report each show that, without calling
 
 More screenshots, taken from the running app, are listed in
 [docs/images/README.md](docs/images/README.md). A 3 to 5 minute walk-through with exact commands
-is in [docs/DEMO.md](docs/DEMO.md).
+is in [docs/DEMO.md](docs/DEMO.md). To get feedback from another person, use [docs/USER_TESTING.md](docs/USER_TESTING.md).
 
 ## Goal and non-goals
 

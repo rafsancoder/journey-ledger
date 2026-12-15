@@ -1,18 +1,27 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Project } from '../../../shared/types.ts';
 import { validateProjectInput, type FieldErrors } from '../../../shared/validation.ts';
-import { ApiError, createProject, getProject, updateProject } from '../../api/client';
+import {
+  ApiError,
+  createProject,
+  getProject,
+  getRunnerInfo,
+  updateProject,
+} from '../../api/client';
 import { useLoad } from '../../api/useLoad';
 import { Field } from '../../components/Field';
 import { LoadFailure, Loading } from '../../components/LoadStates';
 import { Notice } from '../../components/Notice';
 import { buttonPrimary, buttonSecondary, controlClass } from '../../components/styles';
+import { runDisabledReason } from '../runs/runTarget';
 
 interface Draft {
   name: string;
   description: string;
   baseUrl: string;
 }
+
+const DEMO_ORIGIN = 'http://127.0.0.1:4180';
 
 const emptyDraft: Draft = { name: '', description: '', baseUrl: '' };
 
@@ -51,6 +60,20 @@ export function ProjectEditPage({ id }: { id: string }) {
   return <ProjectForm project={state.data} />;
 }
 
+/** Saving an address the runner will refuse is allowed, so say so before the person finds out later. */
+function CannotRunNotice({ reason }: { reason: string | undefined }) {
+  if (!reason) return null;
+  return (
+    <Notice tone="info" title="This project cannot be run yet">
+      <p>{reason}</p>
+      <p className="mt-1">
+        You can still create journeys for it. To run them, restart the service with that
+        address approved (README, “Approved targets and limits”), or use the demo site.
+      </p>
+    </Notice>
+  );
+}
+
 function ProjectForm({ project }: { project?: Project }) {
   const editing = project !== undefined;
   const [draft, setDraft] = useState<Draft>(() =>
@@ -62,6 +85,10 @@ function ProjectForm({ project }: { project?: Project }) {
   const [saved, setSaved] = useState<Project | null>(null);
   const [attempt, setAttempt] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
+  // Which addresses the service will run against. Optional: the form works without it.
+  const runnerState = useLoad(getRunnerInfo);
+  const runner = runnerState.status === 'ready' ? runnerState.data : undefined;
+  const cannotRun = saved && runner ? runDisabledReason(saved, runner) : undefined;
 
   // After a failed submit, move focus to the first field that has a problem.
   useEffect(() => {
@@ -118,6 +145,7 @@ function ProjectForm({ project }: { project?: Project }) {
             restart.
           </p>
         </Notice>
+        <CannotRunNotice reason={cannotRun} />
         <div className="flex flex-wrap gap-3">
           <a href="#/journeys/new" className={buttonPrimary}>
             Create a journey
@@ -156,6 +184,7 @@ function ProjectForm({ project }: { project?: Project }) {
         </Notice>
       ) : null}
       {saved && editing ? <Notice tone="success" title="Project saved" /> : null}
+      {saved && editing ? <CannotRunNotice reason={cannotRun} /> : null}
 
       <Field label="Project name" error={errors.name} hint="For example: Demo Shop">
         {(control) => (
@@ -174,7 +203,15 @@ function ProjectForm({ project }: { project?: Project }) {
       <Field
         label="Base URL"
         error={errors.baseUrl}
-        hint="Where your app runs locally. Only localhost, 127.0.0.1 or [::1] are allowed. Example: http://localhost:3000"
+        hint={`Where your app runs locally. Only localhost, 127.0.0.1 or [::1] are allowed. Example: http://localhost:3000.${
+          runner
+            ? ` Journeys can currently be run only against: ${runner.approvedOrigins.join(', ') || 'no address'}.${
+                runner.approvedOrigins.includes(DEMO_ORIGIN)
+                  ? ''
+                  : ' The bundled demo site is ' + DEMO_ORIGIN + '.'
+              }`
+            : ''
+        }`}
       >
         {(control) => (
           <input

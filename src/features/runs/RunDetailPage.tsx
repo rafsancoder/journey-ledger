@@ -16,6 +16,22 @@ import { EvidenceSection, evidenceNote, StepEvidence } from './Evidence';
 
 const isRunning = (run: TestRun) => run.status === 'running';
 
+/** Scroll to a section heading and move keyboard focus there. (Links would break the hash router.) */
+function jumpTo(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+  el.scrollIntoView?.({ block: 'start' });
+  el.focus({ preventScroll: true });
+}
+
+const SECTION_JUMPS: readonly { id: string; label: string }[] = [
+  { id: 'steps-heading', label: 'Steps' },
+  { id: 'visual-heading', label: 'Visual comparison' },
+  { id: 'a11y-heading', label: 'Accessibility' },
+  { id: 'report-heading', label: 'Evidence report' },
+];
+
 /** What the step was asked to do, as plain text. React escapes it; nothing here is HTML. */
 function StepInput({ step }: { step: StepResult }) {
   const s = step.step;
@@ -170,6 +186,23 @@ function RunView({ run }: { run: TestRun }) {
           </p>
         </Notice>
       ) : null}
+
+      <nav
+        aria-label="Sections of this run"
+        className="flex flex-wrap items-center gap-2 text-sm"
+      >
+        <span className="text-muted">Jump to:</span>
+        {SECTION_JUMPS.map((section) => (
+          <button
+            key={section.id}
+            type="button"
+            onClick={() => jumpTo(section.id)}
+            className="min-h-11 rounded-control px-2 font-medium text-accent underline hover:text-accent-hover"
+          >
+            {section.label}
+          </button>
+        ))}
+      </nav>
 
       <section aria-labelledby="steps-heading">
         <h2 id="steps-heading" className="mb-3 text-base font-semibold">

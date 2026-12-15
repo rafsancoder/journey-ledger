@@ -16,6 +16,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 8   | Local HTML/Markdown evidence reports; Git commit association      | Complete |
 | 9   | Integration testing, security hardening, UX improvements          | Complete |
 | 10  | Final documentation, screenshots, demo and release                | Complete |
+| 11  | Usability walkthrough and feedback kit (extra day)                | Complete |
 
 ## Acceptance criteria: Day 1
 

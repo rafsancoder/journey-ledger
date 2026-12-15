@@ -2,6 +2,24 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 11: commands run (2026-12-15, Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, headless)
+
+| Check                                                                                                                            | Result                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Starting state: `git status`, `git ls-remote origin main`, draft release                                                         | Passed: clean, `main` = `d1020cf`, draft prerelease targeting `d1020cf`                                                                                                                |
+| Documented start-up (`$env:JOURNEYLEDGER_DATA_FILE="data/demo/journeyledger.json"`, `npm run dev`, `npm run demo:seed`)          | Passed: data file created under `data/demo`; user's real `data/journeyledger.json` unchanged (1,127 bytes, same date)                                                                  |
+| Report generation with that data location, **before** the fix                                                                    | **Failed** 2 of 2: HTTP 500, `EPERM … rename … .tmp-…`                                                                                                                                 |
+| The same, after the `vite.config.ts` change                                                                                      | Passed 4 of 4 (HTTP 201)                                                                                                                                                               |
+| Day 10 workflow script from the in-repository data folder (approve, unchanged compare, controlled change, compare, scan, report) | Passed, no console errors. One earlier run of it failed because the data folder still held baselines from an aborted attempt (my set-up, not a defect); rerun on a fresh folder passed |
+| Real-app checks of F-02, F-03, F-04                                                                                              | Passed (hint and notice text, `aria-describedby`, focus on the report heading)                                                                                                         |
+| `npm run check`                                                                                                                  | Passed: exit 0; 24 files, **326 tests** (323 + 3 new)                                                                                                                                  |
+| `npm run build`                                                                                                                  | Passed: exit 0                                                                                                                                                                         |
+| Cleanup                                                                                                                          | Only processes started for this work were stopped by process id; ports 8787, 4180, 5173 free; `data/demo` removed (my own folder)                                                      |
+
+**Not tested.** Another operating system; the Vite watcher fix on macOS or Linux (not needed
+there, not checked); a human participant; narrow-width layout of the new "Jump to" row (it wraps,
+not measured); the clean-clone install again (no dependency or lockfile change).
+
 ## Day 10: commands run (2026-12-15, Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, headless)
 
 The candidate commit is the one that begins `day-10: document, verify, and prepare the initial

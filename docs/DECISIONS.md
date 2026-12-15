@@ -640,6 +640,15 @@ unverified claim. The licence stays MIT as in `LICENSE`, but D-006 remains "Prop
 confirms it. Screenshots in the repository are curated synthetic captures with a provenance note;
 runtime data and reports stay git-ignored.
 
+## D-033: Day 11 fixes follow observed problems only; the dev server must not watch runtime data (Day 11)
+
+**Decision.** Three small usability changes (runnable-address guidance in the project form, a reason for the
+unavailable compare button, section jump buttons) because each was observed in an internal walkthrough. No
+onboarding framework or tour. The internal walkthrough is not user evidence: it was done by the AI that built
+the product, so usability stays unvalidated until a real session (see `docs/USER_TESTING.md`). Separately, Vite
+now ignores `data/`: on Windows a watched folder cannot be renamed, which broke atomic publication of reports.
+The real fix for the class of problem (export should not depend on the folder being unwatched) is in the backlog.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```
