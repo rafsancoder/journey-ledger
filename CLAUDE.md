@@ -71,3 +71,6 @@ autonomous replacement for their judgement.
 - Prettier: single quotes, trailing commas, width 90. ESLint flat config.
 - Tests live next to the code as `*.test.ts(x)`.
 - Commit style: `day-NN: short imperative summary`.
+- Day 10 rule: documentation images are real captures of the running app with a provenance note;
+  never edit, compose or relabel them, and never commit runtime data. Record the tested commit in the
+  release, not by repeatedly editing a tracked file.

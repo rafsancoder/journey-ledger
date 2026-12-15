@@ -2,32 +2,49 @@
 
 A local-first visual QA and user-journey evidence tool for small development teams.
 
-> **Status: Day 9 of 10 — integration testing and reliability fixes (no new features).** The
-> local MVP was exercised end to end in real Chromium; see
-> [docs/VALIDATION.md](docs/VALIDATION.md) for what was and was not verified. Day 8 added
-> portable HTML and Markdown evidence reports. A
-> local Playwright runner executes Navigate, Click and Assert text steps against approved
-> local targets and saves a PNG after each successful step. You can compare screenshots with
-> **explicitly approved baselines**, and you can now tick **Include accessibility scan** to
-> run one automated axe-core scan of the page the journey ends on. Functional results,
-> screenshot availability, visual comparison and accessibility scan results are four separate
-> things. From any finished run you can now **generate an evidence report**: a ZIP with
-> index.html,
-> eport.md, manifest.json and the exact images, built only from what was
-> already recorded. See [docs/PROGRESS.md](docs/PROGRESS.md) for what is implemented and
-> verified.
+> **Status: version 0.1.0, a first release candidate for local use and portfolio
+> demonstration.** It is a single-user tool that runs on your own computer against local
+> websites. It is not a hosted service, has not been used by anyone else, and has had no
+> security review beyond the checks in [docs/VALIDATION.md](docs/VALIDATION.md). Changes are
+> listed in [CHANGELOG.md](CHANGELOG.md).
 
-## Goal (planned, not yet built)
+## What it is for
 
-Define simple browser journeys, run them with Playwright at desktop and mobile sizes,
-compare screenshots against explicitly approved baselines, run axe-core accessibility
-checks, and produce local HTML/Markdown evidence reports tied to a Git commit.
+When a web page changes, "did the test pass?" is not the only question. A checkout journey can
+still **pass** every functional check while a button turned the wrong colour or a form lost its
+label. JourneyLedger records one ordered **journey** (open a page, click, check some text),
+runs it in headless Chromium, and keeps four things **separate** instead of one green tick:
 
-Product hypothesis, to be tested rather than assumed: a lightweight, local-first evidence
-workflow can be useful for students and small teams. JourneyLedger is not a replacement
-for Playwright, Argos or Chromatic; see [docs/DECISIONS.md](docs/DECISIONS.md) (D-001).
+1. **Functional result**: did every step do what it was told (Passed, Failed, Error, Interrupted)?
+2. **Screenshot evidence**: was a picture saved for each step, or is some missing?
+3. **Visual comparison**: does a screenshot differ from a baseline **you approved yourself**?
+4. **Accessibility scan**: what did one automated axe-core scan of the final page find?
 
-## What works today (Day 9)
+Then it exports a self-contained evidence report (HTML + Markdown + images in a ZIP) that opens
+without the app. It suits a student or small team that wants a lightweight, local record of
+what a journey looked like on a given day, and it is **not** a replacement for Playwright Test,
+Argos or Chromatic (see [docs/DECISIONS.md](docs/DECISIONS.md), D-001).
+
+**Example.** The bundled demo page passes its three steps. After its look is changed, the same
+journey still passes, yet two screenshots differ from the approved baseline (6,574 of 1,024,000
+pixels in the recorded demo) and the accessibility scan reports a new colour-contrast problem.
+The run page, the comparison page and the report each show that, without calling the run
+"passed" overall.
+
+![A passing run with a visual change](docs/images/02-functional-pass-visual-change.png)
+
+More screenshots, taken from the running app, are listed in
+[docs/images/README.md](docs/images/README.md). A 3 to 5 minute walk-through with exact commands
+is in [docs/DEMO.md](docs/DEMO.md).
+
+## Goal and non-goals
+
+Define simple browser journeys, run them with Playwright, compare screenshots against
+explicitly approved baselines, run axe-core accessibility checks and produce local HTML/Markdown
+evidence reports. Not built: accounts, hosting, a database, CI integration, cross-browser runs,
+test scheduling, and links from a report to the tested application's Git commit (see Known limitations).
+
+## What works today (version 0.1.0)
 
 | Area               | Status                                                                             |
 | ------------------ | ---------------------------------------------------------------------------------- |
@@ -486,6 +503,56 @@ Files written by Day 3 (version 1, no runs) are still read; the first save upgra
 If the file is damaged (not valid JSON, or the wrong shape) the app reports the problem and
 **does not overwrite it**: fix or move the file yourself.
 
+## How it runs
+
+```mermaid
+flowchart LR
+  Browser["Your browser<br/>React app, 127.0.0.1:5173"] -- "/api (proxied)" --> Service
+  subgraph Local["Your computer, loopback only"]
+    Service["Local service<br/>Node, 127.0.0.1:8787"] --> Store[("data/journeyledger.json<br/>+ artifacts/ + reports/")]
+    Service --> Runner["Runner: Playwright<br/>headless Chromium"]
+    Runner -- "approved origins only" --> Target["Your local site,<br/>or the demo site :4180"]
+  end
+```
+
+- **Web app** (Vite, port 5173): the only page you open. It forwards `/api` to the service.
+- **Service** (port 8787): saves projects, journeys, runs, baselines, comparisons and reports,
+  and starts at most one run at a time. It answers only requests addressed to loopback.
+- **Runner**: launches headless Chromium for one run, visits only approved origins, saves one PNG
+  per executed step, optionally scans the final page with axe-core, then closes the browser.
+- **Demo site** (port 4180): a deterministic synthetic page used by the demo and the tests.
+
+It is designed for **one person on one computer**. Nothing is sent over the internet by
+JourneyLedger itself; `npm ci` and `npm run browser:install` download packages and Chromium once.
+
+**Stop and restart.** Ctrl+C in the terminal that runs `npm run dev` stops all three processes.
+Start it again with `npm run dev`: projects, journeys, results, baselines, scans and reports are
+still there. A run that was in progress when the service stopped is shown as **Interrupted**.
+
+**Updating and keeping your data.** Your data is the `data` folder (git-ignored), so
+`git pull` and `npm ci` do not touch it. Before updating, copy the whole `data` folder as a backup.
+The file format has a version number; this release writes version 3 and reads versions 1 and 2,
+and the first save upgrades an older file, so keep the backup if you may go back to an older
+checkout. This is the first tagged version, so there is no earlier release to migrate from.
+
+**Tested on:** Windows 11, Node 26.15.0, npm 11.21.3, Playwright 1.66.0 with Chromium
+160.0.8195.19, headless. macOS, Linux, other browsers and other Node versions in the supported
+range are **not tested** (the test suite and a clean install were only run on that setup).
+
+### Troubleshooting
+
+| Symptom                                                                                                                                     | Cause and fix                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A run ends as **Error**: "Chromium could not be started. Install it with `npx playwright install chromium`."                                | The browser was never downloaded. Run `npm run browser:install`, then run the journey again.                                                                                                                                                                      |
+| `Port 8787 is already in use. Stop the other process or set JOURNEYLEDGER_PORT.` (or 4180, or 5173 for the web app, which has a fixed port) | Another program, often an earlier `npm run dev`, holds the port. Stop that one, or set `$env:JOURNEYLEDGER_PORT` (service) or `$env:JOURNEYLEDGER_DEMO_PORT` (demo) before starting. If you change the demo port, also approve its origin (see Approved targets). |
+| The page says it cannot reach the service                                                                                                   | Only the web app is running (`npm run dev:web`) or the service stopped. Start everything with `npm run dev`.                                                                                                                                                      |
+| A run ends as **Error** because the base URL could not be reached                                                                           | Your target is not running or not on that port. Start it first. For the demo, `npm run dev` starts it.                                                                                                                                                            |
+| The **Run journey** button is disabled and says the origin is not approved                                                                  | The project's base URL is not in `JOURNEYLEDGER_APPROVED_ORIGINS`. Only loopback origins (`localhost`, `127.0.0.1`, `[::1]`) with an exact port can be approved.                                                                                                  |
+| "Another run is already in progress"                                                                                                        | Only one run at a time. Wait for it to finish.                                                                                                                                                                                                                    |
+| The very first comparison shows visual changes                                                                                              | The demo site's look is still `changed` from an earlier session. Run `npm run demo:theme -- default`, or restart `npm run dev`.                                                                                                                                   |
+| My earlier projects and runs are gone                                                                                                       | Check the terminal for `Data file:` and make sure `JOURNEYLEDGER_DATA_FILE` is the same as before; a different value means a different (empty) data file.                                                                                                         |
+| Every request answers `store_corrupt`                                                                                                       | The data file is not valid JSON. It is never overwritten: restore your backup or fix the file.                                                                                                                                                                    |
+
 ## Architecture
 
 ```
@@ -663,9 +730,10 @@ Details in [CLAUDE.md](CLAUDE.md) and D-010 to D-015.
 - No delete for projects, journeys or runs; a journey cannot move to another project.
 - A single file store: fine for one person, not for several users or computers. Editing the
   same record in two tabs: the last save wins.
+- No CI workflow is configured; every check in this repository was run by hand on one Windows machine.
 - Light theme only. Verified in one Chromium-based browser pane on Windows, not Firefox,
   Safari, macOS or Linux, and with no screen-reader testing.
 
 ## Licence
 
-MIT (proposed; see D-006 in [docs/DECISIONS.md](docs/DECISIONS.md)). See [LICENSE](LICENSE).
+MIT (still marked proposed until the owner confirms it; see D-006 in [docs/DECISIONS.md](docs/DECISIONS.md)). See [LICENSE](LICENSE).
