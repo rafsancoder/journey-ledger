@@ -2,6 +2,38 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 12: continuous integration (2026-12-15)
+
+**Local (Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19).**
+
+| Check                                                                                       | Result                                                                                          |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm run smoke -- --out <folder>`                                                           | Passed, exit 0, 2.7 s: 13 assertions; `run.json`, `step-1.png` (11,358 bytes), two logs written |
+| The same script with one expected text altered in a temporary copy (deleted afterwards)     | Failed as intended: exit 1, last log lines printed, processes stopped                           |
+| `npm test -- --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml` | Passed: 24 files, 326 tests, 0 failures, 0 skipped, JUnit file written                          |
+| `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run check`                | Passed, exit 0                                                                                  |
+| Workflow YAML                                                                               | Parsed by GitHub and executed (below). No separate linter such as `actionlint` was run          |
+
+**Remote: GitHub Actions run 49533420649** (workflow CI, event `push`, branch `main`, source commit
+`be90bb2b3b516660334f62fe92263d51fd3b9b8c`; the log shows the same SHA fetched and checked out. A push run
+tests the pushed commit itself, with no merge revision). Image `ubuntu-24.04` (release 20261129.29),
+Node v24.22.3.
+
+| Step                                          | Result                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `npm ci`                                      | Passed: 231 packages added in 4 s, 0 vulnerabilities reported                              |
+| `npx playwright install --with-deps chromium` | Passed: Chrome for Testing 160.0.8195.19 (Playwright chromium v1259) downloaded, about 4 s |
+| Type check, lint, format check                | Passed                                                                                     |
+| Unit, integration and browser tests           | Passed: 24 files, **326 tests** (same count as locally), 149 s; JUnit file written         |
+| Production build                              | Passed                                                                                     |
+| Chromium smoke test                           | Passed: all 13 assertions, about 2 s                                                       |
+| Upload diagnostics                            | Skipped (only on failure); 0 artifacts were stored                                         |
+| Whole job                                     | Success, 3 min 21 s                                                                        |
+
+**Not verified.** A failing run on GitHub (so the diagnostics upload has never executed there, and no
+broken commit was pushed to find out); a pull-request run; the manual trigger (checked in the follow-up
+below if recorded); Windows or macOS runners; other Node versions; actionlint.
+
 ## Day 11: commands run (2026-12-15, Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, headless)
 
 | Check                                                                                                                            | Result                                                                                                                                                                                 |

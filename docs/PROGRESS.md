@@ -1,5 +1,49 @@
 # Progress log
 
+## Day 12: 2026-12-15
+
+**Intended milestone.** Check relevant changes automatically on GitHub Actions: reproducible install,
+the existing quality checks, tests, build, and a bounded Chromium smoke test, with failure diagnostics and
+documentation. No deployment, release or repository-rule changes.
+
+**Status: CI verified on GitHub for commit `be90bb2`** (the workflow's first run, below). Day 11 status is
+unchanged: internal walkthrough completed; external feedback pending.
+
+**Starting point.** No `.github` folder existed, so there was no CI to reuse. `main` was `81ba93e`. The
+repository uses npm with a committed `package-lock.json` (`npm ci` applies), Node `engines`
+`^22.18.0 || ^24.0.0 || >=26.0.0` and no `.nvmrc`. Scripts: `typecheck`, `lint`, `format:check`, `test`
+(`vitest run`, not watch mode), `build`. Tests use temporary folders and port 0, so they do not collide.
+Actions are enabled on the private repository (`allowed_actions: all`).
+
+**What was added.**
+
+- `.github/workflows/ci.yml` (workflow CI, job Checks): triggers `push` to `main`, `pull_request`,
+  `workflow_dispatch`; `contents: read`; per-branch/PR concurrency; `ubuntu-24.04`, Node 24; steps as in the
+  README table; failure-only upload of `test-results/` and `smoke-out/` for 7 days. Actions are pinned to full
+  commit SHAs resolved from the release tags (`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0,
+  `actions/upload-artifact` v7.0.2).
+- `scripts/smoke.mjs` and `npm run smoke`: starts the real service and demo site as child processes on free
+  loopback ports with a temporary data file, then over HTTP creates a project and a 3-step journey, runs it,
+  and asserts a terminal `passed` result, 3 passed steps, 3 captured screenshots with real sizes, a fetchable PNG
+  of the recorded size, and a refused run for an origin that was not approved. It stops its processes by id.
+- README "Continuous integration" section; D-034; CLAUDE.md rule; changelog line.
+
+**Why a new smoke script and not more tests.** The Vitest suite (326 tests) already runs real Chromium for runs,
+baselines, comparisons, accessibility and the offline report, so those were reused as they are. What no test
+covered is the real start-up path: `server/main.ts` and `server/demo/main.ts` as separate processes with
+environment variables and an approved origin.
+
+**Observed results.** Local and remote results are in [VALIDATION.md](VALIDATION.md) (Day 12). The first run on
+GitHub passed every step on the first attempt: nothing was fixed after the push, and no retries were added.
+
+**Release candidate.** The draft prerelease `v0.1.0` was retargeted to `81ba93e` (Day 11) at the owner's
+request. It does **not** contain Day 12. It is still a draft and no tag exists; nothing was published or
+retargeted today.
+
+**Remaining gaps.** The failure-diagnostics upload has not run on GitHub (it only runs on failure and no
+failing commit was pushed on purpose); only Linux and Node 24 are checked; no browser-binary cache (each run
+downloads Chromium, about 5 seconds here); the smoke test covers one passing journey, not a failing one.
+
 ## Day 11: 2026-12-15
 
 **Intended milestone.** Evaluate the first-use experience, fix up to three demonstrated usability
