@@ -51,20 +51,21 @@ autonomous replacement for their judgement.
 
 ## Commands
 
-| Command                   | Purpose                                                         |
-| ------------------------- | --------------------------------------------------------------- |
-| `npm run dev`             | Service (:8787) + demo site (:4180) + Vite (:5173), loopback    |
-| `npm run demo:seed`       | Add the demo project and example journeys (service running)     |
-| `npm run demo:theme -- X` | Switch the running demo site's look (`changed` / `default`)     |
-| `npm run demo:a11y -- X`  | Switch the demo's `/a11y` page (`broken` / `fixed`)             |
-| `npm run browser:install` | Download Chromium for Playwright (one time)                     |
-| `npm run build`           | Typecheck, then production build                                |
-| `npm run typecheck`       | `tsc --noEmit`                                                  |
-| `npm run lint`            | ESLint                                                          |
-| `npm run format:check`    | Prettier check (`npm run format` to fix)                        |
-| `npm test`                | Vitest, single run                                              |
-| `npm run smoke`           | Real-process Chromium smoke test (what CI runs last)            |
-| `npm run check`           | typecheck + lint + format:check + test (run before checkpoints) |
+| Command                             | Purpose                                                         |
+| ----------------------------------- | --------------------------------------------------------------- |
+| `npm run dev`                       | Service (:8787) + demo site (:4180) + Vite (:5173), loopback    |
+| `npm run demo:seed`                 | Add the demo project and example journeys (service running)     |
+| `npm run demo:theme -- X`           | Switch the running demo site's look (`changed` / `default`)     |
+| `npm run demo:a11y -- X`            | Switch the demo's `/a11y` page (`broken` / `fixed`)             |
+| `npm run browser:install`           | Download Chromium for Playwright (one time)                     |
+| `npm run build`                     | Typecheck, then production build                                |
+| `npm run typecheck`                 | `tsc --noEmit`                                                  |
+| `npm run lint`                      | ESLint                                                          |
+| `npm run format:check`              | Prettier check (`npm run format` to fix)                        |
+| `npm test`                          | Vitest, single run                                              |
+| `npm run --silent cli -- <command>` | CLI client of the running service (`--help` lists commands)     |
+| `npm run smoke`                     | Real-process Chromium smoke test (what CI runs last)            |
+| `npm run check`                     | typecheck + lint + format:check + test (run before checkpoints) |
 
 ## Conventions
 
@@ -81,3 +82,6 @@ autonomous replacement for their judgement.
 - Day 12 rule: CI is `.github/workflows/ci.yml` (read-only token, no secrets, action references pinned to full
   commit SHAs with a version comment). A workflow file is configuration only: report CI as verified only after
   inspecting the real run of the pushed commit, and never describe an earlier run as proof for a later commit.
+- Day 13 rule: the CLI (`cli/`) is a client of the HTTP API only. It sends the start request once and never repeats it,
+  never guesses a run id, never claims cancellation, and treats any response of the wrong shape as a failure. Keep its
+  exit-code contract (0, 1, 2, 3, 130) and its `--json` envelope in step with the README.

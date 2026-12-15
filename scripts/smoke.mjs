@@ -128,6 +128,31 @@ async function api(base, method, route, body) {
   return { status: response.status, json, text };
 }
 
+/** Runs the CLI in its own process; stdout must be one JSON document. */
+function runCli(args) {
+  return new Promise((resolve, reject) => {
+    const proc = spawn(process.execPath, ['cli/main.ts', ...args], {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let out = '';
+    proc.stdout.on('data', (chunk) => (out += chunk));
+    proc.stderr.resume();
+    const timer = setTimeout(() => proc.kill(), 120_000);
+    proc.on('error', reject);
+    proc.on('close', (code) => {
+      clearTimeout(timer);
+      let json;
+      try {
+        json = JSON.parse(out);
+      } catch {
+        json = undefined;
+      }
+      resolve({ code, json, out });
+    });
+  });
+}
+
 async function main() {
   await mkdir(outDir, { recursive: true });
   work = await mkdtemp(path.join(os.tmpdir(), 'jl-smoke-'));
@@ -252,6 +277,32 @@ async function main() {
     check(
       refused.status >= 400 && refused.status < 500,
       `a run for an origin that is not approved is refused (HTTP ${refused.status})`,
+    );
+    // The command-line client, as a separate process against the same real service.
+    const cli = (args) => runCli([...args, '--api', apiBase, '--json']);
+    const listed = await cli(['journeys', 'list', '--project', project.json.id]);
+    check(
+      listed.code === 0 && listed.json?.journeys?.[0]?.id === journey.json.id,
+      'cli: journeys list shows the saved journey id (exit 0)',
+    );
+    const cliRun = await cli([
+      'run',
+      '--project',
+      project.json.id,
+      '--journey',
+      journey.json.id,
+    ]);
+    check(
+      cliRun.code === 0 &&
+        cliRun.json?.outcome === 'passed' &&
+        cliRun.json?.run?.confirmedTerminal === true &&
+        cliRun.json?.run?.evidence?.captured === 3,
+      'cli: run started one journey, waited, and exited 0 with a confirmed pass and 3 screenshots',
+    );
+    const cliStatus = await cli(['status', '--run', cliRun.json.run.id]);
+    check(
+      cliStatus.code === 0 && cliStatus.json?.run?.state === 'passed',
+      'cli: status of that run is exit 0 and reports state "passed"',
     );
     log('PASSED');
   } finally {

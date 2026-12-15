@@ -322,7 +322,15 @@ export interface EvidenceSummary {
   expected: number;
 }
 
-export function summariseEvidence(run: TestRun): EvidenceSummary {
+/** The part of a run that evidence completeness depends on (so the CLI can use it on a validated subset). */
+export interface EvidenceSource {
+  status: RunStatus;
+  steps: readonly { stepId: string; status: StepStatus }[];
+  evidence?:
+    { screenshots: readonly { stepId: string; status: CaptureStatus }[] } | undefined;
+}
+
+export function summariseEvidence(run: EvidenceSource): EvidenceSummary {
   if (!run.evidence) return { status: 'none', captured: 0, expected: 0 };
   const have = new Set(
     run.evidence.screenshots.filter((s) => s.status === 'captured').map((s) => s.stepId),

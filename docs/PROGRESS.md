@@ -1,5 +1,36 @@
 # Progress log
 
+## Day 13: 2026-12-15
+
+**Intended milestone.** A small local command-line client for the running service: list projects and journeys,
+start one saved journey and wait, and read an existing run, with human and JSON output, exit codes and bounded
+waiting, tested and covered by the existing CI.
+
+**Status:** implemented and verified locally; the GitHub Actions result for the delivered commit is recorded in
+[VALIDATION.md](VALIDATION.md). Day 11 status is unchanged: internal walkthrough completed; external feedback pending.
+
+**Starting point.** No CLI existed (only `scripts/dev.mjs` and the seed/theme helpers). The API already provided
+everything needed: `GET /api/projects`, `/api/journeys?projectId=`, `/api/runner` (limits, including `runMs`),
+`POST /api/runs` (202 with the full run, 409 `run_busy`, 422 for a target that is not approved, 404, 400),
+`GET /api/runs/:id` (full record) and `GET /api/visual/runs/:id` (comparison summary). Day 12 CI was green on
+`2815c17`. `npm test` already includes any `*.test.ts` under the include globs, so the CLI tests needed only a new glob.
+
+**What was added.** `cli/` (`args.ts`, `api.ts`, `commands.ts`, `format.ts`, `help.ts`, `main.ts`), the `cli` npm script,
+`cli/cli.test.ts` (33 tests), three CLI steps in `scripts/smoke.mjs`, a README section, D-035. One shared helper
+(`summariseEvidence`) now accepts a smaller structure; nothing else outside `cli/` changed in behaviour.
+
+**Design notes.** The CLI reads, then sends one start request, then polls. Names and server text are printed as
+plain text. The visual-comparison line is read after a run finishes and is "unavailable" (with the reason) if that
+read fails, never "no differences". The accessibility line is "not requested" unless the service recorded a scan.
+
+**Release candidate.** The `v0.1.0` draft still targets `81ba93e` and does not contain Day 12 or Day 13. Nothing was
+published or retargeted.
+
+**Remaining gaps.** Ctrl+C was tested in-process everywhere and against a real child process only on Linux (CI);
+on Windows a real console Ctrl+C was not exercised. There is no run-history command, so recovery after an unconfirmed
+start uses the web interface. No cancellation exists on the service side. Only the default Windows and Linux/Node 24
+setups were run.
+
 ## Day 12: 2026-12-15
 
 **Intended milestone.** Check relevant changes automatically on GitHub Actions: reproducible install,

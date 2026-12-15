@@ -553,6 +553,104 @@ range are **not tested** (the test suite and a clean install were only run on th
 | My earlier projects and runs are gone                                                                                                       | Check the terminal for `Data file:` and make sure `JOURNEYLEDGER_DATA_FILE` is the same as before; a different value means a different (empty) data file.                                                                                                         |
 | Every request answers `store_corrupt`                                                                                                       | The data file is not valid JSON. It is never overwritten: restore your backup or fix the file.                                                                                                                                                                    |
 
+## Command-line interface
+
+A small client for the **running local service**: find saved journeys, start one, wait for its result, and
+read an existing run. It talks to the same HTTP API as the web interface. It never starts a service, never
+launches its own browser, never reads the data file, and never approves a baseline or requests a
+comparison, scan or report.
+
+**Set-up.** Start the service first (`npm run dev`, which also starts the demo site), then add the demo
+journeys if you want them (`npm run demo:seed`). The CLI needs Node `^22.18.0 || ^24.0.0 || >=26.0.0`, like the
+service. It needs no extra install.
+
+**Quiet invocation.** Use `npm run --silent cli -- <command>` (the `--silent` stops npm printing its own
+banner before the output, which matters for `--json`). `node cli/main.ts <command>` is equivalent.
+
+| Command                                                        | What it does                                                    |
+| -------------------------------------------------------------- | --------------------------------------------------------------- |
+| `npm run --silent cli -- projects list`                        | Project ids, names and base URLs                                |
+| `npm run --silent cli -- journeys list --project <project-id>` | Journey ids, names, viewport and step count                     |
+| `npm run --silent cli -- run --project <id> --journey <id>`    | Start **one** journey, print the run id, wait, print the result |
+| `npm run --silent cli -- status --run <run-id>`                | Read an existing run's recorded state (running or finished)     |
+| any of them with `--json`                                      | One JSON object on stdout (progress and warnings go to stderr)  |
+| `--help`, `<command> --help`, `--version`                      | Help and the package version                                    |
+
+Other options: `--api <url>` (or the environment variable `JOURNEYLEDGER_API_URL`; default
+`http://127.0.0.1:8787`; only `localhost`, `127.0.0.1` and `[::1]` are accepted, no credentials or path;
+redirects are not followed) and, for `run`, `--wait-seconds <n>` (whole seconds, 1 to 86400). Unknown options,
+missing arguments, names instead of ids and bad values are refused with exit code 2. A journey is always chosen
+by id: nothing is selected by name and nothing runs "all journeys". The journey must belong to the project given.
+
+### Example (synthetic demo data, observed on 2026-12-15)
+
+```text
+$ npm run --silent cli -- projects list
+ID                                    NAME                     BASE URL
+5656632f-468d-48ad-8fe4-190fb036f5cd  JourneyLedger demo site  http://127.0.0.1:44180
+
+$ npm run --silent cli -- run --project 5656632f-468d-48ad-8fe4-190fb036f5cd --journey a0549dfa-c74f-4142-80b5-0e75e68c01b9
+Starting Demo: start task (should pass) (a0549dfa-…) in JourneyLedger demo site; waiting at most 90 s.     (stderr)
+Run accepted: 8f3583f6-9a51-4144-b282-cba2ca85361c. Check it any time with: npm run --silent cli -- status --run 8f35…  (stderr)
+Run 8f3583f6-9a51-4144-b282-cba2ca85361c: PASSED
+Project: JourneyLedger demo site (5656632f-468d-48ad-8fe4-190fb036f5cd)
+Journey: Demo: start task (should pass) (a0549dfa-c74f-4142-80b5-0e75e68c01b9), desktop
+Steps: 3 passed, 0 failed, 0 skipped (of 3)
+Screenshots: 3 of 3 captured
+Visual comparison: no approved baseline exists yet for these screenshots, so nothing was compared (3 unreviewed)
+Accessibility scan: not requested for this run
+Duration: 1.4 s
+```
+
+(The ids differ on every computer and every run; the demo ran on port 44180 here only because a spare port was
+used. The `--json` output is shown in `docs/VALIDATION.md`.)
+
+### Exit codes
+
+| Code  | `run`                                                                                                      | `projects list`, `journeys list`, `status` |
+| ----- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `0`   | The service **confirmed** the run finished and **passed** (the functional result)                          | The query worked                           |
+| `1`   | The service confirmed a finished run that did not pass: failed, error or interrupted                       | not used                                   |
+| `2`   | Invalid arguments or address; a refused start (busy, not approved, missing); a failed read before starting | Invalid arguments, or the read failed      |
+| `3`   | Acceptance or completion **not confirmed** (see below)                                                     | not used                                   |
+| `130` | You pressed Ctrl+C                                                                                         | You pressed Ctrl+C                         |
+
+`run` exits 0 only for the **functional** result. A passing run can still have a visual difference or
+accessibility findings if those were requested elsewhere; the summary always prints the screenshot,
+visual-comparison and accessibility lines separately ("no approved baseline", "not requested" and
+"not performed" are distinct from "matched" or "no violations"). `status` exits 0 whenever the query worked,
+**including for a failed run**: read the reported state.
+
+### Waiting, uncertainty and Ctrl+C
+
+- The CLI reads the service's own run limit and by default waits **that limit plus 30 seconds** (90 s with the
+  defaults), counted from just before the start request. Each request is bounded (10 s, and never longer than
+  the waiting time left), polling is every second, and a safe read that fails is retried up to 5 times in a row.
+- The start request is sent **once**. If its answer is lost or unreadable the exit code is `3`, no run id is
+  guessed and the history is not searched for "the latest run". The run may exist: open the **Runs** page of the
+  web interface, and only start again if there is none.
+- Once the service has accepted the run, its id is printed immediately. If the waiting time ends, the service
+  stops answering, or the run disappears, the exit code is `3` and the id is kept in the output.
+- **Ctrl+C** stops the CLI's requests and timers and exits `130`. It does **not** cancel the run and does not
+  change its saved record: the service keeps ownership and finishes it within its own limits. Look at it later
+  with `status --run <id>`. If you interrupt while the start request is in flight, it is unknown whether the
+  run was accepted.
+
+### JSON output
+
+`--json` writes one object to stdout, always with `schemaVersion` (currently `1`), `command`, `outcome`
+(`ok`, `passed`, `not-passed`, `rejected`, `not-started`, `unconfirmed`, `interrupted`, `usage-error`,
+`query-failed`), `exitCode`, `apiUrl`, `error` (or `null`), `nextAction` (or `null`) and, for run commands, a
+`run` object. `outcome` is what the **CLI** established; `run.state` is what the **service** recorded
+(`running`, `passed`, `failed`, `error`, `interrupted`, or `unknown`), and `run.confirmedTerminal` says whether
+the service confirmed that it finished. Unavailable information is `null` or `{"available": false, ...}`,
+never left out. Errors use the same envelope.
+
+**Not supported.** Starting every journey, choosing by name, requesting scans, comparisons or reports,
+cancelling a run, listing run history, creating or editing projects and journeys, a global install, and
+reconnecting to a run after an unconfirmed start other than with `status` and a known id. The Ctrl+C test
+against a real child process runs only on Linux (in CI); on Windows it was covered in-process.
+
 ## Continuous integration
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (workflow **CI**, job **Checks**) runs on
@@ -577,7 +675,8 @@ and free ports. The **smoke test** (`scripts/smoke.mjs`) adds what they do not c
 real `server/main.ts` and `server/demo/main.ts` entry points as separate processes with a temporary
 data file, then through the HTTP API creates a project and a three-step journey, starts a real run,
 waits for its result, checks that all three steps passed, that three real PNG screenshots were
-recorded and that one can be fetched, and that a run for an origin that was not approved is refused.
+recorded and that one can be fetched, and that a run for an origin that was not approved is refused. It then runs the command-line client against the
+same processes (`journeys list`, `run`, `status`).
 It needs no internet, and stops the processes it started. A failed check exits with a non-zero code.
 
 **When a run fails.** Open the run under the repository's **Actions** tab, then the **Checks** job:

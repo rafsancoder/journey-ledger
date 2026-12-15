@@ -26,7 +26,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "cli": "node cli/main.ts"
   },
   "dependencies": {
     "axe-core": "^4.14.1",
