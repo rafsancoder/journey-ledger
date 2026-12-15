@@ -618,6 +618,18 @@ backtick run inside). Snippets inside code blocks stay literal, which is how Mar
 Known gap: Markdown viewers differ, and some auto-link plain `http(s)` text; `javascript:` and
 `data:` are never auto-linked.
 
+## D-031: Day 9 fixes stay small; blocking work was measured, not moved (Day 9)
+
+**Decision.** Reliability fixes are local changes: a longer retry window for saving a finished run
+(6 attempts over about 8 s, slot released afterwards, startup recovery as the backstop), `overflow-wrap:
+anywhere` globally for user-supplied text, scroll boxes for exported tables, focus management in the
+baseline review. Image comparison, PNG decoding and ZIP creation stay synchronous: the worst
+permitted input (8 megapixels) was measured at about 2.5 s, but the runner only produces about 1
+megapixel images, so the realistic cost is a fraction of a second. Moving them to workers would add
+a concurrency model for a risk that was not reproduced with real input. Revisit if image sizes grow.
+A timer is never presented as proof that work stopped: the run time limit closes the browser, which
+is what actually stops the page work.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```

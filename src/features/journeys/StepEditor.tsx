@@ -75,7 +75,6 @@ export function StepEditor({ steps, onChange, errors }: StepEditorProps) {
       <legend className="text-base font-semibold">Steps</legend>
       <p className="text-sm text-muted">
         Steps run from top to bottom. Use Move up and Move down to change the order.
-        Nothing runs yet: running journeys is planned for Day 4.
       </p>
 
       {errors.steps ? (

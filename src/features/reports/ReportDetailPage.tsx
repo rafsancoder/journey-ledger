@@ -73,7 +73,9 @@ function ReportView({ detail }: { detail: ReportDetail }) {
       <section className="rounded-card border border-border bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold">{record.journeyName}</h2>
+            <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">
+              {record.journeyName}
+            </h2>
             <p className="mt-1 text-sm text-muted">{record.projectName}</p>
           </div>
           <ReportStateBadge state={kind} />

@@ -59,6 +59,9 @@ export interface StartRunOptions {
   accessibility?: boolean;
 }
 
+/** Pauses between attempts to save a finished run. Total about 8 seconds. */
+const FINAL_SAVE_PAUSES_MS: readonly number[] = [200, 500, 1_000, 2_000, 4_000];
+
 function playwrightVersion(): string | undefined {
   try {
     const require = createRequire(import.meta.url);
@@ -247,15 +250,21 @@ export class RunManager {
           scan.reason = 'The runner failed unexpectedly before the scan finished.';
         }
       }
-      // Save the terminal result. One retry; if it still fails the record stays `running`
-      // on disk and is turned into `interrupted` at the next startup.
-      for (let attempt = 1; attempt <= 2; attempt += 1) {
+      // Save the terminal result, retrying with a growing pause (about 8 s in all) so a
+      // transient disk or antivirus lock does not leave the record "running". If every attempt
+      // fails the record stays `running` on disk and becomes `interrupted` at the next startup.
+      for (let attempt = 0; attempt < FINAL_SAVE_PAUSES_MS.length + 1; attempt += 1) {
         try {
           await this.#persist(run);
           break;
         } catch (error) {
-          console.error(`Could not save the final result of run ${run.id}:`, error);
-          if (attempt === 1) await new Promise((resolve) => setTimeout(resolve, 200));
+          const pause = FINAL_SAVE_PAUSES_MS[attempt];
+          console.error(
+            `Could not save the final result of run ${run.id} (attempt ${attempt + 1}):`,
+            error,
+          );
+          if (pause === undefined) break;
+          await new Promise((resolve) => setTimeout(resolve, pause));
         }
       }
     } finally {

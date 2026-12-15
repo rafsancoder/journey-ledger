@@ -1,5 +1,66 @@
 # Progress log
 
+## Day 9: 2026-12-15
+
+**Intended milestone.** Integration testing, reliability fixes and usability repairs for the existing
+local MVP. No new product features.
+
+**Status: implemented and verified; awaiting owner approval before commit and push.**
+
+**Readiness verdict: ready for Day 10 with clearly documented minor limitations.** No blocking
+defect remains open. This is not a claim that the application is production-ready, fully secure or
+fully accessible.
+
+**Starting state.** `main` equal to `origin/main` at `d8f4fff`, tree clean, 318 tests green. `AGENTS.md`
+does not exist.
+
+### Issues found, fixes and verification
+
+| #   | Issue                                                                                                                                                                                                                                                                                                                                                                                                       | Impact                                                                                   | Reproduction evidence                                                                          | Fix / status                                                                                                                                                  | Verification                                                                                                   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 1   | UI text from earlier days was false: the journey editor said "Nothing runs yet: running journeys is planned for Day 4", the post-save notice said the journey "has not been run: … planned for Day 4", the viewport hint said "only saved for now", and **Overview** said "Accessibility scans are not available yet", "No scans run yet" and "Scanning is planned for Day 7" even when saved scans existed | Misleading: a user is told features do not exist, and the Overview hid real scan results | Seen in the real browser during the first journey save and on the Overview after scans existed | **Fixed.** Texts corrected; Overview lists scanned runs with their real status, shows a number only for a completed scan, and says "none completed" otherwise | New test (Overview with a skipped scan), updated workflow test, browser check                                  |
+| 2   | Keyboard focus fell to `<body>` when the baseline review opened (its button is replaced) and again when it was cancelled                                                                                                                                                                                                                                                                                    | A keyboard user lost their place and had to tab from the top of the page                 | Focus read as `BODY` after pressing Enter on "Review to approve as baseline"                   | **Fixed.** Focus moves into the review; on close it returns to the opening button (or the section heading after an approval)                                  | Extended cancel test asserts both moves; browser check                                                         |
+| 3   | Final save of a finished run was tried only twice (about 0.2 s apart)                                                                                                                                                                                                                                                                                                                                       | Three transient write failures left a finished run "Running" in the list until restart   | New test with a store that fails the first 3 saves of a finished run: record stayed `running`  | **Fixed.** Up to 6 attempts over about 8 s                                                                                                                    | `server/integration.test.ts` (retry succeeds; persistent failure frees the slot and restart recovers)          |
+| 4   | Long unbroken names, selectors and error text widened the whole page at 360 px (Overview, Runs, Accessibility, Visual changes lists, Projects, run detail failure message)                                                                                                                                                                                                                                  | Horizontal page scroll and clipped headings on a phone                                   | Page width 518–836 px at a 360 px window with a 70-character journey name and a long selector  | **Fixed** with `overflow-wrap: anywhere` on `body` plus link/heading classes                                                                                  | Re-measured all main routes at 360 and 768 px in the browser pane. **No automated test** (jsdom has no layout) |
+| 5   | Tables in the exported `index.html` made the page about 496 px wide in a 360 px window                                                                                                                                                                                                                                                                                                                      | A report opened on a phone needed whole-page sideways scrolling                          | Measured with Chromium on the extracted package                                                | **Fixed.** Each table sits in a focusable scrolling box                                                                                                       | New assertion in the offline test (page width ≤ window at 360 px)                                              |
+| 6   | "Review to replace baseline" was offered for the very screenshot that already was the active baseline                                                                                                                                                                                                                                                                                                       | Pointless identical version could be created                                             | Seen after approving step 1                                                                    | **Fixed.** Not offered; reason shown                                                                                                                          | Extended approval test                                                                                         |
+| 7   | README: seed adds four journeys (docs said two and three), `demo:a11y` missing from the commands table, setup used `npm install` instead of the lockfile; sidebar footer said "Day 8 build"                                                                                                                                                                                                                 | Wrong setup expectations                                                                 | Followed the README in a clean copy                                                            | **Fixed** (`npm ci`, correct counts)                                                                                                                          | Clean-copy run below                                                                                           |
+
+Reviewed with **no defect reproduced**: simultaneous start requests (also over HTTP: one 202, one 409 `run_busy`); a real kill of the service mid-run (run became Interrupted, no browser process left); malformed JSON (every read and write answered `store_corrupt`, file byte-identical); path traversal and encoded-path probes on artifact and report URLs (all 404); non-loopback Host and Origin (403); unapproved port (422), `file:`, remote, protocol-relative and absolute-URL targets (400); unknown record URLs (clear "not found" panels); polling (stops on unmount, key change and completion; read, not stress-tested); mobile menu (focus in, background inert, Escape returns focus); screenshot proportions (1.59 shown vs 1.60 natural at 360 px); editing a journey (baseline not reused, old runs unchanged); a refresh during a run (only reads; a second start is refused).
+
+Concerns **measured and not changed**: image comparison and ZIP work is synchronous. A worst-case permitted 8-megapixel comparison blocked about 2.5 s in a script (decode 0.64 s, compare 1.76 s, diff encode 0.39 s) and a 150 MB ZIP 0.33 s. Screenshots come only from the runner's 1280×800 or 390×844 windows (about 1 megapixel, roughly a tenth of that), so the realistic block is a fraction of a second; the limits (10 MB, 8 MP, 150 MB) are enforced. Not moved to a worker. The store rereads the whole JSON file per request: 25 ms for a synthetic 200-run, 6 MB file.
+
+### Full workflow, in the real UI and real Chromium (isolated data folder)
+
+Created a project (keyboard only: typed the name, Tab, typed the URL, Enter) and a journey
+(Navigate, Click, Assert text); a deliberately incomplete save kept every typed value and named the
+two empty fields; saved; refreshed; ran it with the accessibility scan (a double Enter started one
+run); saw 3 passed steps, 3 screenshots and a completed scan with 2 rules with violations;
+screenshots showed **Unreviewed** (not "passed"); approved step 1 as a baseline from the keyboard (Tab to the button, Enter) and step 3 with a click;
+re-ran and compared (2 matched, step 2 still unreviewed); switched the demo look and re-ran:
+**functional Passed with 2 visual changes (6,574 differing pixels each)**; generated a report from the
+run page, downloaded the ZIP, extracted it, **stopped the service, demo site and web app**, opened
+`index.html` with the network blocked (9 images loaded, 0 scripts, 0 external requests, 0 console
+errors); restarted the service and found the project, journey, 3 runs, 4 comparisons and the report.
+
+### Limitations that remain
+
+- Single process, single user: two services on one data folder are not detected.
+- If the final save of a run fails for about 8 s, the list shows it as running until restart.
+- Other journeys' Run buttons stay enabled while a run is active; pressing one shows the 409 message.
+- The responsive fixes (issue 4) have no automated test; the executable check was a script in the browser pane.
+- Keyboard and layout were checked in one Chromium-based pane on Windows only; no screen reader.
+- Comparison and ZIP work is synchronous (see measurements); fine at the sizes the runner produces.
+- Only Windows 11 and Node 26.15.0 were run (see VALIDATION).
+
+### Commit SHA
+
+Not committed yet (awaiting owner approval).
+
+### Next planned milestone
+
+Day 10: final documentation, screenshots, demo and release. Not started.
+
 ## Day 8: 2026-12-15
 
 **Intended milestone.** From a finished run, generate an evidence report built only from recorded

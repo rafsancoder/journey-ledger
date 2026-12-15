@@ -46,6 +46,8 @@ h2 { font-size: 1.3rem; margin: 2rem 0 .5rem; padding-top: .75rem; border-top: 2
 h3 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; }
 h4 { font-size: 1rem; margin: 1rem 0 .25rem; }
 nav.toc ul { columns: 2 14rem; padding-left: 1.2rem; margin: .5rem 0; }
+.table-wrap { overflow-x: auto; max-width: 100%; }
+.table-wrap:focus-visible { outline: 3px solid #b3500b; outline-offset: 2px; }
 table { border-collapse: collapse; width: 100%; background: #fff; margin: .5rem 0 1rem; }
 th, td { border: 1px solid #c9ced6; padding: .4rem .6rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 th { background: #eceff3; overflow-wrap: normal; }
@@ -111,7 +113,22 @@ ${image(c.difference.image, c.difference.alt, 'Difference (changed pixels highli
 </div></section>`;
 }
 
+/**
+ * Every table sits in its own scrollable, keyboard-focusable box, so a wide table scrolls
+ * inside the page on a phone instead of widening the whole page. Stored text is escaped, so a
+ * literal `<table>` can only come from this renderer.
+ */
+function wrapTables(html: string): string {
+  return html
+    .replaceAll('<table>', '<div class="table-wrap" tabindex="0"><table>')
+    .replaceAll('</table>', '</table></div>');
+}
+
 export function renderHtml(model: ReportModel): string {
+  return wrapTables(renderDocument(model));
+}
+
+function renderDocument(model: ReportModel): string {
   const o = model.overview;
   const rows = summaryRows(model);
   const acc = model.accessibility;

@@ -173,16 +173,32 @@ describe('run details: approving a baseline', () => {
     expect(await screen.findByText(/Active baseline: v1/)).toBeTruthy();
     // The baseline's own source image cannot be compared with itself.
     expect(screen.queryByRole('button', { name: /^Compare with baseline/ })).toBeNull();
+    // Re-approving the screenshot that already is the baseline would only add an identical
+    // version, so it is not offered (Day 9).
+    expect(
+      screen.queryByRole('button', { name: /Review to replace baseline/ }),
+    ).toBeNull();
+    expect(screen.getByText(/already the active baseline \(v1\)/)).toBeTruthy();
   });
 
   it('lets the person cancel a review without approving anything', async () => {
     const { run } = await makeRun(WHITE);
     open(`#/runs/${run.id}`);
-    fireEvent.click(
-      await screen.findByRole('button', { name: /Review to approve as baseline/ }),
-    );
+    const trigger = await screen.findByRole('button', {
+      name: /Review to approve as baseline/,
+    });
+    fireEvent.click(trigger);
+    // Keyboard focus moves into the review (the opening button is replaced by it) ...
+    const panel = await screen.findByRole('region', { name: /Review step 1/ });
+    await waitFor(() => expect(document.activeElement).toBe(panel));
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('region', { name: /Review step 1/ })).toBeNull();
+    // ... and returns to the button that opened it when the review closes, not to <body>.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: /Review to approve as baseline/ }),
+      ),
+    );
     expect((await store.snapshot()).baselines).toEqual([]);
   });
 

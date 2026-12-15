@@ -74,7 +74,9 @@ export function JourneysPage() {
               className="flex flex-wrap items-start justify-between gap-4 rounded-card border border-border bg-surface p-4 sm:p-5"
             >
               <div className="min-w-0">
-                <h2 className="text-base font-semibold">{journey.name}</h2>
+                <h2 className="text-base font-semibold [overflow-wrap:anywhere]">
+                  {journey.name}
+                </h2>
                 <p className="mt-1 text-sm text-muted">
                   {projectById.get(journey.projectId)?.name ?? 'Unknown project'} ·{' '}
                   {journey.viewport === 'mobile' ? 'Mobile' : 'Desktop'} viewport
@@ -97,7 +99,7 @@ export function JourneysPage() {
                       <>
                         <a
                           href={`#/runs/${last.id}`}
-                          className="inline-flex min-h-11 items-center font-medium text-accent underline"
+                          className="inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] font-medium text-accent underline"
                         >
                           Latest run
                         </a>{' '}

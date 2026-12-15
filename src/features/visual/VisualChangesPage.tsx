@@ -54,7 +54,7 @@ export function VisualChangesPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <a
                   href={`#/runs/${r.runId}`}
-                  className="inline-flex min-h-11 items-center font-medium text-accent underline"
+                  className="inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] font-medium text-accent underline"
                 >
                   {r.journeyName}
                 </a>
@@ -94,7 +94,7 @@ export function VisualChangesPage() {
                 <span className="min-w-0">
                   <a
                     href={`#/visual-changes/${c.id}`}
-                    className="inline-flex min-h-11 items-center font-medium text-accent underline"
+                    className="inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] font-medium text-accent underline"
                   >
                     {journeyName}, step {c.candidate.stepPosition}
                   </a>

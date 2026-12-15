@@ -195,8 +195,7 @@ function JourneyForm({
         <Notice tone="success" title={`Journey "${saved.name}" created`}>
           <p>
             It has {saved.steps.length} {saved.steps.length === 1 ? 'step' : 'steps'} and
-            is saved on this computer. It has not been run: running journeys is planned
-            for Day 4.
+            is saved on this computer. Run it from the journey list or the Test Runs page.
           </p>
         </Notice>
         <div className="flex flex-wrap gap-3">
@@ -314,7 +313,7 @@ function JourneyForm({
       <Field
         label="Viewport"
         error={errors.viewport}
-        hint="The screen size this journey is meant for. It is only saved for now."
+        hint="The browser window size used when this journey runs: Desktop 1280×800, Mobile 390×844."
       >
         {(control) => (
           <select

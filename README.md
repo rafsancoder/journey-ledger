@@ -2,7 +2,10 @@
 
 A local-first visual QA and user-journey evidence tool for small development teams.
 
-> **Status: Day 8 of 10 — portable HTML and Markdown evidence reports.** A
+> **Status: Day 9 of 10 — integration testing and reliability fixes (no new features).** The
+> local MVP was exercised end to end in real Chromium; see
+> [docs/VALIDATION.md](docs/VALIDATION.md) for what was and was not verified. Day 8 added
+> portable HTML and Markdown evidence reports. A
 > local Playwright runner executes Navigate, Click and Assert text steps against approved
 > local targets and saves a PNG after each successful step. You can compare screenshots with
 > **explicitly approved baselines**, and you can now tick **Include accessibility scan** to
@@ -24,7 +27,7 @@ Product hypothesis, to be tested rather than assumed: a lightweight, local-first
 workflow can be useful for students and small teams. JourneyLedger is not a replacement
 for Playwright, Argos or Chromatic; see [docs/DECISIONS.md](docs/DECISIONS.md) (D-001).
 
-## What works today (Day 8)
+## What works today (Day 9)
 
 | Area               | Status                                                                             |
 | ------------------ | ---------------------------------------------------------------------------------- |
@@ -80,7 +83,7 @@ How the runner treats them:
 ## Getting started
 
 ```powershell
-npm install
+npm ci                    # installs exactly what package-lock.json says (use npm install only to change dependencies)
 npm run browser:install   # one-time: downloads Chromium for Playwright (about 1 GB on disk)
 npm run dev               # starts the service, the demo website AND the web app
 ```
@@ -95,8 +98,9 @@ Press Ctrl+C once to stop them all. If you skip the browser install, a run ends 
 | `npm run dev`             | Service (127.0.0.1:8787) + demo site (127.0.0.1:4180) + web app (:5173) |
 | `npm run server`          | Only the local service                                                  |
 | `npm run demo`            | Only the demo website                                                   |
-| `npm run demo:seed`       | Add the demo project and two example journeys (service must run)        |
+| `npm run demo:seed`       | Add the demo project and four example journeys (service must run)       |
 | `npm run demo:theme -- X` | Switch the running demo site's look: `changed` or `default`             |
+| `npm run demo:a11y -- X`  | Switch the demo's `/a11y` page: `broken` or `fixed`                     |
 | `npm run dev:web`         | Only the web app (it will show "cannot reach the service")              |
 | `npm run browser:install` | Download Chromium for Playwright                                        |
 | `npm run check`           | typecheck + lint + format check + tests (runs real Chromium)            |
@@ -105,7 +109,7 @@ Press Ctrl+C once to stop them all. If you skip the browser install, a run ends 
 ### Try it (about two minutes)
 
 1. With `npm run dev` running, in a second terminal: `npm run demo:seed`. It adds a project
-   "JourneyLedger demo site" and three journeys (desktop pass, mobile pass, mobile fail).
+   "JourneyLedger demo site" and four journeys (desktop pass, mobile pass, mobile fail, accessibility page).
    Running it again adds nothing twice, and it never changes records you created yourself.
 2. Open **Test Journeys**. Press **Run journey** on "Demo: start task (should pass)". You
    land on the result page, which updates by itself: three steps, all **Passed**. Step 3
@@ -415,6 +419,24 @@ start. If `package.zip` is later deleted, the record stays and is shown as "Pack
 Limits: 200 images and 150 MB of images per report, 200 reports; over a limit the export is
 **refused**, nothing is cut off. Reports can contain sensitive page content: review before sharing.
 
+### When something goes wrong (checked on Day 9)
+
+| Situation                                  | What JourneyLedger does                                                                                                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A step fails (missing element, wrong text) | The run is **Failed** with the reason; later steps are **Skipped**; the next run starts normally.                                                                               |
+| A step, screenshot or scan hangs           | The run's time limit closes the browser; the run ends **Error**; the slot is free again.                                                                                        |
+| The service stops or crashes during a run  | On the next start the run becomes **Interrupted** (never "Running" for ever); the browser dies with it.                                                                         |
+| Two run requests arrive together           | One starts (202); the other is refused with "Another run is already in progress" (409).                                                                                         |
+| The final result cannot be saved           | It is retried for about 8 seconds. If the disk still refuses, the stored record stays "running" and becomes **Interrupted** at the next start. The slot is released either way. |
+| A screenshot cannot be saved               | The step keeps its real result; evidence is marked incomplete.                                                                                                                  |
+| A scan is skipped, times out or fails      | It is shown as that, never as "0 violations".                                                                                                                                   |
+| A screenshot file is gone                  | "Image missing" for that image; no other image is shown in its place.                                                                                                           |
+| `data/journeyledger.json` is damaged       | Every request answers `store_corrupt` naming the file; the file is **never overwritten** or emptied.                                                                            |
+| Writing a report fails                     | Nothing is listed or downloadable; the half-written folder is removed (also at the next start).                                                                                 |
+
+JourneyLedger is a **single-process, single-user** tool. Two copies of the service on the same
+data folder are not supported and are not guarded against.
+
 ### Approved targets and limits
 
 The runner only visits origins that whoever starts the service has approved. It cannot be
@@ -634,6 +656,10 @@ Details in [CLAUDE.md](CLAUDE.md) and D-010 to D-015.
   report relies on your viewer for table and image support, and some viewers turn plain URLs in
   text into links. The exported HTML was checked in one Chromium; the Markdown in one renderer.
 - The request guard buffers whole responses (fine for local dev pages; not for streaming).
+- A very long name or selector wraps inside its box (checked at 360, 768 and desktop widths); the
+  exported report HTML was not re-checked at a narrow width.
+- If the final save of a finished run keeps failing, the page shows "Running" until the service is
+  restarted (it then becomes Interrupted): the result in memory is lost with the process.
 - No delete for projects, journeys or runs; a journey cannot move to another project.
 - A single file store: fine for one person, not for several users or computers. Editing the
   same record in two tabs: the last save wins.

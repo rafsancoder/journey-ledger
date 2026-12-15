@@ -256,3 +256,21 @@ describe('Reports screens', () => {
     await waitFor(() => expect(screen.getByTitle(/Report preview/)).toBeTruthy());
   });
 });
+
+describe('Overview reflects saved scans truthfully (Day 9)', () => {
+  it('lists a scan that did not complete, and never shows it as zero findings or "no scans"', async () => {
+    await makeRun({ badScan: true });
+    render(<App />);
+    goTo('#/');
+    await screen.findByText('Accessibility overview');
+    const main = within(screen.getByRole('main'));
+    // The scan is shown with its real status, linked to the findings page.
+    expect(main.getByText(/Scan skipped/)).toBeTruthy();
+    expect(main.getByText(/1 scanned run, none completed/)).toBeTruthy();
+    expect(main.queryByText('No scans run yet')).toBeNull();
+    expect(main.queryByText(/No accessibility scans have been run/)).toBeNull();
+    // No completed scan means no number: a dash, never 0.
+    expect(main.queryByText(/Accessibility scans are not available/)).toBeNull();
+    expect(main.queryByText(/planned for Day/)).toBeNull();
+  });
+});

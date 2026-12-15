@@ -7,6 +7,7 @@ import { Panel } from '../../components/Panel';
 import { StatusBadge } from '../../components/StatusBadge';
 import { SummaryCard } from '../../components/SummaryCard';
 import { formatDateTime } from '../../data/format';
+import { SCAN_STATUS_LABELS } from '../../../shared/accessibility.ts';
 import { VisualBadge } from '../visual/labels';
 
 function NotAvailable({ children }: { children: string }) {
@@ -25,6 +26,13 @@ export function OverviewPage() {
 
   const { projects, journeys, runs, visual } = state.data;
   const recentComparisons = visual.comparisons.slice(0, 5);
+  // Scan figures come from saved run summaries only. A scan that did not complete has no
+  // findings count, so it is never counted as "zero findings".
+  const scannedRuns = runs.filter((r) => r.accessibility !== undefined);
+  const latestCompleted = scannedRuns.find(
+    (r) => r.accessibility?.status === 'completed' && r.accessibility.counts,
+  );
+  const latestCounts = latestCompleted?.accessibility?.counts;
   const count = (status: string) => runs.filter((r) => r.status === status).length;
   const runCaption =
     runs.length === 0
@@ -62,8 +70,8 @@ export function OverviewPage() {
         <p>
           You can create projects and journeys, run them in Chromium against approved
           local targets, and see each run's saved step results and screenshots, approve
-          baselines and compare later runs with them. Accessibility scans are not
-          available yet.
+          baselines and compare later runs with them, run an optional accessibility scan
+          of a journey's final page, and export a run as an evidence report.
         </p>
       </Notice>
 
@@ -92,8 +100,14 @@ export function OverviewPage() {
           />
           <SummaryCard
             label="Accessibility findings"
-            value={null}
-            caption="No scans run yet"
+            value={latestCounts ? latestCounts.violationRules : null}
+            caption={
+              latestCounts
+                ? `rules with violations in the latest completed scan (${scannedRuns.length} scanned ${scannedRuns.length === 1 ? 'run' : 'runs'})`
+                : scannedRuns.length === 0
+                  ? 'No scans run yet'
+                  : `${scannedRuns.length} scanned ${scannedRuns.length === 1 ? 'run' : 'runs'}, none completed`
+            }
             icon="accessibility"
           />
         </dl>
@@ -113,7 +127,7 @@ export function OverviewPage() {
               >
                 <a
                   href={`#/runs/${run.id}`}
-                  className="inline-flex min-h-11 items-center font-medium text-accent underline"
+                  className="inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] font-medium text-accent underline"
                 >
                   {run.journeyName}
                 </a>
@@ -144,7 +158,7 @@ export function OverviewPage() {
                 >
                   <a
                     href={`#/visual-changes/${c.id}`}
-                    className="inline-flex min-h-11 items-center font-medium text-accent underline"
+                    className="inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] font-medium text-accent underline"
                   >
                     {journeyName}, step {c.candidate.stepPosition}
                   </a>
@@ -155,9 +169,36 @@ export function OverviewPage() {
           )}
         </Panel>
         <Panel title="Accessibility overview">
-          <NotAvailable>
-            No accessibility scans have been run. Scanning is planned for Day 7.
-          </NotAvailable>
+          {scannedRuns.length === 0 ? (
+            <NotAvailable>
+              No accessibility scans have been run. Tick “Include accessibility scan” when
+              you run a journey.
+            </NotAvailable>
+          ) : (
+            <ul className="divide-y divide-border">
+              {scannedRuns.slice(0, 5).map((run) => (
+                <li
+                  key={run.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm sm:px-5"
+                >
+                  <a
+                    href={`#/accessibility/${run.id}`}
+                    className="inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] font-medium text-accent underline"
+                  >
+                    {run.journeyName}
+                  </a>
+                  <span className="text-muted">
+                    {run.accessibility
+                      ? SCAN_STATUS_LABELS[run.accessibility.status]
+                      : ''}
+                    {run.accessibility?.counts
+                      ? `: ${run.accessibility.counts.violationRules} rules with violations`
+                      : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
       </div>
     </div>

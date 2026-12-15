@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TestRun } from '../../../shared/types.ts';
 import type { RunVisual, StepVisual } from '../../../shared/visual.ts';
 import { ApiError, compareRun, getRunVisual } from '../../api/client';
@@ -78,7 +78,7 @@ export function VisualSection({ run }: { run: TestRun }) {
 
   return (
     <section aria-labelledby="visual-heading" className="space-y-3">
-      <h2 id="visual-heading" className="text-base font-semibold">
+      <h2 id="visual-heading" tabIndex={-1} className="text-base font-semibold">
         Visual comparison
       </h2>
       {loaded.status === 'loading' ? (
@@ -123,6 +123,8 @@ export function VisualSection({ run }: { run: TestRun }) {
   );
 }
 
+const reviewTriggerId = (stepId: string) => `review-trigger-${stepId}`;
+
 function Body({
   run,
   visual,
@@ -141,6 +143,20 @@ function Body({
   onApproved: () => void;
 }) {
   const canCompareAny = visual.steps.some((s) => s.canCompare);
+  // When a review closes, put keyboard focus back on the button that opened it.
+  const lastReviewed = useRef<string | null>(null);
+  useEffect(() => {
+    if (reviewing !== null) {
+      lastReviewed.current = reviewing;
+      return;
+    }
+    const id = lastReviewed.current;
+    if (id === null) return;
+    lastReviewed.current = null;
+    const trigger = document.getElementById(reviewTriggerId(id));
+    // After an approval the step may no longer offer the button: fall back to the section heading.
+    (trigger ?? document.getElementById('visual-heading'))?.focus();
+  }, [reviewing]);
   return (
     <>
       <p className="text-sm font-medium">
@@ -238,7 +254,12 @@ function Row({
       ) : null}
       <div className="flex flex-wrap gap-2">
         {step.canApprove && !reviewing ? (
-          <button type="button" onClick={startReview} className={buttonSecondary}>
+          <button
+            type="button"
+            id={reviewTriggerId(step.stepId)}
+            onClick={startReview}
+            className={buttonSecondary}
+          >
             {baseline ? 'Review to replace baseline' : 'Review to approve as baseline'}
             <span className="sr-only"> for step {step.position}</span>
           </button>
