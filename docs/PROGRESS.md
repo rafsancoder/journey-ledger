@@ -5,7 +5,7 @@
 **Intended milestone.** Integration testing, reliability fixes and usability repairs for the existing
 local MVP. No new product features.
 
-**Status: implemented and verified; awaiting owner approval before commit and push.**
+**Status: implemented, verified, approved by owner and pushed** to `origin/main`.
 
 **Readiness verdict: ready for Day 10 with clearly documented minor limitations.** No blocking
 defect remains open. This is not a claim that the application is production-ready, fully secure or
@@ -55,7 +55,7 @@ errors); restarted the service and found the project, journey, 3 runs, 4 compari
 
 ### Commit SHA
 
-Not committed yet (awaiting owner approval).
+`3a9d7008f9742dbfed4196697a8d3c64852bb962` (`day-09: fix integration issues and verify core workflows`).
 
 ### Next planned milestone
 
