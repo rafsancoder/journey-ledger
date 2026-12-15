@@ -1,0 +1,52 @@
+# Changelog
+
+Format: newest first. Dates are real calendar dates (UTC).
+
+## 0.1.0 - 2026-12-15 (first release candidate, local use only)
+
+First tagged version. Everything below was built over ten separate daily milestones (see
+[docs/PROGRESS.md](docs/PROGRESS.md)); nothing in this list is a placeholder.
+
+### Added
+
+- **Projects and journeys**: create and edit projects (a name and an approved local base URL)
+  and journeys (ordered steps: Navigate, Click, Assert text) at a desktop or mobile-sized window.
+- **Runner**: executes a saved journey in headless Chromium through Playwright, against
+  loopback origins that the person starting the service approved. One run at a time, with
+  time limits; a failed step skips the rest.
+- **Run results**: per-step results saved with the project and journey as they were when the run
+  started; survive refresh and restart; a run left unfinished by a crash becomes Interrupted.
+- **Screenshot evidence**: one PNG per executed step, plus a failure screenshot.
+- **Visual baselines and comparison**: baselines are created only by an explicit review and
+  approval, are versioned, and are scoped by journey definition, step and viewport. Pixel
+  comparison (pixelmatch) produces baseline, current and difference images.
+- **Accessibility scan**: optional axe-core scan of the final page (main document, WCAG A and AA
+  rule tags), reported separately from the journey result.
+- **Evidence reports**: a ZIP with `index.html`, `report.md`, `manifest.json` and the images,
+  built only from recorded data and viewable offline.
+- **Demo**: a deterministic synthetic website, `npm run demo:seed`, `demo:theme` and `demo:a11y`
+  switches, a step-by-step [demo guide](docs/DEMO.md) and [screenshots](docs/images/README.md).
+
+### Verified
+
+See [docs/VALIDATION.md](docs/VALIDATION.md) (Day 10): typecheck, lint, format, 323 tests, the
+production build, `npm audit`, a clean `npm ci` checkout and a scripted run of the demo
+workflow in real Chromium, on Windows 11 with Node 26.15.0.
+
+### Known limitations
+
+Chromium only; three step types; one run at a time; screenshots show the visible viewport only;
+one accessibility scan per run, automated and partial; no deletion of projects, journeys or runs;
+single user and single process; tested on one operating system. The full list is in the
+[README](README.md#known-limitations).
+
+### Data compatibility
+
+Data file version 3. Versions 1 and 2 are still read, and the first save upgrades the file. There
+is no earlier release, so no migration is needed. Keep a copy of your `data` folder before
+updating.
+
+### Licence
+
+MIT, as in [LICENSE](LICENSE). The decision is still recorded as "proposed" in D-006 and needs the
+owner's confirmation.

@@ -1,5 +1,58 @@
 # Progress log
 
+## Day 10: 2026-12-15
+
+**Intended milestone.** Final documentation, real screenshots, a repeatable demo and a first
+release candidate (0.1.0). No new product features.
+
+**Status: implemented; verification results are in [VALIDATION.md](VALIDATION.md) (Day 10).** The
+tested commit SHA is recorded in the draft release and the handoff, not in a tracked file.
+
+### Starting assessment
+
+- Evidence from Day 9: 323 tests, a clean `npm ci` copy, the full workflow in real Chromium.
+- Repository facts checked: branch `main`, remote `https://github.com/rafsancoder/journey-ledger.git`
+  (private, MIT shown by GitHub), no tags, no releases, no CI configuration, `package.json` version
+  `0.0.1` and `private: true`, `LICENSE` is MIT with copyright holder `rafsancoder`.
+- No release-blocking defect was known. The documented limitations from Day 9 stay as limitations.
+
+### What changed
+
+- Version `0.0.1` to `0.1.0` with `npm version 0.1.0 --no-git-tag-version` (`package.json` and
+  both version fields in `package-lock.json`). `private: true` stays (the package is not meant for npm).
+- README rewritten at the top: what the tool is for, a concrete example, a screenshot, and honest
+  status; added "How it runs" (architecture diagram, stop/restart, updating and keeping data,
+  tested environment) and a troubleshooting table of problems that were actually reproduced.
+  A garbled status paragraph (control characters from an earlier edit) was removed.
+- New [DEMO.md](DEMO.md) with the eleven-step walk-through; every expected observation was taken
+  from a real run, and the facts that differ between runs (scan counts, pixel counts) were
+  re-read from the saved data.
+- Five real screenshots in `docs/images/` with a provenance note
+  ([images/README.md](images/README.md)).
+- `CHANGELOG.md`, [RELEASE_NOTES_0.1.0.md](RELEASE_NOTES_0.1.0.md) and
+  [PORTFOLIO.md](PORTFOLIO.md).
+
+### How the screenshots were captured
+
+A script in the scratch folder (not in the repository) drove the real web app in headless
+Chromium through the demo guide on an empty, isolated data file, so every image is from a run
+made that day. One image (the comparison page) was re-taken from the same saved state because
+the first capture was taken before the three images had finished loading; the saved data and the
+run were the same. The exported-report image was taken by opening the extracted ZIP from disk
+with network requests blocked: 9 images loaded, 0 scripts, 0 external requests.
+
+### Findings
+
+- No defect that blocks install, the demo or truthful reporting was found, so no source code was
+  changed. History survived a restart (3 runs, 1 report, visual state) when the service was
+  started again on the same data file.
+- Not fixed, documented: CI does not exist; macOS and Linux are untested; licence is still
+  "proposed".
+
+### Remaining work (not started)
+
+See [PORTFOLIO.md](PORTFOLIO.md) for the five prioritised improvements.
+
 ## Day 9: 2026-12-15
 
 **Intended milestone.** Integration testing, reliability fixes and usability repairs for the existing

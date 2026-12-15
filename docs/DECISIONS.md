@@ -630,6 +630,16 @@ a concurrency model for a risk that was not reproduced with real input. Revisit 
 A timer is never presented as proof that work stopped: the run time limit closes the browser, which
 is what actually stops the page work.
 
+## D-032: Release 0.1.0 is a draft prerelease; no CI, no publication (Day 10)
+
+**Decision.** Version 0.1.0 (first tagged version, no conflicting history). It is published only as a
+GitHub **draft prerelease** targeting the verified commit, so nothing becomes public until the owner
+clicks Publish. The package stays `private: true`. No CI workflow is added today: it would be new
+infrastructure, and a workflow that has never been run on a second operating system would be an
+unverified claim. The licence stays MIT as in `LICENSE`, but D-006 remains "Proposed" until the owner
+confirms it. Screenshots in the repository are curated synthetic captures with a provenance note;
+runtime data and reports stay git-ignored.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```
