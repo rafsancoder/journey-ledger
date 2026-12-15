@@ -74,3 +74,6 @@ autonomous replacement for their judgement.
 - Day 10 rule: documentation images are real captures of the running app with a provenance note;
   never edit, compose or relabel them, and never commit runtime data. Record the tested commit in the
   release, not by repeatedly editing a tracked file.
+- Day 11 rule: verify release workflows with the **default** data location inside the repository, not only
+  an isolated folder elsewhere (a Windows dev-server file watcher broke report export there). An AI
+  walkthrough is not user evidence; never write that users found something intuitive without a real session.

@@ -12,6 +12,10 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
+    // The service writes screenshots and reports under ./data. Vite must not watch them: on Windows
+    // a watched folder cannot be renamed (the report is published by renaming its temp folder:
+    // EPERM), and every written report page would reload the browser. (Day 11, finding F-01.)
+    watch: { ignored: ['**/data/**', '**/.journeyledger/**', '**/evidence/**'] },
     // The browser only ever talks to this origin; Vite forwards /api to the local service.
     proxy: { '/api': { target: `http://127.0.0.1:${apiPort}` } },
   },

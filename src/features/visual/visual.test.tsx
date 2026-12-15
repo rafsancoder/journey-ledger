@@ -134,6 +134,26 @@ const open = (hash: string) => {
 };
 
 describe('run details: approving a baseline', () => {
+  it('jumps to a section of a long run page and moves keyboard focus there (Day 11)', async () => {
+    const { run } = await makeRun(WHITE);
+    open(`#/runs/${run.id}`);
+    const nav = await screen.findByRole('navigation', { name: 'Sections of this run' });
+    fireEvent.click(within(nav).getByRole('button', { name: 'Evidence report' }));
+    const heading = await screen.findByRole('heading', { name: 'Evidence report' });
+    expect(document.activeElement).toBe(heading);
+  });
+
+  it('explains why the compare button is unavailable before any baseline exists (Day 11)', async () => {
+    const { run } = await makeRun(WHITE);
+    open(`#/runs/${run.id}`);
+    const compare = await screen.findByRole('button', {
+      name: 'Compare run with baselines',
+    });
+    expect(compare.hasAttribute('disabled')).toBe(true);
+    const reason = screen.getByText(/Nothing to compare yet/);
+    expect(compare.getAttribute('aria-describedby')).toBe(reason.id);
+  });
+
   it('shows an unreviewed screenshot, reviews it, and approves only after confirmation', async () => {
     const { run } = await makeRun(WHITE);
     open(`#/runs/${run.id}`);

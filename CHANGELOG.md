@@ -2,6 +2,23 @@
 
 Format: newest first. Dates are real calendar dates (UTC).
 
+## Unreleased
+
+Not part of the 0.1.0 draft release (which targets commit d1020cf).
+
+### Fixed
+
+- Generating a report failed on Windows with `EPERM` when the data folder was inside the repository and the app ran through `npm run dev` (the dev server watched the folder).
+
+### Changed
+
+- The project form lists the addresses the service can run and warns when a saved project cannot be run.
+- The run page explains why "Compare run with baselines" is unavailable and has "Jump to" buttons for its sections.
+
+### Added
+
+- [docs/USER_TESTING.md](docs/USER_TESTING.md): a pilot feedback session guide with a blank observation template.
+
 ## 0.1.0 - 2026-12-15 (first release candidate, local use only)
 
 First tagged version. Everything below was built over ten separate daily milestones (see

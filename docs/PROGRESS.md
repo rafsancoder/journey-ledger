@@ -1,5 +1,91 @@
 # Progress log
 
+## Day 11: 2026-12-15
+
+**Intended milestone.** Evaluate the first-use experience, fix up to three demonstrated usability
+problems, and prepare a feedback session. No new product features.
+
+**Status: internal walkthrough completed; external feedback pending.** No human session has
+happened. Nothing here shows that a new person finds the interface intuitive.
+
+### Evaluation set-up
+
+- Starting point: `main` at `d1020cf` (the Day 10 candidate; the draft release `v0.1.0` still targets
+  it and **does not contain today's changes**).
+- **Internal engineering walkthrough** by the AI that built the product, so it is _not_ an unfamiliar
+  participant. A fresh browser context, an empty isolated data file (`data/demo/...`, git-ignored),
+  synthetic demo data only, the documented commands. The user's real `data/journeyledger.json` was
+  checked before and after (same size and modified date).
+- Working assumption for the audience (not validated): a developer or testing student who has never
+  used JourneyLedger.
+- Environment: Windows 11, Node 26.15.0, Chromium 160.0.8195.19 headless, 1280 x 900 window.
+
+### Assistance log (internal walkthrough)
+
+| Need                                                                                         | Where                                                                                                                                           |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prior knowledge of the product, its routes (`#/visual-changes`), test ids and the demo steps | Throughout. The reviewer is not a newcomer; this limits what the walkthrough can show.                                                          |
+| A guessed URL (`#/visual`)                                                                   | One guess that was a 404; the sidebar link was the real path. Not counted as a defect.                                                          |
+| Source and log inspection                                                                    | **Only after** F-01 failed, to find why (Vite's log showed it watching the report folder). Everything else was observed without reading source. |
+| An undocumented command                                                                      | None. The README and demo guide commands worked as written (see F-01 for the one failing step).                                                 |
+
+### Task outcomes (internal walkthrough only)
+
+| Scenario                        | Outcome                                                                                                                                                                                                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A. Run and understand a journey | Completed with assistance (prior product knowledge). Starting action, validation messages, result, failure explanation and per-step screenshots were all present. Progress: the run page opened on "Loading the run…" and showed the finished result after 2.4 s for the demo journey (measured once). |
+| B. Understand a visual change   | Completed with assistance (prior knowledge). Approval is a deliberate review-and-confirm step naming project, journey, step and viewport; baseline version is shown (`v1`); functional and visual results are separate. One unexplained disabled button (F-03).                                        |
+| C. Review and share evidence    | **Not completed** at first: report export failed (F-01). Completed with assistance after the fix: findings, ZIP, extraction and offline opening worked (9 images, 0 scripts, 0 external requests in the Day 10 check).                                                                                 |
+
+### Findings
+
+Evidence source for all rows: **internal walkthrough observation** unless marked. "Why" is stated
+separately and is the reviewer's explanation, not a user's.
+
+| ID   | Scenario | Observed (what happened)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Reproduce                                                                                                                                         | Consequence                                                                            | Severity | Correction                                                                                                                                        | After the correction                                                                                                                                                                                                               |
+| ---- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F-01 | C        | **Generate report failed**: "The report could not be written (EPERM: operation not permitted, rename …/reports/.tmp-… -> …)" (HTTP 500), and the open page reloaded. Reproduced 2 of 2 times before the fix, with the data folder inside the repository as the demo guide documents (`data/demo/...`) and `npm run dev` on Windows. Day 10's check used a data file _outside_ the repository and missed it. Why (explained after inspecting the log): Vite's dev server watches the repository, including `data/`, and Windows will not rename a watched folder. | `$env:JOURNEYLEDGER_DATA_FILE="data/demo/journeyledger.json"`, `npm run dev`, `npm run demo:seed`, run a journey, open it, press Generate report. | The export task could not be completed with the documented set-up. Blocker.            | High     | `server.watch.ignored` for `data`, `.journeyledger` and `evidence` in `vite.config.ts`.                                                           | Same steps: report created (HTTP 201) 4 of 4 times; the full demo workflow (approve, compare, change, scan, report) passed from the in-repository data folder. Not covered by an automated test (needs a running Vite on Windows). |
+| F-02 | A        | The project form's own example, `http://localhost:3000`, creates a project that **cannot be run**; the reason ("not an approved target") first appears on the journey list, after also creating a journey. The form said nothing about approved addresses.                                                                                                                                                                                                                                                                                                       | Test Journeys is empty: Create your first project, use the example URL, create a journey, open the list.                                          | A person following the form's example reaches a disabled Run button two steps later.   | Medium   | The form lists the addresses the service can run, and after saving shows "This project cannot be run yet" with the reason and the README pointer. | Both verified in the real app; regression test added (workflow test, both cases).                                                                                                                                                  |
+| F-03 | B        | **"Compare run with baselines"** is a prominent, disabled button with no explanation when no baseline exists (it gave no hint and no way to ask why).                                                                                                                                                                                                                                                                                                                                                                                                            | Run a journey for the first time, open the run, read the Visual comparison section.                                                               | Reader cannot tell if comparison is broken or not yet possible.                        | Medium   | A line under the button says what is missing and the next step; the button points to it with `aria-describedby`.                                  | Verified in the real app; regression test added.                                                                                                                                                                                   |
+| F-04 | C        | The **Generate report** button is 3,503 px down a 3,684 px page (about four screens at 900 px) with no way to jump. Whether people miss it is **untested**.                                                                                                                                                                                                                                                                                                                                                                                                      | Run any journey with an accessibility scan, measure.                                                                                              | Evidence export depends on scrolling to the bottom.                                    | Low      | "Jump to" buttons (Steps, Visual comparison, Accessibility, Evidence report) that scroll and move keyboard focus to the heading.                  | Verified in the real app (focus lands on the report heading); regression test added. Does it help a real person? Still a **hypothesis**.                                                                                           |
+| F-05 | B        | After approving, a step reads "Cannot be approved: This screenshot is already the active baseline (v1)", which sounds like an error.                                                                                                                                                                                                                                                                                                                                                                                                                             | Approve step 1, read the step.                                                                                                                    | Possible misreading.                                                                   | Low      | Not changed: backlog.                                                                                                                             | –                                                                                                                                                                                                                                  |
+| F-06 | C        | The findings page shows about a screen of scan metadata (page, checkpoint, tags, scope, budget) before the summary and the violations list.                                                                                                                                                                                                                                                                                                                                                                                                                      | Open any findings page.                                                                                                                           | The finding itself is below the fold at 900 px. Whether that matters is **untested**.  | Low      | Not changed: backlog.                                                                                                                             | –                                                                                                                                                                                                                                  |
+| F-07 | B        | The controlled visual change (`npm run demo:theme -- changed`) is a terminal command; there is no control in the application.                                                                                                                                                                                                                                                                                                                                                                                                                                    | –                                                                                                                                                 | A participant cannot trigger it; the facilitator must. By design for a synthetic demo. | Info     | Documented in the user-testing guide (facilitator step).                                                                                          | –                                                                                                                                                                                                                                  |
+
+Not a finding: the empty states on every page named a clear next action, validation messages kept
+the input and said what to fix, a failed run named the failing step and the text actually found, and
+the "functional checks passed · visual review incomplete" wording kept the categories apart.
+These observations come from one reviewer who knows the product.
+
+### What changed
+
+- `vite.config.ts`: do not watch the runtime data folders (F-01).
+- Project form: runnable-address hint and "cannot be run yet" notice (F-02).
+- Run page: reason for the unavailable compare button (F-03); "Jump to" section buttons (F-04).
+- Three regression tests (326 tests in all). New [USER_TESTING.md](USER_TESTING.md).
+- Count: three usability improvements (F-02 to F-04) plus one prerequisite defect (F-01), which
+  blocked the walkthrough and is therefore outside the "up to three" limit.
+
+### Correction to Day 10
+
+The Day 10 handoff said the demo workflow was verified and that no defect was found. It was
+verified with data **outside** the repository, so the in-repository default (and the documented
+demo path) failed at report generation (F-01). The draft release `v0.1.0` targets `d1020cf`,
+which has that defect: update the draft before publishing it.
+
+### Backlog (prioritised, none started)
+
+1. Run the feedback session with real participants ([USER_TESTING.md](USER_TESTING.md)); re-rank this list.
+2. F-05 and F-06 wording and layout.
+3. Report generation should survive a watched or briefly locked folder on its own (retry or copy
+   fallback), so a data folder placed anywhere under a watcher cannot break export.
+4. The remaining Day 10 backlog (CI on more than one OS, more step types, deletion, run cancel, Git revision).
+
+### Remaining questions
+
+Whether the audience assumption holds; whether people find the scan checkbox and the report button
+unaided; whether "unreviewed" and "visual change" mean to a newcomer what the interface intends.
+
 ## Day 10: 2026-12-15
 
 **Intended milestone.** Final documentation, real screenshots, a repeatable demo and a first
