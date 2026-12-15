@@ -6,8 +6,8 @@
 start one saved journey and wait, and read an existing run, with human and JSON output, exit codes and bounded
 waiting, tested and covered by the existing CI.
 
-**Status:** implemented and verified locally; the GitHub Actions result for the delivered commit is recorded in
-[VALIDATION.md](VALIDATION.md). Day 11 status is unchanged: internal walkthrough completed; external feedback pending.
+**Status:** implemented and verified locally and on GitHub Actions (run 49649569734 on commit `1a2db28`, details in
+[VALIDATION.md](VALIDATION.md)). Day 11 status is unchanged: internal walkthrough completed; external feedback pending.
 
 **Starting point.** No CLI existed (only `scripts/dev.mjs` and the seed/theme helpers). The API already provided
 everything needed: `GET /api/projects`, `/api/journeys?projectId=`, `/api/runner` (limits, including `runMs`),
@@ -26,7 +26,7 @@ read fails, never "no differences". The accessibility line is "not requested" un
 **Release candidate.** The `v0.1.0` draft still targets `81ba93e` and does not contain Day 12 or Day 13. Nothing was
 published or retargeted.
 
-**Remaining gaps.** Ctrl+C was tested in-process everywhere and against a real child process only on Linux (CI);
+**Remaining gaps.** Ctrl+C was tested in-process everywhere and against a real child process on Linux (CI, passed);
 on Windows a real console Ctrl+C was not exercised. There is no run-history command, so recovery after an unconfirmed
 start uses the web interface. No cancellation exists on the service side. Only the default Windows and Linux/Node 24
 setups were run.

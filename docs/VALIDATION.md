@@ -27,9 +27,13 @@ reads; in-process interrupt (exit 130, run id kept, no further requests, only GE
 while the start is in flight. **Child processes:** `--version`, `--help`, bad option (exit 2); the quiet npm
 invocation returns exit codes 0, 1 and 2 and clean JSON; `JOURNEYLEDGER_API_URL`.
 
-**Remote.** See the line below once recorded.
+**Remote: GitHub Actions run 49649569734** (workflow CI, event `push`, branch `main`, source commit
+`1a2db282987d19064b8dada495c88726796bfdf2`, checked out as that SHA). Every step passed: the tests ran **25 files, 359
+tests, 0 skipped** (the POSIX Ctrl+C test that is skipped on Windows ran on Linux and passed, about 0.5 s), and the
+smoke test passed including its three CLI assertions. The job took about 4 min 53 s. The failure-diagnostics upload was
+skipped, as nothing failed.
 
-**Not verified.** Ctrl+C in a real Windows console; Ctrl+C against a real child process before the CI run; macOS;
+**Not verified.** Ctrl+C in a real Windows console; macOS;
 Node versions other than 26 locally and 24 in CI; very long waits.
 
 ## Day 12: continuous integration (2026-12-15)
