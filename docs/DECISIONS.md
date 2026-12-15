@@ -663,6 +663,22 @@ browser-binary cache (little saving for the added cache surface), `playwright te
 (the existing tools suffice), retries (they would hide instability). Supersedes the "no CI" part of D-032.
 Remote verification is recorded in `docs/VALIDATION.md`.
 
+## D-035: The CLI is a thin client of the local API, with a strict exit-code contract (Day 13)
+
+**Decision.** `cli/` (run with `npm run --silent cli -- ...`) only calls the existing HTTP API; it imports shared
+pure types and helpers, never the server, store or runner, and starts no service. Exit codes: 0 confirmed pass
+(or a successful query), 1 confirmed non-pass, 2 invalid use / refused start / failed read, 3 acceptance or
+completion unconfirmed, 130 interrupted. **Why:** the service already owns browsers, the single run slot,
+persistence and origin approval; duplicating any of that would create a second source of truth. **Uncertainty is
+explicit:** the start request is sent once and never repeated; a lost answer is exit 3 with no guessed run id
+(the history is not searched); only reads are retried (5 in a row, inside the wait deadline); Ctrl+C stops the
+CLI's waiting only and says so, because the service has no cancellation and the CLI must not rewrite a record.
+**Defaults:** wait = the service's `runMs` plus 30 s, read from `/api/runner`; no scan, comparison or report is
+requested. **Validation:** every response is checked at run time and a wrong shape is never a result; the API
+address must be a bare loopback origin, redirects are refused. **Not chosen:** a server-side "wait" endpoint, a
+cancel endpoint, a run-history command, selecting by name, and a CLI library (Node's `util.parseArgs` is enough).
+`summariseEvidence` in `shared/types.ts` now takes the minimal structure it reads, so the CLI can reuse it.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```

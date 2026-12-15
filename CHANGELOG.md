@@ -4,7 +4,7 @@ Format: newest first. Dates are real calendar dates (UTC).
 
 ## Unreleased
 
-Day 11 changes are in the 0.1.0 draft release, which was retargeted to commit 81ba93e on 2026-12-15. Day 12 changes (CI) are not: they were committed after that target.
+Day 11 changes are in the 0.1.0 draft release, which was retargeted to commit 81ba93e on 2026-12-15. Day 12 (CI) and Day 13 (CLI) changes are not: they were committed after that target.
 
 ### Fixed
 
@@ -17,6 +17,7 @@ Day 11 changes are in the 0.1.0 draft release, which was retargeted to commit 81
 
 ### Added
 
+- A local command-line interface (`npm run --silent cli -- projects list | journeys list | run | status`, with `--json`, bounded waiting and documented exit codes); see README, "Command-line interface". The CI smoke test also exercises it.
 - [GitHub Actions workflow](.github/workflows/ci.yml) running type check, lint, formatting, tests, build and a Chromium smoke test (`npm run smoke`); see README, "Continuous integration".
 - [docs/USER_TESTING.md](docs/USER_TESTING.md): a pilot feedback session guide with a blank observation template.
 

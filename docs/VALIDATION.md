@@ -2,6 +2,36 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 13: command-line interface (2026-12-15)
+
+**Local (Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19).**
+
+| Check                                                                                       | Result                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check` (type check, lint, format, all tests)                                       | Passed: 25 files, **358 passed, 1 skipped** (359). The skip is the POSIX-only Ctrl+C child-process test                                                                                |
+| `npx vitest run cli`                                                                        | 32 passed, 1 skipped, about 17 s: pure parsing; scripted fake service; real service + real Chromium; real child processes                                                              |
+| Mutation check: exit code for "unconfirmed" changed 3 to 1 in `commands.ts`, then restored  | 6 CLI tests failed as they should; passed again after restoring                                                                                                                        |
+| `npm run build`                                                                             | Passed                                                                                                                                                                                 |
+| `npm run smoke` (now also runs the CLI against the real processes)                          | Passed: 16 assertions including `cli: run ... exited 0` and `cli: status ... "passed"`                                                                                                 |
+| Real CLI by hand against the real service and demo (spare ports 48787 and 44180, temp data) | Passing journey: exit 0, 2.8 s total through `npm run --silent cli --`; failing journey: exit 1; `status`: exit 0; down service: exit 2 with the start command; missing option: exit 2 |
+| `--json` through the quiet npm wrapper                                                      | stdout parsed as one JSON object (no npm banner); progress lines went to stderr                                                                                                        |
+
+What the tests prove, by kind. **Real** (service, run manager, Chromium, demo site): a passing run is exit 0 and the
+saved run agrees; a failing journey is exit 1 and is reported as failed with its failed step; a second start while a run
+is active is a confirmed `run_busy` rejection (exit 2); `status` of a finished run. **Real service with a simulated
+browser launcher** (to hold the run open): a wait deadline gives exit 3, leaves the saved run `running`, and the service
+later finishes it as `error`, which the CLI then reads. **Scripted fake service:** a lost start answer (socket
+destroyed) is exit 3 with exactly one POST and no history lookup; a malformed acceptance; busy and missing resources;
+redirect refusal; wrong-shape bodies; a request that never answers cannot outlive the waiting time; retries of safe
+reads; in-process interrupt (exit 130, run id kept, no further requests, only GET and one POST ever sent); interrupt
+while the start is in flight. **Child processes:** `--version`, `--help`, bad option (exit 2); the quiet npm
+invocation returns exit codes 0, 1 and 2 and clean JSON; `JOURNEYLEDGER_API_URL`.
+
+**Remote.** See the line below once recorded.
+
+**Not verified.** Ctrl+C in a real Windows console; Ctrl+C against a real child process before the CI run; macOS;
+Node versions other than 26 locally and 24 in CI; very long waits.
+
 ## Day 12: continuous integration (2026-12-15)
 
 **Local (Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19).**
