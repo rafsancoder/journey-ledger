@@ -11,6 +11,7 @@ Local results (CI result for the pushed commit is recorded below only after that
 - **Mutation checks.** Pointing the preview call at the apply route failed 4 CLI tests; disabling the untrimmed-text rejection failed 2 format tests; both restored and re-run green.
 - **Manual end-to-end** with real processes on spare ports and a temporary data folder: export (exit 0), second export to the same file (exit 2, file unchanged), preview (exit 0, destination had 0 journeys afterwards), apply (exit 0, journey created), run of the new id (exit 0, PASSED, 3 of 3 steps). The service and demo processes started for it were stopped by process id.
 - `npm run smoke` now also exports, previews, applies and runs the copy: 20 assertions passed locally.
+- **CI (inspected):** run [49661987414](https://github.com/rafsancoder/journey-ledger/actions/runs/49661987414) for source commit `08e7c416614f14287fa2e30970a153b06e70ff62` concluded **success**: every step passed (type check, lint, format, tests: 29 files, 409 passed, 0 skipped on Linux; build; smoke: 20 assertions, PASSED). This is the run of the Day 14 source commit only; the later docs commit is a separate run.
 - Not verified: Windows console Ctrl+C; behaviour of an imported journey against an application other than the demo.
 
 ## Day 13: command-line interface (2026-12-15)

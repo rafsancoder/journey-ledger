@@ -5,8 +5,7 @@
 **Intended milestone.** Export one saved journey to a portable JSON file; preview an import into an explicitly
 chosen project without saving anything; apply it to create one new journey; run that journey separately.
 
-**Status:** implemented and verified locally; the GitHub Actions result for the delivered commit is recorded in
-[VALIDATION.md](VALIDATION.md). Day 11 status is unchanged: internal walkthrough completed; external feedback pending.
+**Status:** complete. Source commit `08e7c41` passed GitHub Actions run 49661987414 (details in [VALIDATION.md](VALIDATION.md)). Day 11 status is unchanged: internal walkthrough completed; external feedback pending.
 
 **Starting point (inspected, not assumed).** No export or import existed. The editor's validation
 (`shared/validation.ts`) **trims** text before saving, journey names are **not unique**, `createJourney` already
