@@ -88,3 +88,4 @@ autonomous replacement for their judgement.
 - Day 14 rule: portable journey files hold the definition only (no ids, times, addresses or evidence) and are validated
   strictly by `shared/journeyFile.ts` on the service as well as in the CLI. Preview must never write; apply sends once and
   creates one new journey through the store's atomic `createJourney`. Commit only synthetic example files, never real exports.
+- Day 15 rule: `examples/ci-import-run/run.mjs` may use only the CLI and HTTP API. Keep its exit codes aligned with the CLI (0/1/2/3/130), never treat an unconfirmed outcome as success or as a journey failure, and keep `example-out/` uncommitted.

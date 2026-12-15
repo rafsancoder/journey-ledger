@@ -16,7 +16,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.config.{js,ts}', 'scripts/**', 'server/**', 'shared/**', 'cli/**'],
+    files: [
+      '*.config.{js,ts}',
+      'scripts/**',
+      'server/**',
+      'shared/**',
+      'cli/**',
+      'examples/**',
+    ],
     languageOptions: { globals: { ...globals.node } },
   },
 );

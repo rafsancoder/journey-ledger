@@ -72,6 +72,25 @@ jobs:
         timeout-minutes: 5
         run: npm run smoke -- --out smoke-out
 
+      # The documented developer example (docs/EXAMPLE_CI.md): import a committed journey file and run it
+      # through the public CLI and API. Its exit status is the step's status (0 pass, 1 journey failed,
+      # 2 setup or verification error, 3 unconfirmed, 130 interrupted); nothing here hides a failure.
+      - name: Example - import and run a journey
+        id: example
+        timeout-minutes: 6
+        run: npm run example:ci -- --out example-out/ci-import-run
+
+      # Uploaded whether the example passed or failed, whenever the step ran. If it produced no files
+      # the upload step warns instead of pretending: see "How to inspect a failed CI run" in the guide.
+      - name: Upload example diagnostics
+        if: always() && steps.example.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: example-ci-import-run
+          path: example-out/ci-import-run/
+          if-no-files-found: warn
+          retention-days: 7
+
       # Only these two folders are uploaded, and only when something failed.
       - name: Upload diagnostics
         if: failure()

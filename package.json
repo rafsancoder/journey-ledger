@@ -27,6 +27,7 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "smoke": "node scripts/smoke.mjs",
+    "example:ci": "node examples/ci-import-run/run.mjs",
     "cli": "node cli/main.ts"
   },
   "dependencies": {
