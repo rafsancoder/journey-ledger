@@ -85,3 +85,6 @@ autonomous replacement for their judgement.
 - Day 13 rule: the CLI (`cli/`) is a client of the HTTP API only. It sends the start request once and never repeats it,
   never guesses a run id, never claims cancellation, and treats any response of the wrong shape as a failure. Keep its
   exit-code contract (0, 1, 2, 3, 130) and its `--json` envelope in step with the README.
+- Day 14 rule: portable journey files hold the definition only (no ids, times, addresses or evidence) and are validated
+  strictly by `shared/journeyFile.ts` on the service as well as in the CLI. Preview must never write; apply sends once and
+  creates one new journey through the store's atomic `createJourney`. Commit only synthetic example files, never real exports.

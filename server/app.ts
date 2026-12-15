@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import type { ApiErrorBody } from '../shared/types.ts';
 import { summariseRun } from '../shared/types.ts';
+import { applyImport, exportJourney, previewImport } from './journeyImport.ts';
 import { isLoopbackHostname } from '../shared/validation.ts';
 import type { RunManager } from './runner/runManager.ts';
 import { RunnerBusyError, RunRejectedError } from './runner/runManager.ts';
@@ -247,6 +248,36 @@ async function route(
     });
     res.end(file.bytes);
     return;
+  }
+
+  // Journey definitions (Day 14). Export reads one journey; import preview reads only; apply creates one.
+  //   GET  /api/journeys/:id/export          the portable file for one saved journey
+  //   POST /api/journey-imports/preview      { projectId, document }  validate and describe, saves nothing
+  //   POST /api/journey-imports/apply        { projectId, document }  create one new journey
+  if (
+    resource === 'journeys' &&
+    idPart !== undefined &&
+    extra.length === 1 &&
+    extra[0] === 'export'
+  ) {
+    if (method !== 'GET') return methodNotAllowed(['GET']);
+    return sendJson(res, 200, await exportJourney(store, idPart));
+  }
+  if (
+    resource === 'journey-imports' &&
+    (idPart === 'preview' || idPart === 'apply') &&
+    extra.length === 0
+  ) {
+    if (method !== 'POST') return methodNotAllowed(['POST']);
+    const importContext = {
+      store,
+      approvedOrigins: runner.info().approvedOrigins,
+      maxRunnableSteps: runner.info().limits.maxSteps,
+    };
+    const body = await readJsonBody(req);
+    return idPart === 'preview'
+      ? sendJson(res, 200, await previewImport(importContext, body))
+      : sendJson(res, 201, await applyImport(importContext, body));
   }
 
   if (extra.length > 0) throw new HttpError(404, 'not_found', 'Not found.');

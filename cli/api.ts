@@ -364,3 +364,107 @@ export function parseVisual(json: unknown): VisualView | undefined {
 }
 
 export const isTerminal = (status: RunStatus): boolean => status !== 'running';
+
+// ------------------------------------------------------------------ journey import (Day 14)
+
+export interface ImportStepView {
+  position: number;
+  type: string;
+  path?: string;
+  resolvedUrl?: string | null;
+  selector?: string;
+  expectedText?: string;
+}
+
+export interface ImportView {
+  mode: 'preview' | 'apply';
+  created: boolean;
+  destination: {
+    projectId: string;
+    projectName: string;
+    baseUrl: string;
+    origin: string;
+    approvedForRuns: boolean;
+  };
+  journey: {
+    name: string;
+    description: string | null;
+    viewport: Viewport;
+    stepCount: number;
+    id?: string;
+    createdAt?: string;
+  };
+  steps: ImportStepView[];
+  sameNameJourneys: { id: string; name: string }[];
+  warnings: { code: string; message: string }[];
+}
+
+/** The service's answer to a preview (`expect` = 'preview') or an apply ('apply'). */
+export function parseImport(
+  json: unknown,
+  expect: 'preview' | 'apply',
+): ImportView | undefined {
+  if (!isDict(json) || json.mode !== expect || json.created !== (expect === 'apply')) {
+    return undefined;
+  }
+  const { destination, journey, steps, sameNameJourneys, warnings } = json;
+  if (!isDict(destination) || !isDict(journey)) return undefined;
+  const { projectId, projectName, baseUrl, origin, approvedForRuns } = destination;
+  if (!isString(projectId) || !isString(projectName) || !isString(baseUrl))
+    return undefined;
+  if (!isString(origin) || typeof approvedForRuns !== 'boolean') return undefined;
+  if (!isString(journey.name) || !isCount(journey.stepCount)) return undefined;
+  if (journey.viewport !== 'desktop' && journey.viewport !== 'mobile') return undefined;
+  if (journey.description !== null && !isString(journey.description)) return undefined;
+  if (
+    !Array.isArray(steps) ||
+    !Array.isArray(sameNameJourneys) ||
+    !Array.isArray(warnings)
+  ) {
+    return undefined;
+  }
+  const stepViews: ImportStepView[] = [];
+  for (const step of steps) {
+    if (!isDict(step) || !isCount(step.position) || !isString(step.type))
+      return undefined;
+    const view: ImportStepView = { position: step.position, type: step.type };
+    if (isString(step.path)) view.path = step.path;
+    if (isString(step.resolvedUrl) || step.resolvedUrl === null)
+      view.resolvedUrl = step.resolvedUrl;
+    if (isString(step.selector)) view.selector = step.selector;
+    if (isString(step.expectedText)) view.expectedText = step.expectedText;
+    stepViews.push(view);
+  }
+  const same: { id: string; name: string }[] = [];
+  for (const item of sameNameJourneys) {
+    if (!isDict(item) || !isString(item.id) || !isString(item.name)) return undefined;
+    same.push({ id: item.id, name: item.name });
+  }
+  const notes: { code: string; message: string }[] = [];
+  for (const item of warnings) {
+    if (!isDict(item) || !isString(item.code) || !isString(item.message))
+      return undefined;
+    notes.push({ code: item.code, message: item.message });
+  }
+  const view: ImportView = {
+    mode: expect,
+    created: expect === 'apply',
+    destination: { projectId, projectName, baseUrl, origin, approvedForRuns },
+    journey: {
+      name: journey.name,
+      description: journey.description,
+      viewport: journey.viewport,
+      stepCount: journey.stepCount,
+    },
+    steps: stepViews,
+    sameNameJourneys: same,
+    warnings: notes,
+  };
+  if (expect === 'apply') {
+    if (!isString(journey.id) || !isString(journey.createdAt)) return undefined;
+    if (journey.projectId !== projectId) return undefined;
+    view.journey.id = journey.id;
+    view.journey.createdAt = journey.createdAt;
+  }
+  return view;
+}

@@ -2,6 +2,17 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 14: portable journey files (2026-12-16, Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, headless)
+
+Local results (CI result for the pushed commit is recorded below only after that run was inspected):
+
+- `npm run check` (typecheck, lint, format check, tests): 29 test files, **408 passed, 1 skipped** (the POSIX-only Ctrl+C child-process test). New: 14 format tests, 14 service tests (12 over real HTTP with a real store, 2 persistence-failure tests), 21 CLI tests. `npm run build` and `npm audit` (0 vulnerabilities) passed.
+- **Simulated vs real.** Scripted fake service: lost apply answer (exit 3, exactly one apply request, no history lookup, no id printed), Ctrl+C in flight (130), 400/500/wrong-shape answers, export write failures. The failed disk write is simulated by making the final rename fail with ENOSPC (data file byte-identical, no temp file, store still usable afterwards). **Real:** export from one project, preview into a second (data file bytes and mtime unchanged), apply (new journey and step ids, identical definition and order, source journey unchanged, no runs added), then `run` of the new id in real Chromium against the demo (exit 0, 3 screenshots); the same flow through `npm run --silent cli -- ... --json` in a child process (clean JSON, exit codes preserved).
+- **Mutation checks.** Pointing the preview call at the apply route failed 4 CLI tests; disabling the untrimmed-text rejection failed 2 format tests; both restored and re-run green.
+- **Manual end-to-end** with real processes on spare ports and a temporary data folder: export (exit 0), second export to the same file (exit 2, file unchanged), preview (exit 0, destination had 0 journeys afterwards), apply (exit 0, journey created), run of the new id (exit 0, PASSED, 3 of 3 steps). The service and demo processes started for it were stopped by process id.
+- `npm run smoke` now also exports, previews, applies and runs the copy: 20 assertions passed locally.
+- Not verified: Windows console Ctrl+C; behaviour of an imported journey against an application other than the demo.
+
 ## Day 13: command-line interface (2026-12-15)
 
 **Local (Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19).**
