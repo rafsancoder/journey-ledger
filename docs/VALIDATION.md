@@ -2,6 +2,50 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 10: commands run (2026-12-15, Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, headless)
+
+The candidate commit is the one that begins `day-10: document, verify, and prepare the initial
+release`; its full SHA is in the draft release and the handoff. Everything below was run on that
+commit, in a fresh `git clone` of it (no `node_modules`, no `data`), except where stated.
+
+| Check                                                                             | Result                                                                                                          |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `git clone` of the candidate commit, `git status`                                 | Passed: clean, nothing untracked                                                                                |
+| `npm ci` (committed lockfile)                                                     | Passed: exit 0 in 5 s, 0 vulnerabilities reported                                                               |
+| `npm run browser:install`                                                         | Passed: exit 0 (Chromium 160 was already cached on this computer, so the download itself was **not** re-tested) |
+| `npm run check` (typecheck, lint, format check, tests)                            | Passed: exit 0; 24 test files, **323 tests**, about 46 s                                                        |
+| `npm run build`                                                                   | Passed: exit 0                                                                                                  |
+| `npm audit` (working copy)                                                        | Passed: 0 vulnerabilities                                                                                       |
+| `npm run dev` + `npm run demo:seed` from the README                               | Passed: service 8787, demo 4180, web app 5173 all listening; 4 journeys seeded                                  |
+| Core workflow through the web interface in real Chromium                          | Passed, no console errors (see below)                                                                           |
+| Report ZIP extracted, opened from disk after the app was stopped, network blocked | Passed: 9 images loaded, 0 `<script>`, 0 non-file requests                                                      |
+| Stop and start again on the same data file                                        | Passed: 3 runs, 1 report, 2 baselines still present                                                             |
+| Ports 8787, 4180, 5173 after each stop                                            | Free (only processes started for this work were stopped, by process id)                                         |
+
+**Workflow detail** (isolated empty data file, demo journey "accessibility page"): run with scan
+(Passed, 2 rules with violations: `button-name`, `label`) -> 3 of 3 unreviewed -> approved steps 1 and 3
+as baselines -> unchanged run compared: 2 matched, 1 unreviewed -> `demo:theme -- changed` ->
+run with scan, compared: functional Passed, **2 changed**, 1 unreviewed; the scan now reports 3 rules
+(adds `color-contrast`) -> report generated, 7 images. The comparison used baseline version 1.
+The first (working-copy) run of the same script recorded 6,574 of 1,024,000 differing pixels
+(0.64%) for the changed steps; the clean-clone run was checked for "2 changed" but its pixel count
+was not read.
+
+**Screenshots.** Five images in `docs/images/` were viewed before being added. The comparison image
+was re-taken once because the first capture was taken before its images had loaded; see
+[images/README.md](images/README.md).
+
+**Not changed by Day 10.** No source file changed, so no regression test was added. The version
+bump touches only `package.json` and `package-lock.json`.
+
+**CI.** The repository has no workflow files (`.github` does not exist), so there is no CI result
+to inspect. This is a gap, not a pass.
+
+**Not tested.** macOS and Linux; Node versions other than 26.15.0; a first-time Chromium
+download on a computer without the cache; Firefox, Safari, real phones and screen readers; a real
+disk-full failure; two service processes on one data folder (unsupported); the Markdown report in
+a second viewer; the draft release page in a browser after creation (see the handoff).
+
 ## Day 9: commands run (2026-12-15, Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, headless)
 
 | Command                                                       | Result                                                                                                                     |

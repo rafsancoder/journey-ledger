@@ -5,7 +5,7 @@
 **Intended milestone.** Final documentation, real screenshots, a repeatable demo and a first
 release candidate (0.1.0). No new product features.
 
-**Status: implemented; verification results are in [VALIDATION.md](VALIDATION.md) (Day 10).** The
+**Status: implemented and verified on a clean clone; results are in [VALIDATION.md](VALIDATION.md) (Day 10).** The
 tested commit SHA is recorded in the draft release and the handoff, not in a tracked file.
 
 ### Starting assessment
