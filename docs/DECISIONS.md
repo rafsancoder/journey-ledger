@@ -649,6 +649,20 @@ the product, so usability stays unvalidated until a real session (see `docs/USER
 now ignores `data/`: on Windows a watched folder cannot be renamed, which broke atomic publication of reports.
 The real fix for the class of problem (export should not depend on the folder being unwatched) is in the backlog.
 
+## D-034: One small CI workflow on Linux, with a real-process smoke test (Day 12)
+
+**Decision.** One workflow (`.github/workflows/ci.yml`, check name **CI / Checks**) runs on push to `main`, on pull
+requests and by hand: `npm ci`, Chromium via the installed Playwright, type check, lint, format check, the
+existing Vitest suite (which already drives real Chromium), the build, and `npm run smoke`. Read-only token, no
+secrets, plain `pull_request` (no privileged trigger), action references pinned to full commit SHAs, one
+Ubuntu 24.04 image and Node 24 (inside `engines`). Diagnostics (`junit.xml`, smoke logs and its screenshot) are
+uploaded only on failure, for 7 days. **Why a new smoke script:** the suite starts the application in-process;
+nothing exercised the real entry points (`server/main.ts`, `server/demo/main.ts`, environment variables, approved
+origin) as separate processes. **Not chosen:** a matrix of operating systems and Node versions (scope), a
+browser-binary cache (little saving for the added cache surface), `playwright test` or a second test framework
+(the existing tools suffice), retries (they would hide instability). Supersedes the "no CI" part of D-032.
+Remote verification is recorded in `docs/VALIDATION.md`.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```
