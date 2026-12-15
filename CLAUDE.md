@@ -89,3 +89,4 @@ autonomous replacement for their judgement.
   strictly by `shared/journeyFile.ts` on the service as well as in the CLI. Preview must never write; apply sends once and
   creates one new journey through the store's atomic `createJourney`. Commit only synthetic example files, never real exports.
 - Day 15 rule: `examples/ci-import-run/run.mjs` may use only the CLI and HTTP API. Keep its exit codes aligned with the CLI (0/1/2/3/130), never treat an unconfirmed outcome as success or as a journey failure, and keep `example-out/` uncommitted.
+- Day 16 rule: the compare-runs view uses only the two runs' saved records (never the current journey, active baseline or environment), keeps unknown as unknown, never derives accessibility differences from incompatible or incomplete scans, and never says a difference proves a regression, a fix or a speed change. It must stay read-only.

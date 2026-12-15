@@ -352,6 +352,25 @@ the final state is checked; dialogs that were not open, other pages and iframes 
 engine runs in the page's own JavaScript world, so a hostile page could interfere with it (this
 tool is for pages you run locally). See D-023 to D-026 in [docs/DECISIONS.md](docs/DECISIONS.md).
 
+### Compare two runs (Day 16)
+
+**Where:** **Test Runs**, then **Compare runs** (or **Compare with another run** on a finished run's page, which preselects it as Run A). The address keeps your choice: `#/runs/compare?a=<run id>&b=<run id>`, so a refresh or a copied link shows the same pair. The page only reads saved records: opening it, swapping the runs or choosing a step never starts a run, approves a baseline, captures a screenshot or creates a record.
+
+**Which runs:** two different runs of the **same saved journey** in the same project, both finished (passed, failed, error or interrupted; a run still in progress is refused). A journey imported from a file is a new journey, so it is not compared with its source. "Run A" and "Run B" are only the two you pick: neither is a baseline. The word _baseline_ is reserved for an image you explicitly approved.
+
+**What it compares (from each run's own saved snapshot, never the journey as it is now):**
+
+- _Each run:_ result, time, viewport, step counts, recorded duration (an observation of one run, not a speed verdict).
+- _Definition:_ the same saved address, viewport and step actions as the visual-baseline matching uses (`shared/visual.ts`); name or description changes are listed as not affecting execution.
+- _Context:_ browser, Playwright, operating system, locale, time zone, colour scheme, screenshot settings. A field recorded in only one run, or in neither, is **unknown**, not "same". The tested application's version is never recorded and is always shown as not recorded.
+- _Steps:_ matched by their stable **step id**, never by position or name. A matching id is not taken as unchanged: the recorded action is compared too, so each step is _same_, _definition changed_, _moved_, or _only in A / only in B_. Outcomes are _passed_, _failed_, _skipped_, _not reached_, _not present in this run_ and _outcome unavailable_, kept apart. "Passed in A; failed in B" says the outcomes differ, not why. If ids are missing or duplicated the lists are shown separately.
+- _Screenshots:_ for the selected step only, each run's own saved image (with capture time and size, and "Failure screenshot" where it is one). Missing or unloadable images are stated, never replaced. This is **not** the baseline comparison: no pixel difference is calculated here, and each run's comparison with its own approved baseline stays on its details page.
+- _Accessibility:_ each run's recorded scan state and counts. A run without a scan is "not scanned", and a skipped, timed-out or failed scan has no counts: neither is zero findings. Violations and "needs review" are separate. Counts are subtracted only when both scans completed with the same engine version, rule profile, scope, viewport and journey step and the same executable definition; otherwise the two summaries are shown separately with the reason. Entry counts are not compared if a scan did not keep every finding. The page never says "fixed" or "new": a lower number does not show that a problem was fixed.
+
+**Limits (this version):** two runs, side by side only; no calculated image difference; no comparison across journeys or with imported copies; the cause of a difference is not determined; an active run cannot be selected.
+
+![Compare runs](docs/images/06-compare-runs.png)
+
 ### Evidence reports (Day 8)
 
 A report is **one run's recorded evidence, frozen at the moment you generate it**, written as a

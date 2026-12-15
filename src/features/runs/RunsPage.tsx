@@ -6,6 +6,8 @@ import { LoadFailure, Loading } from '../../components/LoadStates';
 import { StatusBadge } from '../../components/StatusBadge';
 import { formatDateTime, formatDuration } from '../../data/format';
 import { ScanBadge } from '../accessibility/labels';
+import { buttonSecondary } from '../../components/styles';
+import { compareHref } from '../../app/routes';
 import { evidenceNote } from './Evidence';
 
 const hasRunning = (runs: RunSummary[]) => runs.some((r) => r.status === 'running');
@@ -86,10 +88,15 @@ export function RunsPage() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted">
-        {runs.length} {runs.length === 1 ? 'run' : 'runs'}, newest first. Saved on this
-        computer.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">
+          {runs.length} {runs.length === 1 ? 'run' : 'runs'}, newest first. Saved on this
+          computer.
+        </p>
+        <a href={compareHref()} className={buttonSecondary}>
+          Compare runs
+        </a>
+      </div>
       <ul className="space-y-3">
         {runs.map((run) => (
           <RunSummaryCard key={run.id} run={run} />

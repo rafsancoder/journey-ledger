@@ -11,13 +11,14 @@ default look, an approved baseline, an unchanged run and comparison, `npm run de
 changed`, a changed run and comparison, a report). The capture script itself drove the same
 buttons a person would press; it is not part of the repository.
 
-| File                                            | Shows                                                                                                                                                    |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `01-run-results.png`                            | A finished run: Passed, step results, the first screenshot (taken after step 1)                                                                          |
-| `02-functional-pass-visual-change.png`          | The same journey after the demo's look changed: functional checks passed **and** two visual changes (6,574 of 1,024,000 pixels), step 2 still unreviewed |
-| `03-comparison-baseline-current-difference.png` | Baseline v1, the current screenshot and the generated difference image                                                                                   |
-| `04-accessibility-findings.png`                 | The scan of that run: what was scanned, the profile, and the counts (3 rules with violations, 13 passed, 50 not applicable)                              |
-| `05-exported-report-offline.png`                | `index.html` from the extracted report ZIP opened from disk with the network blocked and JourneyLedger stopped                                           |
+| File                                            | Shows                                                                                                                                                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `01-run-results.png`                            | A finished run: Passed, step results, the first screenshot (taken after step 1)                                                                                                                                                                               |
+| `02-functional-pass-visual-change.png`          | The same journey after the demo's look changed: functional checks passed **and** two visual changes (6,574 of 1,024,000 pixels), step 2 still unreviewed                                                                                                      |
+| `03-comparison-baseline-current-difference.png` | Baseline v1, the current screenshot and the generated difference image                                                                                                                                                                                        |
+| `04-accessibility-findings.png`                 | The scan of that run: what was scanned, the profile, and the counts (3 rules with violations, 13 passed, 50 not applicable)                                                                                                                                   |
+| `05-exported-report-offline.png`                | `index.html` from the extracted report ZIP opened from disk with the network blocked and JourneyLedger stopped                                                                                                                                                |
+| `06-compare-runs.png`                           | **Compare runs** (Day 16): two real saved runs of one journey (Run A passed, Run B failed after a controlled change to step 3's expected text), the step outcomes, both runs' own screenshots and the accessibility summaries (page captured at 1280 px wide) |
 
 The pixel counts and dates are from that one demonstration run; a different computer may give
 slightly different numbers (see the README limitations).

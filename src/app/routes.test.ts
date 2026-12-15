@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROUTES, hrefFor, resolveLocation } from './routes';
+import { ROUTES, compareHref, hrefFor, resolveLocation } from './routes';
 
 describe('resolveLocation', () => {
   it.each(['', '#', '#/', '/'])('treats %j as the overview list', (hash) => {
@@ -75,5 +75,44 @@ describe('ROUTES', () => {
       const built = route.id === 'overview' || route.noun !== undefined;
       expect(Boolean(route.plannedFor)).toBe(!built);
     }
+  });
+});
+
+describe('compare-runs location', () => {
+  it('reads the two run ids from the query and keeps them as written', () => {
+    expect(resolveLocation('#/runs/compare?a=run-1&b=run-2')).toMatchObject({
+      route: { id: 'runs' },
+      view: { kind: 'compare', a: 'run-1', b: 'run-2', invalid: [] },
+      title: 'Compare runs',
+    });
+    expect(resolveLocation('#/runs/compare')?.view).toEqual({
+      kind: 'compare',
+      a: null,
+      b: null,
+      invalid: [],
+    });
+    expect(resolveLocation('#/runs/compare?a=only-a')?.view).toMatchObject({
+      a: 'only-a',
+      b: null,
+    });
+  });
+
+  it('flags an invalid id instead of using or dropping it silently', () => {
+    expect(resolveLocation('#/runs/compare?a=<script>&b=ok')?.view).toEqual({
+      kind: 'compare',
+      a: null,
+      b: 'ok',
+      invalid: ['a'],
+    });
+    expect(
+      resolveLocation(`#/runs/compare?a=${'x'.repeat(65)}&b=%2e%2e`)?.view,
+    ).toMatchObject({ invalid: ['a', 'b'] });
+  });
+
+  it('builds the link back from the same two ids, and a query is not accepted elsewhere', () => {
+    expect(compareHref('a1', 'b2')).toBe('#/runs/compare?a=a1&b=b2');
+    expect(compareHref()).toBe('#/runs/compare');
+    expect(resolveLocation('#/runs/abc?x=1')).toBeUndefined();
+    expect(resolveLocation('#/projects?x=1')).toBeUndefined();
   });
 });

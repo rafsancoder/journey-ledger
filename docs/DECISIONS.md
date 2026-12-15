@@ -716,6 +716,10 @@ supplementary (documented; its failure is shown but does not change the result).
 exit status is the step's status, diagnostics are uploaded with `if: always()` for 7 days. **Not chosen:** a project CLI, retries,
 an auto-selected "latest" record, a config file for adapting the example (a documented small edit of `run.mjs` instead).
 
+## D-038: Run comparison reads the existing run record, and states only what the records support (Day 16)
+
+**Decision.** `#/runs/compare?a=&b=` is a read-only page built on `GET /api/runs` and `GET /api/runs/:id` (no new endpoint: a saved run already carries its project and journey snapshots, step results with stable ids, screenshot records and scan record). The pure model is `shared/runComparison.ts`. **Eligibility** is checked on the loaded records (same project and journey, distinct, terminal), not only in the picker, so a hand-edited link gets an explanation instead of a different run. **Steps** are aligned by step id after rejecting duplicate or empty ids, and a shared id is compared by action so a changed assertion is visible; "only in one run" and "skipped" are different outcomes. **Context** uses a three-state agreement (same, different, unknown): a value missing from both runs is unknown. **Accessibility** counts are subtracted only for completed scans with the same engine, profile, scope, viewport, checkpoint step and executable definition; entry counts only when nothing was omitted. **Not chosen:** pixel differences between Run A and B (the existing percentages belong to baseline pairs), cross-journey or imported-copy comparison, performance verdicts, "fixed/new" wording, aborting requests (stale answers are discarded by key instead). **Test pool:** the suite now runs with `maxWorkers: 4`: with one worker per core, two different real-Chromium tests failed intermittently (a CLI interrupt test and a baseline end-to-end test, both on time limits) in 2 of 3 full runs of the 465-test suite; after the change 3 of 3 full runs passed (about 62 s).
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```

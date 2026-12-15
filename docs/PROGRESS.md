@@ -1,5 +1,19 @@
 # Progress log
 
+## Day 16: 2026-12-16
+
+**Intended milestone.** A read-only dashboard view that compares two explicitly selected finished runs of the same journey.
+
+**Status:** IN PROGRESS until the pushed commit's GitHub Actions run is inspected (see VALIDATION.md). Day 11 external feedback is still pending.
+
+**Starting point (inspected).** No comparison existed. A saved run already stores everything needed: `project` and `journey` snapshots, per-step results with stable step ids and a copy of each step, screenshot records keyed by run and step id, the capture environment (browser, OS, locale and so on; the tested application's revision is always `unknown`) and the accessibility scan record (engine, profile, checkpoint, counts). `GET /api/runs` and `GET /api/runs/:id` therefore suffice and no endpoint was added. `shared/visual.ts` already has the canonical definition text, which was reused. Terminal means any status except `running`.
+
+**What was added.** `shared/runComparison.ts` (pure model), the `#/runs/compare` route and query parsing, `CompareRunsPage` (selectors, link validation, stale-answer protection), `RunComparisonView`, entry links on Test Runs and on a run's page, tests, README section, D-038, a real screenshot (`docs/images/06-compare-runs.png`).
+
+**Real demonstration.** One synthetic journey on the demo site, run twice with its journey and step ids kept, with one documented change between the runs (step 3's expected text "Task complete" to "Task NOT complete"): Run A `a5699834-2917-406e-838d-8364762172b9` passed, Run B `ecc15789-dbf0-4e8a-adbc-300c2fa447c0` failed at step 3 (the page still said "Task complete"). Run B's accessibility scan was recorded as skipped (the final page state was not reached), so no counts were compared. The page showed exactly this, including each run's own screenshot.
+
+**Remaining gaps.** Side-by-side only (no calculated image difference); no cross-journey comparison; not verified with a screen reader; the active-run case is covered by the pure model test, not by a UI test (a run cannot be held in "running" deterministically).
+
 ## Day 15: 2026-12-16
 
 **Intended milestone.** One documented command (`npm run example:ci`) that a developer can run from a fresh checkout to import a
