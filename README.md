@@ -672,6 +672,13 @@ CREATED journey f244abda-… in project Demo destination project (e6a713b9-…).
 - **Privacy.** The file holds the text you typed into the journey (see docs/JOURNEY_FILE.md); review it before
   sharing it, and do not commit personal exports. Only the synthetic example in `docs/examples` is committed.
 
+### Runnable example for CI (`npm run example:ci`)
+
+One command starts an isolated service and the synthetic demo, creates a project, previews and applies the committed
+journey file, runs the imported journey by its confirmed id, saves a summary and diagnostics under `example-out/`, and
+cleans up. Its exit code uses the CLI's numbers (0 passed, 1 journey failed, 2 setup error, 3 unconfirmed, 130 interrupted)
+and CI runs it after the smoke test. Guide: [docs/EXAMPLE_CI.md](docs/EXAMPLE_CI.md).
+
 ### Exit codes
 
 | Code  | `run`                                                                                                      | All other commands (lists, `status`, `journeys export`, `journeys import`)                           |

@@ -1,5 +1,22 @@
 # Progress log
 
+## Day 15: 2026-12-16
+
+**Intended milestone.** One documented command (`npm run example:ci`) that a developer can run from a fresh checkout to import a
+committed journey file into a new project and run it, using only the public CLI and API, with a saved summary, diagnostics and cleanup.
+
+**Status:** IN PROGRESS until the pushed commit's GitHub Actions run is inspected (see VALIDATION.md). Day 11 external feedback is still pending.
+
+**Starting point.** `scripts/smoke.mjs` already starts the processes and exercises the CLI, but it is an internal assertion script (no
+summary, no ownership proof of the ports, no report, no documented failure semantics) and it creates its journey over the API, not from the
+committed file. No developer-facing example existed, so a new one was added rather than extending smoke.
+
+**What was added.** `examples/ci-import-run/run.mjs`, its tests (`run.test.mjs`, plus a deliberately misbehaving stand-in CLI in
+`test-support/` used only by tests), `docs/EXAMPLE_CI.md`, the `example:ci` script, a CI step with an always-uploaded 7-day artifact,
+D-037. The example reuses `docs/examples/start-task.journey.json` from Day 14.
+
+**Remaining gaps.** Only the synthetic demo is covered; adapting needs a small edit of the script; not verified on macOS or from a Windows console Ctrl+C.
+
 ## Day 14: 2026-12-16
 
 **Intended milestone.** Export one saved journey to a portable JSON file; preview an import into an explicitly

@@ -24,3 +24,6 @@ Thumbs.db
 .idea/
 test-results/
 smoke-out/
+
+# Output of `npm run example:ci` (see docs/EXAMPLE_CI.md)
+example-out/

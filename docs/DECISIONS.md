@@ -700,6 +700,22 @@ same-named journeys. **Uncertainty:** `--apply` is sent once; a lost answer is e
 search. **Not chosen:** import by file path on the server, bulk import, overwrite/update by name or id, export of runs or
 evidence, a signature or checksum (nothing here defends against a malicious file beyond validation; the file is data).
 
+## D-037: One runnable CI example that only uses the public CLI and API (Day 15)
+
+**Decision.** `npm run example:ci` (`examples/ci-import-run/run.mjs`, guide `docs/EXAMPLE_CI.md`) is a plain Node script that
+starts the real entry points, creates a project over HTTP, then calls the real CLI (preview, apply, run). It imports no server
+code and never edits the data file. **Result model** mirrors the CLI: 0 passed, 1 confirmed functional failure, 2 setup or
+verification error, 3 unconfirmed, 130 interrupted; a non-zero code is never reclassified as an "expected failure". Anything
+untrustworthy from a mutating stage (empty or malformed output, unsupported `schemaVersion`, exit code that contradicts the
+envelope, timeout, signal) is _unconfirmed_, not an error and not a journey failure; the same fault in the read-only preview is
+an error. IDs come only from confirmed receipts and are re-read from the service (journey belongs to the project; run agrees
+with the CLI). **Ownership:** a service counts as ready only after its own child printed its start line, so a different program
+on the port makes the child exit ("already in use") and the example fails instead of attaching; only handles it spawned are
+stopped; only its own `jl-example-*` temp folder and a marker-proven output folder are deleted. **Evidence report** is
+supplementary (documented; its failure is shown but does not change the result). **CI:** one extra step after the smoke test, its
+exit status is the step's status, diagnostics are uploaded with `if: always()` for 7 days. **Not chosen:** a project CLI, retries,
+an auto-selected "latest" record, a config file for adapting the example (a documented small edit of `run.mjs` instead).
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```

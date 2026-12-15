@@ -26,6 +26,7 @@ export default defineConfig({
       'shared/**/*.test.ts',
       'server/**/*.test.ts',
       'cli/**/*.test.ts',
+      'examples/**/*.test.mjs',
     ],
     setupFiles: ['src/test/setup.ts'],
   },
