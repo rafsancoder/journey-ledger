@@ -13,7 +13,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 5   | Desktop/mobile screenshots and test metadata                      | Complete    |
 | 6   | Explicit visual baseline approval and comparison                  | Complete    |
 | 7   | Accessibility scanning with axe-core                              | Complete    |
-| 8   | Local HTML/Markdown evidence reports; Git commit association      | In review   |
+| 8   | Local HTML/Markdown evidence reports; Git commit association      | Complete    |
 | 9   | Integration testing, security hardening, UX improvements          | Not started |
 | 10  | Final documentation, screenshots, demo and release                | Not started |
 
