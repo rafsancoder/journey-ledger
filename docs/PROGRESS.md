@@ -5,7 +5,7 @@
 **Intended milestone.** One documented command (`npm run example:ci`) that a developer can run from a fresh checkout to import a
 committed journey file into a new project and run it, using only the public CLI and API, with a saved summary, diagnostics and cleanup.
 
-**Status:** IN PROGRESS until the pushed commit's GitHub Actions run is inspected (see VALIDATION.md). Day 11 external feedback is still pending.
+**Status:** complete. Source commit `a7548bf` passed GitHub Actions run 49664375694 (see VALIDATION.md). Day 11 external feedback is still pending.
 
 **Starting point.** `scripts/smoke.mjs` already starts the processes and exercises the CLI, but it is an internal assertion script (no
 summary, no ownership proof of the ports, no report, no documented failure semantics) and it creates its journey over the API, not from the

@@ -2,6 +2,14 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 15: runnable CI example (2026-12-16, Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Chromium 160.0.8195.19; CI: ubuntu-24.04, Node 24)
+
+- **Local:** `npm run check`: 30 test files, 424 passed, 1 skipped (the POSIX-only Ctrl+C test); `npm run build` passed. 16 new tests in `examples/ci-import-run/run.test.mjs`: REAL (normal run with consistent ids, report, cleanup and re-run over its own output; refusal to overwrite unrelated files; a controlled functional failure gives exit 1 with diagnostics kept; a file the CLI refuses gives exit 2; an impostor listener on the service or demo port is never attached to and receives no POST) and SIMULATED CLI (unconfirmed exit 3, malformed, empty, unsupported version, contradictory exit code, hang beyond the wait limit, run unconfirmed, run result for another journey, CLI that cannot start, interruption): never success, never a plain functional failure.
+- **Clean clone (local):** `git clone` of commit a7548bf into a new folder, `npm ci` (0 vulnerabilities), `npx playwright install chromium` (already cached, nothing downloaded), `npm run example:ci`: PASSED, exit 0, report saved, cleanup ok.
+- **Known gap in the tests:** the "exit code contradicts the envelope" test passes even without that specific check (a later check also yields "unconfirmed"), so it shows safe behaviour, not that one check in isolation.
+- **CI (inspected):** run [49664375694](https://github.com/rafsancoder/journey-ledger/actions/runs/49664375694), event push, source commit `a7548bfcb2c8bc8788165260e2e722dde771dfd0`, concluded **success**. Step "Example - import and run a journey": success (PASSED, exit code 0, visual unreviewed, cleanup ok); step "Upload example diagnostics": success (artifact `example-ci-import-run`, 49,366 bytes, retention 7 days). The later docs commit has its own run.
+- Not verified: macOS; Windows console Ctrl+C; any application other than the synthetic demo.
+
 ## Day 14: portable journey files (2026-12-16, Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19, headless)
 
 Local results (CI result for the pushed commit is recorded below only after that run was inspected):
