@@ -4,20 +4,20 @@ Ten separate development days. Each day ends at a reviewed, committed checkpoint
 day starts only on the owner's explicit instruction. If something slips, record the
 blocker in `PROGRESS.md` and adjust this plan openly.
 
-| Day | Milestone                                                         | Status      |
-| --- | ----------------------------------------------------------------- | ----------- |
-| 1   | Research, architecture, repository and project foundation         | Complete    |
-| 2   | Responsive frontend foundation and dashboard shell (add Tailwind) | Complete    |
-| 3   | Local project and journey definitions (schema + validation)       | Complete    |
-| 4   | Playwright execution of bounded supported steps; local service    | Complete    |
-| 5   | Desktop/mobile screenshots and test metadata                      | Complete    |
-| 6   | Explicit visual baseline approval and comparison                  | Complete    |
-| 7   | Accessibility scanning with axe-core                              | Complete    |
-| 8   | Local HTML/Markdown evidence reports; Git commit association      | Complete    |
-| 9   | Integration testing, security hardening, UX improvements          | Complete    |
-| 10  | Final documentation, screenshots, demo and release                | Complete    |
-| 11  | Usability walkthrough and feedback kit (extra day)                | Complete    |
-| 12  | Continuous integration (extra day)                                | In progress |
+| Day | Milestone                                                         | Status   |
+| --- | ----------------------------------------------------------------- | -------- |
+| 1   | Research, architecture, repository and project foundation         | Complete |
+| 2   | Responsive frontend foundation and dashboard shell (add Tailwind) | Complete |
+| 3   | Local project and journey definitions (schema + validation)       | Complete |
+| 4   | Playwright execution of bounded supported steps; local service    | Complete |
+| 5   | Desktop/mobile screenshots and test metadata                      | Complete |
+| 6   | Explicit visual baseline approval and comparison                  | Complete |
+| 7   | Accessibility scanning with axe-core                              | Complete |
+| 8   | Local HTML/Markdown evidence reports; Git commit association      | Complete |
+| 9   | Integration testing, security hardening, UX improvements          | Complete |
+| 10  | Final documentation, screenshots, demo and release                | Complete |
+| 11  | Usability walkthrough and feedback kit (extra day)                | Complete |
+| 12  | Continuous integration (extra day)                                | Complete |
 
 ## Acceptance criteria: Day 1
 
