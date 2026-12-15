@@ -6,7 +6,7 @@
 evidence; preview it; download a ZIP with `index.html`, `report.md`, `manifest.json` and the exact
 images; open it offline; reopen older reports unchanged.
 
-**Status: implemented and verified; awaiting owner approval before commit and push.**
+**Status: implemented, verified, approved by owner and pushed** to `origin/main`.
 
 **Day 7 review.** `main` equal to `origin/main` at `18e6de0`, tree clean at the start. Run
 snapshots, screenshot records, baseline versions, comparison records, scan results, the existing
@@ -65,7 +65,7 @@ JourneyLedger stopped; see `docs/VALIDATION.md`.
 
 ### Commit SHA
 
-Not committed yet (awaiting owner approval).
+`930d44054078762b86b1d3f71b614aea9ee64826` (`day-08: add portable HTML and Markdown evidence reports`).
 
 ### Next planned milestone
 
