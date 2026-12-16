@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -287,5 +287,53 @@ describe('malformed data files', () => {
     const store = new JsonStore({ filePath: file });
     await expect(store.listProjects()).rejects.toBeInstanceOf(StoreCorruptError);
     expect(await readFile(file, 'utf8')).toBe(text);
+  });
+});
+
+describe('report records across versions (Day 18)', () => {
+  const base = {
+    id: 'r1',
+    runId: 'run-1',
+    createdAt: '2026-12-15T10:00:00.000Z',
+    status: 'ready',
+    package: { fileName: 'x.zip' },
+  };
+  const write = async (reports: unknown[]) => {
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(
+      file,
+      JSON.stringify({ schemaVersion: 3, projects: [], journeys: [], runs: [], reports }),
+    );
+  };
+
+  it('still loads a single-run report record from before comparison reports existed', async () => {
+    await write([{ ...base, summary: { functional: {} } }]);
+    expect(
+      (await new JsonStore({ filePath: file }).listReports()).map((r) => r.id),
+    ).toEqual(['r1']);
+  });
+
+  it('loads a well-formed comparison record and refuses a malformed one without touching the file', async () => {
+    await write([
+      {
+        ...base,
+        kind: 'comparison',
+        runIds: ['a', 'b'],
+        comparison: { runA: {}, runB: {} },
+      },
+    ]);
+    expect(await new JsonStore({ filePath: file }).listReports()).toHaveLength(1);
+    const bad = JSON.stringify({
+      schemaVersion: 3,
+      projects: [],
+      journeys: [],
+      runs: [],
+      reports: [{ ...base, kind: 'comparison', runIds: ['only-one'] }],
+    });
+    await writeFile(file, bad);
+    await expect(new JsonStore({ filePath: file }).listReports()).rejects.toBeInstanceOf(
+      StoreCorruptError,
+    );
+    expect(await readFile(file, 'utf8')).toBe(bad);
   });
 });

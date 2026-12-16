@@ -1,6 +1,6 @@
 {
   "name": "journey-ledger",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Local-first visual QA and user-journey evidence tool for small development teams.",
   "type": "module",
@@ -28,6 +28,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "smoke": "node scripts/smoke.mjs",
     "example:ci": "node examples/ci-import-run/run.mjs",
+    "workflow:check": "node scripts/workflow.mjs",
     "cli": "node cli/main.ts"
   },
   "dependencies": {
