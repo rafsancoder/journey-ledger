@@ -2,6 +2,17 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 19: local backup, restore and recovery drill (2026-12-16, Windows 11 Pro 10.0.26300, Node 26.15.0, Chromium 160.0.8195.19; CI: ubuntu-24.04, Node 24)
+
+- **Drill, clean clone of `2909206` (local, synthetic data, own temp folders, free ports):** `npm run recovery:drill` PASSED, 7 of 7 stages.
+  - Dataset built through the real API and CLI: project `09e306f3-2d86-4e80-bf08-fd70904e3820`, imported journey, Run A `caec6219-ae36-4401-a29f-9ac12da8d7e9` (accessibility scan, passed), a baseline approved from Run A's first screenshot, demo look changed, Run B `75774463-3f1d-4723-844b-ba6a7856c24d` (scan, passed), a comparison of Run B with the baseline, two single-run reports and one comparison report. 1 project, 1 journey, 2 runs, 1 baseline, 1 comparison, 3 reports, 6 report-referenced images; 38 files, 735,944 bytes.
+  - The service and the demo it started were stopped by handle; both exited (SIGTERM) and their ports were confirmed closed before copying.
+  - Backup created and verified; restore preview wrote nothing (file hashes of the whole work folder unchanged); restore into a new folder succeeded; a second restore into the same folder was refused.
+  - Before any startup, all 38 restored files equalled the original byte for byte. A separate service on the restored folder (own port; its approved origin pointed at nothing, so no run could happen) served identical projects, journeys, both runs, reports list, comparison detail, 6 images and 12 report files (zip, HTML, Markdown, manifest of each of 3 reports), and listed exactly 2 runs. Files changed by that startup: none. The original data was unchanged afterwards and the backup still verified.
+- **Unit tests (`server/backup/backup.test.ts`):** valid backup and restore (records equal, files identical); preview creates nothing; changed file, removed file, extra file, missing manifest, unsupported format version, unsupported schema, non-complete state and wrong format rejected; absolute, escaping, drive, backslash and foreign manifest paths rejected; duplicate and case-conflicting entries rejected; a symbolic link rejected (skipped where links need a privilege); an existing destination, even empty, refused and left alone; copy failure leaves no folder; overlap refused; temp store file refused. Corruption was only ever applied to a COPY or a throwaway backup.
+- **CI, first Day 19 commit `2909206`:** run [49851121793](https://github.com/rafsancoder/journey-ledger/actions/runs/49851121793), event push: **FAILED**, 504 tests passed and 1 failed (the accessibility test timeout described in PROGRESS.md); later steps (workflow check, recovery drill) were skipped, so that commit's drill in CI is unverified.
+- **Not verified:** live (running service) backups, other operating systems, restoring with a different build, restoring an older store version, a backup moved to another disk, power-loss durability, very large data.
+
 ## Day 18: integrated workflow and candidate 0.2.0 (2026-12-16, Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Chromium 160.0.8195.19; CI: ubuntu-24.04, Node 24)
 
 - **Candidate:** commit `8dd459716413158973c84d58b36e0955ae627420`, version 0.2.0.
