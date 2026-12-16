@@ -10,6 +10,7 @@
  * screenshot, compares images, scans a page or approves a baseline.
  */
 
+import type { ComparisonPairRef, ComparisonReportModel } from './comparisonReport.ts';
 import type { AccessibilityScan, AxeRuleFinding, ScanCounts } from './accessibility.ts';
 import type {
   ComparisonSettings,
@@ -316,7 +317,17 @@ export interface ReportRecord {
   assetCount: number;
   evidenceCoverage: 'complete' | 'incomplete';
   warnings: string[];
-  summary: ReportSummary;
+  /** Single-run reports only. A comparison report has `comparison` instead. */
+  summary?: ReportSummary;
+  /**
+   * Absent for an ordinary single-run report. `'comparison'` = an export of two runs (Day 17);
+   * then `runIds` is the ordered pair [Run A, Run B]. For a comparison, `runId`, `runStatus`
+   * and `runStartedAt` repeat Run A only so that older readers still parse the record; they do
+   * not mean the report belongs to Run A alone.
+   */
+  kind?: 'comparison';
+  runIds?: [string, string];
+  comparison?: { runA: ComparisonPairRef; runB: ComparisonPairRef };
 }
 
 export interface ReportListItem extends ReportRecord {
@@ -329,6 +340,8 @@ export interface ReportDetail {
   packageAvailable: boolean;
   /** Absent when the stored model file is missing (the record remains, the preview cannot). */
   model: ReportModel | null;
+  /** Comparison reports only: the frozen comparison model (absent if the stored file is gone). */
+  comparisonModel?: ComparisonReportModel | null;
 }
 
 /** Body of POST /api/reports. */

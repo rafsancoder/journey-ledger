@@ -8,6 +8,7 @@ import type {
   TestJourney,
   TestRun,
 } from '../../shared/types.ts';
+import type { GenerateComparisonReportInput } from '../../shared/comparisonReport.ts';
 import type {
   GenerateReportInput,
   ReportDetail,
@@ -139,6 +140,8 @@ export const getReport = (id: string) =>
   request<ReportDetail>('GET', `/reports/${encodeURIComponent(id)}`);
 export const generateReport = (input: GenerateReportInput) =>
   request<ReportRecord>('POST', '/reports', input);
+export const generateComparisonReport = (input: GenerateComparisonReportInput) =>
+  request<ReportRecord>('POST', '/reports/comparison', input);
 export const reportFileUrl = (id: string, name: string) =>
   `/api/reports/${encodeURIComponent(id)}/files/${name}`;
 

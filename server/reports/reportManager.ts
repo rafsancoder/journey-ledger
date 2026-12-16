@@ -24,6 +24,15 @@ import {
   REPORTABLE_RUN_STATUSES,
 } from '../../shared/report.ts';
 import type { StoreData, TestRun } from '../../shared/types.ts';
+import type {
+  ComparisonReportModel,
+  GenerateComparisonReportInput,
+} from '../../shared/comparisonReport.ts';
+import {
+  COMPARISON_REPORT_LIMITS,
+  COMPARISON_REPORT_SCHEMA_VERSION,
+} from '../../shared/comparisonReport.ts';
+import { pairProblem } from '../../shared/runComparison.ts';
 import type { ComparisonRecord } from '../../shared/visual.ts';
 import { ArtifactIdError, isSafeArtifactId, readPngSize } from '../artifacts.ts';
 import type { ArtifactStore } from '../artifacts.ts';
@@ -36,6 +45,8 @@ import {
 import { buildReport, probeKey } from './buildModel.ts';
 import type { ImageProbe } from './buildModel.ts';
 import { HOW_TO_OPEN } from './labels.ts';
+import { buildComparisonManifest, buildComparisonReport } from './comparisonReport.ts';
+import { renderComparisonHtml, renderComparisonMarkdown } from './comparisonRender.ts';
 import { renderHtml } from './renderHtml.ts';
 import { renderMarkdown } from './renderMarkdown.ts';
 
@@ -57,7 +68,7 @@ import { renderMarkdown } from './renderMarkdown.ts';
 export const MAX_REPORTS = 200;
 const MAX_COMPARISON_IDS = 100;
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const ASSET_NAME = /^img-\d{3}-[0-9a-f]{8}\.png$/;
+const ASSET_NAME = /^(?:img|a|b)-\d{3}-[0-9a-f]{8}\.png$/;
 
 export class ReportError extends Error {
   readonly status: number;
@@ -239,8 +250,6 @@ export class ReportManager {
     const zip = Buffer.from(zipSync(zipInput));
     verifyZip(zip, Object.keys(zipInput));
 
-    const tempDir = path.join(this.root, `.tmp-${reportId}-${randomUUID().slice(0, 8)}`);
-    const finalDir = this.#dir(reportId);
     const fileName = `journeyledger-report-${run.id.slice(0, 8)}-${reportId.slice(0, 8)}.zip`;
     const record: ReportRecord = {
       id: reportId,
@@ -263,18 +272,45 @@ export class ReportManager {
       summary: model.summary,
     };
 
+    await this.#publish(
+      reportId,
+      {
+        html,
+        markdown,
+        manifestText,
+        modelText: `${JSON.stringify(model, null, 2)}\n`,
+        assetFiles,
+        zip,
+      },
+      record,
+    );
+    return record;
+  }
+
+  /** Write the unpacked files in staging, rename into place, then publish the record. */
+  async #publish(
+    reportId: string,
+    files: {
+      html: string;
+      markdown: string;
+      manifestText: string;
+      modelText: string;
+      assetFiles: Map<string, Buffer>;
+      zip: Buffer;
+    },
+    record: ReportRecord,
+  ): Promise<void> {
+    const tempDir = path.join(this.root, `.tmp-${reportId}-${randomUUID().slice(0, 8)}`);
+    const finalDir = this.#dir(reportId);
     try {
       await mkdir(path.join(tempDir, 'assets'), { recursive: true });
-      await this.#write(path.join(tempDir, 'index.html'), html);
-      await this.#write(path.join(tempDir, 'report.md'), markdown);
-      await this.#write(path.join(tempDir, 'manifest.json'), manifestText);
-      await this.#write(
-        path.join(tempDir, 'model.json'),
-        `${JSON.stringify(model, null, 2)}\n`,
-      );
-      for (const [file, bytes] of assetFiles)
+      await this.#write(path.join(tempDir, 'index.html'), files.html);
+      await this.#write(path.join(tempDir, 'report.md'), files.markdown);
+      await this.#write(path.join(tempDir, 'manifest.json'), files.manifestText);
+      await this.#write(path.join(tempDir, 'model.json'), files.modelText);
+      for (const [file, bytes] of files.assetFiles)
         await this.#write(path.join(tempDir, file), bytes);
-      await this.#write(path.join(tempDir, 'package.zip'), zip);
+      await this.#write(path.join(tempDir, 'package.zip'), files.zip);
       await rename(tempDir, finalDir); // the report becomes complete on disk in one step
     } catch (error) {
       await rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
@@ -290,6 +326,181 @@ export class ReportManager {
       await rm(finalDir, { recursive: true, force: true }).catch(() => undefined);
       throw error;
     }
+  }
+
+  /**
+   * Export the comparison of one ORDERED pair of saved runs (Day 17). The ids are the only input:
+   * the pair is validated and both runs are resolved from ONE snapshot of the store, and
+   * everything in the report is derived from those saved records. Like a single-run report it
+   * reads recorded evidence only.
+   */
+  generateComparison(raw: unknown): Promise<ReportRecord> {
+    const result = this.#queue.then(() => this.#generateComparison(raw));
+    this.#queue = result.catch(() => undefined);
+    return result;
+  }
+
+  async #generateComparison(raw: unknown): Promise<ReportRecord> {
+    const fail = (fields: Record<string, string>): never => {
+      throw new ReportError(
+        400,
+        'validation',
+        'The submitted data is not valid.',
+        fields,
+      );
+    };
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      return fail({ runA: 'Choose Run A.', runB: 'Choose Run B.' });
+    }
+    const body = raw as Record<string, unknown>;
+    for (const key of Object.keys(body)) {
+      if (key !== 'runA' && key !== 'runB')
+        fail({ [key]: 'This field is not accepted.' });
+    }
+    const idA = body.runA;
+    const idB = body.runB;
+    if (typeof idA !== 'string' || !SAFE_ID.test(idA))
+      return fail({ runA: 'Choose Run A.' });
+    if (typeof idB !== 'string' || !SAFE_ID.test(idB))
+      return fail({ runB: 'Choose Run B.' });
+    const input: GenerateComparisonReportInput = { runA: idA, runB: idB };
+
+    const data = await this.#store.snapshot(); // ONE consistent snapshot, never re-read
+    const runA = data.runs.find((r) => r.id === input.runA);
+    const runB = data.runs.find((r) => r.id === input.runB);
+    if (!runA) throw new ReportError(404, 'run_not_found', 'Run A was not found.');
+    if (!runB) throw new ReportError(404, 'run_not_found', 'Run B was not found.');
+    for (const [label, run] of [
+      ['A', runA],
+      ['B', runB],
+    ] as const) {
+      if (run.status === 'running' || this.#isRunActive(run.id)) {
+        throw new ReportError(
+          409,
+          'run_active',
+          `Run ${label} is still in progress or finishing. Export the comparison once it has finished.`,
+        );
+      }
+      if (!REPORTABLE_RUN_STATUSES.includes(run.status)) {
+        throw new ReportError(
+          409,
+          'run_not_reportable',
+          `Run ${label} is "${run.status}" and cannot be exported.`,
+        );
+      }
+    }
+    const problem = pairProblem(runA, runB);
+    if (problem) {
+      throw new ReportError(
+        problem.code === 'same-run' ? 400 : 409,
+        problem.code === 'same-run' ? 'same_run' : 'not_comparable',
+        problem.message,
+      );
+    }
+    if (data.reports.length >= MAX_REPORTS) {
+      throw new ReportError(
+        409,
+        'report_limit',
+        `The limit of ${MAX_REPORTS} reports is reached. Reports are never deleted automatically.`,
+      );
+    }
+
+    // Integrity: every reference must belong to its own run; no artifact may appear in both.
+    assertRunEvidenceBelongsToRun(runA);
+    assertRunEvidenceBelongsToRun(runB);
+    const idsA = new Set((runA.evidence?.screenshots ?? []).map((s) => s.id));
+    for (const shot of runB.evidence?.screenshots ?? []) {
+      if (idsA.has(shot.id)) {
+        throw new ReportError(
+          422,
+          'invalid_evidence',
+          `Screenshot ${shot.id} is recorded for both runs, so it cannot belong to only one of them.`,
+        );
+      }
+    }
+
+    const probes = new Map([
+      ...(await this.#probe(data, runA, [])),
+      ...(await this.#probe(data, runB, [])),
+    ]);
+    const reportId = this.#newId();
+    if (!SAFE_ID.test(reportId))
+      throw new ReportError(500, 'internal_error', 'Invalid report id.');
+    const generatedAt = this.#now().toISOString();
+    const { model, assetFiles, assetReferences } = buildComparisonReport({
+      runA,
+      runB,
+      reportId,
+      generatedAt,
+      generator: { name: 'JourneyLedger report generator', revision: this.#revision },
+      probes,
+    });
+
+    const totalBytes = [...assetFiles.values()].reduce((sum, b) => sum + b.length, 0);
+    if (
+      assetFiles.size > COMPARISON_REPORT_LIMITS.maxAssets ||
+      totalBytes > COMPARISON_REPORT_LIMITS.maxTotalAssetBytes
+    ) {
+      throw new ReportError(
+        413,
+        'report_too_large',
+        `This comparison would contain ${assetFiles.size} images (${Math.round(totalBytes / 1024 / 1024)} MB) from the two runs together; the limits are ${COMPARISON_REPORT_LIMITS.maxAssets} images and ${COMPARISON_REPORT_LIMITS.maxTotalAssetBytes / 1024 / 1024} MB. Nothing was exported.`,
+      );
+    }
+
+    const html = renderComparisonHtml(model);
+    const markdown = renderComparisonMarkdown(model);
+    const manifestText = `${JSON.stringify(buildComparisonManifest(model, assetReferences), null, 2)}\n`;
+    const mtime = new Date(generatedAt);
+    const zipInput: Record<string, [Uint8Array, { level: 0 | 6; mtime: Date }]> = {
+      'index.html': [Buffer.from(html, 'utf8'), { level: 6, mtime }],
+      'report.md': [Buffer.from(markdown, 'utf8'), { level: 6, mtime }],
+      'manifest.json': [Buffer.from(manifestText, 'utf8'), { level: 6, mtime }],
+    };
+    for (const [file, bytes] of assetFiles) zipInput[file] = [bytes, { level: 0, mtime }];
+    const zip = Buffer.from(zipSync(zipInput));
+    verifyZip(zip, Object.keys(zipInput));
+
+    const pairRef = (run: TestRun) => ({
+      id: run.id,
+      status: run.status,
+      startedAt: run.startedAt,
+    });
+    const record: ReportRecord = {
+      id: reportId,
+      kind: 'comparison',
+      runIds: [runA.id, runB.id],
+      comparison: { runA: pairRef(runA), runB: pairRef(runB) },
+      // For a comparison these three repeat Run A only so older readers still parse the record.
+      runId: runA.id,
+      runStatus: runA.status,
+      runStartedAt: runA.startedAt,
+      createdAt: generatedAt,
+      schemaVersion: COMPARISON_REPORT_SCHEMA_VERSION,
+      status: 'ready',
+      projectName: runA.project.name,
+      journeyName: runA.journey.name,
+      package: {
+        fileName: `journeyledger-comparison-${runA.id.slice(0, 8)}-${runB.id.slice(0, 8)}-${reportId.slice(0, 8)}.zip`,
+        byteSize: zip.length,
+        sha256: createHash('sha256').update(zip).digest('hex'),
+      },
+      assetCount: assetFiles.size,
+      evidenceCoverage: model.gaps.length === 0 ? 'complete' : 'incomplete',
+      warnings: model.gaps,
+    };
+    await this.#publish(
+      reportId,
+      {
+        html,
+        markdown,
+        manifestText,
+        modelText: `${JSON.stringify(model, null, 2)}\n`,
+        assetFiles,
+        zip,
+      },
+      record,
+    );
     return record;
   }
 
@@ -419,15 +630,22 @@ export class ReportManager {
 
   async detail(id: string): Promise<ReportDetail> {
     const record = await this.#store.getReport(id);
-    let model: ReportModel | null;
+    let stored: unknown;
     try {
-      model = JSON.parse(
-        await readFile(path.join(this.#dir(id), 'model.json'), 'utf8'),
-      ) as ReportModel;
+      stored = JSON.parse(await readFile(path.join(this.#dir(id), 'model.json'), 'utf8'));
     } catch {
-      model = null; // the record stays; the preview says the files are gone
+      stored = null; // the record stays; the preview says the files are gone
     }
-    return { record, packageAvailable: await this.#exists(id, 'package.zip'), model };
+    const packageAvailable = await this.#exists(id, 'package.zip');
+    if (record.kind === 'comparison') {
+      return {
+        record,
+        packageAvailable,
+        model: null,
+        comparisonModel: stored as ComparisonReportModel | null,
+      };
+    }
+    return { record, packageAvailable, model: stored as ReportModel | null };
   }
 
   async #exists(id: string, file: string): Promise<boolean> {
@@ -485,7 +703,7 @@ export class ReportManager {
 }
 
 /** Every screenshot and the scan must belong to THIS run: a reference elsewhere is an error. */
-function assertRunEvidenceBelongsToRun(run: TestRun): void {
+export function assertRunEvidenceBelongsToRun(run: TestRun): void {
   const bad = (message: string): never => {
     throw new ReportError(422, 'invalid_evidence', message);
   };

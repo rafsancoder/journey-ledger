@@ -225,7 +225,12 @@ function parseReports(
       entry.status !== 'ready' ||
       !isRecord(entry.package) ||
       !isString(entry.package.fileName) ||
-      !isRecord(entry.summary)
+      (entry.kind !== 'comparison' && !isRecord(entry.summary)) ||
+      (entry.kind === 'comparison' &&
+        (!Array.isArray(entry.runIds) ||
+          entry.runIds.length !== 2 ||
+          !entry.runIds.every(isString) ||
+          !isRecord(entry.comparison)))
     ) {
       return fail(`reports[${index}] is invalid.`);
     }

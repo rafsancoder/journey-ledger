@@ -9,6 +9,8 @@ import { LoadFailure, Loading } from '../../../components/LoadStates';
 import { Notice } from '../../../components/Notice';
 import { buttonSecondary, controlClass } from '../../../components/styles';
 import { formatDateTime } from '../../../data/format';
+import { ExportComparison } from './ExportComparison';
+import type { ExportPair } from './ExportComparison';
 import { RunComparisonView } from './RunComparisonView';
 
 /**
@@ -203,6 +205,7 @@ export function CompareRunsPage({
   }
 
   let body;
+  let exportPair: ExportPair | null = null;
   if (!requested) {
     body = (
       <p className="rounded-card border border-border bg-surface p-4 text-sm text-muted">
@@ -238,6 +241,7 @@ export function CompareRunsPage({
       );
     } else if (sa.ok && sb.ok) {
       const problem = pairProblem(sa.run, sb.run);
+      if (!problem) exportPair = { a: sa.run.id, b: sb.run.id };
       body = problem ? (
         <Notice tone="error" title="These runs cannot be compared">
           <p>{problem.message}</p>
@@ -327,6 +331,8 @@ export function CompareRunsPage({
       ) : null}
 
       {canCompareSomething ? body : null}
+
+      {canCompareSomething ? <ExportComparison pair={exportPair} /> : null}
     </div>
   );
 }

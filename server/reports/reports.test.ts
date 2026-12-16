@@ -183,10 +183,10 @@ describe('report generation from real recorded evidence', () => {
       expect(record.status).toBe('ready');
       expect(record.runId).toBe(s.runB.id);
       expect(record.runStatus).toBe('passed');
-      expect(record.summary.functional.status).toBe('passed');
-      expect(record.summary.accessibility.state).toBe('completed');
-      expect(record.summary.accessibility.violationRules).toBe(2);
-      expect(record.summary.visual.comparisonsIncluded).toBe(2);
+      expect(record.summary!.functional.status).toBe('passed');
+      expect(record.summary!.accessibility.state).toBe('completed');
+      expect(record.summary!.accessibility.violationRules).toBe(2);
+      expect(record.summary!.visual.comparisonsIncluded).toBe(2);
       expect(record.evidenceCoverage).toBe('complete');
 
       const pkg = await readPackage(record.id);

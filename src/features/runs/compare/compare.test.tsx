@@ -378,3 +378,126 @@ describe('entry points and read-only behaviour', () => {
     expect(await call('GET', '/visual')).toMatchObject({}); // reading is still possible; no approvals made
   }, 90_000);
 });
+
+describe('Export comparison', () => {
+  const exportButton = () =>
+    screen.findByRole('button', { name: 'Export comparison' }, SLOW);
+
+  it('is disabled until an eligible pair is shown, and never for the same run twice', async () => {
+    open();
+    const button = (await exportButton()) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    cleanup();
+    open(runPass.id, runPass.id);
+    expect(((await exportButton()) as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    open(runPass.id, runOther.id);
+    expect(((await exportButton()) as HTMLButtonElement).disabled).toBe(true);
+  }, 90_000);
+
+  it('exports the exact ordered pair, creating only a report (no runs, approvals or captures)', async () => {
+    const before = {
+      runs: (await call<unknown[]>('GET', '/runs')).length,
+      reports: (await call<unknown[]>('GET', '/reports')).length,
+      baselines: JSON.stringify(await call('GET', '/visual')),
+    };
+    open(runPass.id, runFail.id);
+    const button = (await screen.findByRole(
+      'button',
+      { name: 'Export comparison' },
+      SLOW,
+    )) as HTMLButtonElement;
+    await screen.findByText('Step outcomes', {}, SLOW);
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    const done = await screen.findByText(/Comparison exported for Run A/, {}, SLOW);
+    expect(done.textContent).toContain(runPass.id);
+    expect(done.textContent).toContain(runFail.id);
+    expect(done.textContent!.indexOf(runPass.id)).toBeLessThan(
+      done.textContent!.indexOf(runFail.id),
+    );
+    const reports = await call<{ kind?: string; runIds?: string[] }[]>('GET', '/reports');
+    expect(reports.length).toBe(before.reports + 1);
+    expect(reports.find((r) => r.kind === 'comparison')?.runIds).toEqual([
+      runPass.id,
+      runFail.id,
+    ]);
+    expect((await call<unknown[]>('GET', '/runs')).length).toBe(before.runs);
+    expect(JSON.stringify(await call('GET', '/visual'))).toBe(before.baselines);
+    expect(screen.getByRole('link', { name: 'Download .zip' })).toBeTruthy();
+  }, 120_000);
+
+  it('keeps the export tied to the pair pressed, even if the selection changes meanwhile', async () => {
+    const realFetch = globalThis.fetch;
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/api/reports/comparison')) {
+        bodies.push(JSON.parse(String(init?.body)));
+        await new Promise((resolve) => setTimeout(resolve, 800));
+      }
+      return realFetch(input, init);
+    });
+    try {
+      open(runPass.id, runFail.id);
+      await screen.findByText('Step outcomes', {}, SLOW);
+      fireEvent.click(await exportButton());
+      await screen.findByText(/Packaging the comparison of Run A/, {}, SLOW);
+      goTo(`#/runs/compare?a=${runPass.id}&b=${runPass2.id}`); // selection changes while packaging
+      const done = await screen.findByText(/Comparison exported for Run A/, {}, SLOW);
+      expect(bodies).toEqual([{ runA: runPass.id, runB: runFail.id }]);
+      expect(done.textContent).toContain(runFail.id);
+      expect(done.textContent).not.toContain(runPass2.id);
+    } finally {
+      vi.stubGlobal('fetch', realFetch);
+    }
+  }, 120_000);
+
+  it('reports a lost acknowledgement as unconfirmed and does not export again by itself', async () => {
+    const realFetch = globalThis.fetch;
+    let posts = 0;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/api/reports/comparison')) {
+        posts += 1;
+        throw new TypeError('connection lost');
+      }
+      return realFetch(input, init);
+    });
+    try {
+      open(runPass.id, runPass2.id);
+      await screen.findByText('Step outcomes', {}, SLOW);
+      fireEvent.click(await exportButton());
+      const alert = await screen.findByText(/did not confirm the export/, {}, SLOW);
+      expect(alert.textContent).toContain('no second export was started automatically');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(posts).toBe(1);
+    } finally {
+      vi.stubGlobal('fetch', realFetch);
+    }
+  }, 120_000);
+
+  it('shows a refusal with the pair it concerns and publishes nothing', async () => {
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/api/reports/comparison')) {
+        return new Response(
+          JSON.stringify({
+            error: { code: 'run_active', message: 'Run B is still in progress.' },
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return realFetch(input, init);
+    });
+    try {
+      open(runPass.id, runFail.id);
+      await screen.findByText('Step outcomes', {}, SLOW);
+      fireEvent.click(await exportButton());
+      const alert = await screen.findByRole('alert', {}, SLOW);
+      expect(alert.textContent).toContain('Run B is still in progress.');
+      expect(alert.textContent).toContain('Nothing was published.');
+      expect(alert.textContent).toContain(runFail.id);
+    } finally {
+      vi.stubGlobal('fetch', realFetch);
+    }
+  }, 120_000);
+});

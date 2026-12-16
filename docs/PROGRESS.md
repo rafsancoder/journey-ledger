@@ -1,5 +1,19 @@
 # Progress log
 
+## Day 17: 2026-12-16
+
+**Intended milestone.** An explicit "Export comparison" action that packages the Day 16 comparison of an ordered pair of runs as an offline report.
+
+**Status:** IN PROGRESS until the pushed commit's GitHub Actions run is inspected (see VALIDATION.md). Day 11 external feedback is still pending.
+
+**Starting point (inspected).** Reports were single-run (`runId` everywhere; one `buildReport`, `renderHtml`, `renderMarkdown`; synchronous `POST /api/reports`; staging folder, ZIP verified by reading back, rename, record last). The comparison model (`shared/runComparison.ts`) was already pure and usable on the server. There is no pending/polling state: generation is synchronous, so the UI shows "Exporting…" then done, refused or unconfirmed.
+
+**Added.** `shared/comparisonReport.ts`; `server/reports/comparisonReport.ts` (model, manifest, neutral document), `comparisonRender.ts` (HTML, Markdown), `ReportManager.generateComparison` (shared publish step), the route, record fields (`kind`, `runIds`, `comparison`; `summary` optional), `ExportComparison` button, comparison-aware Reports list and detail page, tests, README section, D-039, a real screenshot.
+
+**Real demonstration.** Two real runs of one synthetic journey (journey id and step ids kept; step 3's expected text changed between them): Run A `0fc4c812-91f4-4691-b264-3e6c855a2097` passed, Run B `e7c3519e-ba11-401c-ad05-37da64a8020b` failed at step 3. Exported through the real API, downloaded over HTTP (82,590 bytes, 6 images), extracted into an independent folder, the service and demo stopped, then `index.html` opened in Chromium with the context offline and every non-file request aborted: 6 of 6 images loaded, 0 scripts, 0 non-file requests, 0 console errors. Manifest and report.md carry the same ordered ids and outcomes.
+
+**Remaining gaps.** Not opened in other browsers or by double-click; Markdown not rendered in other viewers; no screen-reader check; baseline comparisons and pixel differences are intentionally not exported.
+
 ## Day 16: 2026-12-16
 
 **Intended milestone.** A read-only dashboard view that compares two explicitly selected finished runs of the same journey.

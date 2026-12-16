@@ -12,7 +12,9 @@ export function ReportSection({ run }: { run: TestRun }) {
   const state = useLoad(loadReports);
   const mine =
     state.status === 'ready'
-      ? state.data.filter((report) => report.runId === run.id)
+      ? state.data.filter(
+          (report) => report.kind !== 'comparison' && report.runId === run.id,
+        )
       : [];
   return (
     <section aria-labelledby="report-heading" className="space-y-3">
