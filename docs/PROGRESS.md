@@ -4,7 +4,7 @@
 
 **Intended milestone.** An explicit "Export comparison" action that packages the Day 16 comparison of an ordered pair of runs as an offline report.
 
-**Status:** IN PROGRESS until the pushed commit's GitHub Actions run is inspected (see VALIDATION.md). Day 11 external feedback is still pending.
+**Status:** complete. Source commit `c5e2d90` passed GitHub Actions run 49837575272 (see VALIDATION.md). Day 11 external feedback is still pending.
 
 **Starting point (inspected).** Reports were single-run (`runId` everywhere; one `buildReport`, `renderHtml`, `renderMarkdown`; synchronous `POST /api/reports`; staging folder, ZIP verified by reading back, rename, record last). The comparison model (`shared/runComparison.ts`) was already pure and usable on the server. There is no pending/polling state: generation is synchronous, so the UI shows "Exporting…" then done, refused or unconfirmed.
 
