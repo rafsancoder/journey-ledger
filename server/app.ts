@@ -214,10 +214,20 @@ async function route(
   // Evidence reports (Day 8). Generating only reads recorded evidence: no browser, screenshot,
   // comparison, scan or approval happens here.
   //   GET  /api/reports                 list        POST /api/reports   generate (JSON body)
+  //   POST /api/reports/comparison      { runA, runB }  export the comparison of one ordered pair
   //   GET  /api/reports/:id             metadata and the frozen model
   //   GET  /api/reports/:id/files/<n>   package.zip | index.html | report.md | manifest.json |
   //                                     assets/img-NNN-xxxxxxxx.png (fixed names, no paths)
   if (resource === 'reports') {
+    if (idPart === 'comparison' && extra.length === 0) {
+      // Export the comparison of one ordered pair of runs. Only { runA, runB } is read.
+      if (method !== 'POST') return methodNotAllowed(['POST']);
+      return sendJson(
+        res,
+        201,
+        await reports.generateComparison(await readJsonBody(req)),
+      );
+    }
     if (idPart === undefined) {
       if (method === 'GET') return sendJson(res, 200, await reports.list());
       if (method === 'POST') {

@@ -19,6 +19,7 @@ buttons a person would press; it is not part of the repository.
 | `04-accessibility-findings.png`                 | The scan of that run: what was scanned, the profile, and the counts (3 rules with violations, 13 passed, 50 not applicable)                                                                                                                                   |
 | `05-exported-report-offline.png`                | `index.html` from the extracted report ZIP opened from disk with the network blocked and JourneyLedger stopped                                                                                                                                                |
 | `06-compare-runs.png`                           | **Compare runs** (Day 16): two real saved runs of one journey (Run A passed, Run B failed after a controlled change to step 3's expected text), the step outcomes, both runs' own screenshots and the accessibility summaries (page captured at 1280 px wide) |
+| `07-comparison-report-offline.png`              | **Export comparison** (Day 17): `index.html` from an extracted comparison package opened from disk with the browser offline and the application stopped (Run A passed, Run B failed after a controlled change to step 3's expected text; synthetic demo data) |
 
 The pixel counts and dates are from that one demonstration run; a different computer may give
 slightly different numbers (see the README limitations).

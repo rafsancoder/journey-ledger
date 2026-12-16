@@ -58,7 +58,8 @@ function ReportView({ detail }: { detail: ReportDetail }) {
     packageAvailable: detail.packageAvailable,
     evidenceCoverage: record.evidenceCoverage,
   });
-  const previewable = detail.model !== null;
+  const previewable = detail.model !== null || (detail.comparisonModel ?? null) !== null;
+  const pair = record.kind === 'comparison' ? record.comparison : undefined;
   return (
     <div className="space-y-6">
       <div>
@@ -74,6 +75,7 @@ function ReportView({ detail }: { detail: ReportDetail }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">
+              {pair ? 'Comparison: ' : ''}
               {record.journeyName}
             </h2>
             <p className="mt-1 text-sm text-muted">{record.projectName}</p>
@@ -81,20 +83,48 @@ function ReportView({ detail }: { detail: ReportDetail }) {
           <ReportStateBadge state={kind} />
         </div>
         <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted">Run result</dt>
-            <dd>
-              <StatusBadge status={record.runStatus} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted">Run started</dt>
-            <dd>
-              <time dateTime={record.runStartedAt}>
-                {formatDateTime(record.runStartedAt)}
-              </time>
-            </dd>
-          </div>
+          {pair ? (
+            <>
+              {(
+                [
+                  ['Run A', pair.runA],
+                  ['Run B', pair.runB],
+                ] as const
+              ).map(([label, ref]) => (
+                <div key={label}>
+                  <dt className="text-muted">{label}</dt>
+                  <dd>
+                    <a
+                      href={`#/runs/${ref.id}`}
+                      className="font-mono text-xs font-medium text-accent underline break-all"
+                    >
+                      {ref.id}
+                    </a>{' '}
+                    <span className="text-muted">
+                      ({ref.status}, started {formatDateTime(ref.startedAt)})
+                    </span>
+                  </dd>
+                </div>
+              ))}
+            </>
+          ) : (
+            <div>
+              <dt className="text-muted">Run result</dt>
+              <dd>
+                <StatusBadge status={record.runStatus} />
+              </dd>
+            </div>
+          )}
+          {pair ? null : (
+            <div>
+              <dt className="text-muted">Run started</dt>
+              <dd>
+                <time dateTime={record.runStartedAt}>
+                  {formatDateTime(record.runStartedAt)}
+                </time>
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-muted">Report generated</dt>
             <dd>
@@ -112,17 +142,19 @@ function ReportView({ detail }: { detail: ReportDetail }) {
               {formatBytes(record.package.byteSize)}
             </dd>
           </div>
-          <div>
-            <dt className="text-muted">Run</dt>
-            <dd>
-              <a
-                href={`#/runs/${record.runId}`}
-                className="font-medium text-accent underline"
-              >
-                Open the run
-              </a>
-            </dd>
-          </div>
+          {pair ? null : (
+            <div>
+              <dt className="text-muted">Run</dt>
+              <dd>
+                <a
+                  href={`#/runs/${record.runId}`}
+                  className="font-medium text-accent underline"
+                >
+                  Open the run
+                </a>
+              </dd>
+            </div>
+          )}
         </dl>
       </section>
 

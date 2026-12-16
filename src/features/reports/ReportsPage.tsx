@@ -35,9 +35,9 @@ export function ReportsPage() {
     <div className="space-y-4">
       <Notice tone="info" title="What a report is">
         <p>
-          A frozen copy of one run’s recorded evidence. Generating a report never runs the
-          journey again, and later baselines, edits or scans never change an existing
-          report.
+          A frozen copy of one run’s recorded evidence, or of the comparison of two runs.
+          Generating a report never runs the journey again, and later baselines, edits or
+          scans never change an existing report.
         </p>
       </Notice>
       <ul className="space-y-3">
@@ -55,6 +55,7 @@ export function ReportsPage() {
                       href={`#/reports/${report.id}`}
                       className="inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] text-ink underline decoration-border-strong underline-offset-2 hover:decoration-accent"
                     >
+                      {report.kind === 'comparison' ? 'Comparison: ' : ''}
                       {report.journeyName}
                       <span className="sr-only">
                         , report generated {formatDateTime(report.createdAt)}
@@ -65,19 +66,46 @@ export function ReportsPage() {
                 </div>
                 <ReportStateBadge state={kind} />
               </div>
-              <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                Run result: <StatusBadge status={report.runStatus} />
-                <span className="text-muted">
-                  · run started{' '}
-                  <time dateTime={report.runStartedAt}>
-                    {formatDateTime(report.runStartedAt)}
-                  </time>{' '}
-                  · report generated{' '}
-                  <time dateTime={report.createdAt}>
-                    {formatDateTime(report.createdAt)}
-                  </time>
-                </span>
-              </p>
+              {report.kind === 'comparison' && report.comparison ? (
+                <p className="mt-2 text-sm">
+                  Run A{' '}
+                  <a
+                    href={`#/runs/${report.comparison.runA.id}`}
+                    className="font-mono text-xs text-accent underline"
+                  >
+                    {report.comparison.runA.id}
+                  </a>
+                  <span className="text-muted"> ({report.comparison.runA.status})</span>
+                  {' · '}Run B{' '}
+                  <a
+                    href={`#/runs/${report.comparison.runB.id}`}
+                    className="font-mono text-xs text-accent underline"
+                  >
+                    {report.comparison.runB.id}
+                  </a>
+                  <span className="text-muted"> ({report.comparison.runB.status})</span>
+                  <span className="text-muted">
+                    {' · '}report generated{' '}
+                    <time dateTime={report.createdAt}>
+                      {formatDateTime(report.createdAt)}
+                    </time>
+                  </span>
+                </p>
+              ) : (
+                <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                  Run result: <StatusBadge status={report.runStatus} />
+                  <span className="text-muted">
+                    · run started{' '}
+                    <time dateTime={report.runStartedAt}>
+                      {formatDateTime(report.runStartedAt)}
+                    </time>{' '}
+                    · report generated{' '}
+                    <time dateTime={report.createdAt}>
+                      {formatDateTime(report.createdAt)}
+                    </time>
+                  </span>
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted">
                 {report.assetCount} image{report.assetCount === 1 ? '' : 's'} ·{' '}
                 {formatBytes(report.package.byteSize)} ·{' '}
@@ -86,13 +114,17 @@ export function ReportsPage() {
                   : kind === 'warning'
                     ? `${report.warnings.length} evidence gap${report.warnings.length === 1 ? '' : 's'}`
                     : 'no evidence gaps'}{' '}
-                ·{' '}
-                <a
-                  href={`#/runs/${report.runId}`}
-                  className="font-medium text-accent underline"
-                >
-                  Open the run
-                </a>
+                {report.kind === 'comparison' ? null : (
+                  <>
+                    ·{' '}
+                    <a
+                      href={`#/runs/${report.runId}`}
+                      className="font-medium text-accent underline"
+                    >
+                      Open the run
+                    </a>
+                  </>
+                )}
               </p>
             </li>
           );

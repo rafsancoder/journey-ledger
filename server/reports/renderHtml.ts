@@ -31,7 +31,7 @@ import { NOT_SCANNED_TEXT, SCAN_STATUS_LABELS } from '../../shared/accessibility
  * the package's `assets/` folder. Every stored string is escaped where it is printed.
  */
 
-const STYLE = `
+export const STYLE = `
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1b1f24; background: #f6f7f9; }

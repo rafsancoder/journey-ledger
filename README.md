@@ -371,6 +371,24 @@ tool is for pages you run locally). See D-023 to D-026 in [docs/DECISIONS.md](do
 
 ![Compare runs](docs/images/06-compare-runs.png)
 
+### Export a comparison (Day 17)
+
+**Where:** on **Compare runs** (`#/runs/compare`), the **Export comparison** button under the comparison. It is enabled only for an eligible pair (two different finished runs of the same saved journey). The pair is captured when you press the button and sent as the two explicit ids; the message and the report belong to that pair even if you change the selection while it is packaging. The export is a new report (existing ones are never changed) listed under **Reports**, opened with **Open the report** and downloaded as a `.zip`. If the service does not confirm the result (connection lost) the page says it is _unconfirmed_, names the pair and does not retry; check **Reports** before exporting again.
+
+**Which runs:** exactly the pairs the compare page accepts. The service re-checks the pair from its own saved records (distinct, same project and journey, finished) and ignores anything else in the request.
+
+**What the ZIP contains:** `index.html` (static, no script, works offline), `report.md` (same content), `manifest.json` (the ordered pair, definition fingerprints, and for every screenshot its run, step, artifact id, capture phase and packaged path), and `assets/` with the saved PNGs, named `a-NNN-*` for Run A and `b-NNN-*` for Run B so identical step ids or file names never collide. All three outputs come from one frozen comparison model that is the same code as the dashboard's. Extract the whole ZIP and keep the files together; no internet or JourneyLedger is needed (documentation links, if any, are labelled external).
+
+**Before you share it, review:** project, journey and run identifiers; run times, results and failure messages; step selectors, paths and expected text; the target address; browser, OS, locale and time zone; accessibility counts; and the saved screenshots of both runs (they show whatever the page showed). Nothing is redacted. Internal storage paths are not included.
+
+**Evidence gaps and unknowns:** a recorded image whose file is missing or unusable is listed prominently as a gap (the report is still produced, marked "evidence incomplete"), never replaced by another image. A screenshot reference that belongs to the other run is an integrity error and nothing is exported. Context values missing from the saved runs stay _unknown_; the tested application's version is always _not recorded_. A skipped, failed or missing scan has no counts (not zero), and counts are subtracted only for compatible completed scans.
+
+**Not in the export (dashboard-only):** the run pages, full accessibility findings, each run's approved-baseline comparisons and any pixel difference. No percentage is calculated or copied.
+
+**Limits:** 200 images and 150 MB for both runs together (over that, nothing is exported); one report is built at a time; at most 200 reports; a failed build publishes no download.
+
+![Comparison report opened offline](docs/images/07-comparison-report-offline.png)
+
 ### Evidence reports (Day 8)
 
 A report is **one run's recorded evidence, frozen at the moment you generate it**, written as a

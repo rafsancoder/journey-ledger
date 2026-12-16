@@ -2,6 +2,12 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 17: export comparison (2026-12-16, Windows 11 Pro 10.0.26300, Node 26.15.0, Chromium 160.0.8195.19; CI: ubuntu-24.04, Node 24)
+
+- **Local tests:** 12 server tests (`server/reports/comparisonReport.test.ts`, real runs, real scans, real files) and 5 UI tests added to `compare.test.tsx`. They cover: exact ordered pair in record, HTML, Markdown and manifest (and the swapped order), identical step ids kept apart by role with byte-for-byte stored images, a missing image as a gap (never another image), a wrong-run and a doubly-owned artifact as a 422, invalid, identical, missing, active and cross-journey pairs (nothing published), a write failure (no ready download, no leftover staging folder), a finished report unchanged after journey edits and another export, single-run export and download still working, hostile text as data (edited copies of real runs), UI: disabled for ineligible pairs, pair captured at press time while the selection changes, a lost acknowledgement as unconfirmed with exactly one request, a refusal with the pair named, and only a report created (runs and baselines unchanged).
+- **Real demonstration:** see PROGRESS.md (6 of 6 images offline, 0 scripts, 0 non-file requests, 0 console errors). Screenshot `docs/images/07-comparison-report-offline.png`.
+- **Not verified:** other browsers, double-click from a file manager, Markdown in other viewers, screen readers.
+
 ## Day 16: compare runs (2026-12-16, Windows 11 Pro 10.0.26300, Node 26.15.0, Chromium 160.0.8195.19; CI: ubuntu-24.04, Node 24)
 
 - **Local:** `npm run check` and `npm run build` passed: 32 test files, 464 passed, 1 skipped (the POSIX-only Ctrl+C test). New: 20 model tests (`shared/runComparison.test.ts`), 3 routing tests, 17 UI tests (`compare.test.tsx`) that use a real service, real Chromium runs of the demo (two passing scanned runs, one passing unscanned run, one genuine failure after a controlled change of step 3's expected text, one run of another journey), the real artifact URLs and the saved data file (byte-identical before and after viewing, swapping and choosing steps; no runs added).
