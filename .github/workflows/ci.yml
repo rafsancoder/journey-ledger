@@ -91,6 +91,23 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # The whole public workflow in one pass (README, "Whole-workflow check"): journey file import, two CLI
+      # runs of the same saved journey, the dashboard comparison, the comparison export and the offline report.
+      # Its exit status is the step's status.
+      - name: Whole-workflow check
+        id: workflow
+        timeout-minutes: 8
+        run: npm run workflow:check -- --out workflow-out
+
+      - name: Upload workflow diagnostics
+        if: always() && steps.workflow.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: workflow-check
+          path: workflow-out/
+          if-no-files-found: warn
+          retention-days: 7
+
       # Only these two folders are uploaded, and only when something failed.
       - name: Upload diagnostics
         if: failure()

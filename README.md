@@ -2,8 +2,8 @@
 
 A local-first visual QA and user-journey evidence tool for small development teams.
 
-> **Status: version 0.1.0, a first release candidate for local use and portfolio
-> demonstration.** It is a single-user tool that runs on your own computer against local
+> **Status: version 0.2.0, a second release candidate for local use and portfolio
+> demonstration** (0.1.0 was the first; see the release notes in [docs/RELEASE_NOTES_0.2.0.md](docs/RELEASE_NOTES_0.2.0.md)). It is a single-user tool that runs on your own computer against local
 > websites. It is not a hosted service, has not been used by anyone else, and has had no
 > security review beyond the checks in [docs/VALIDATION.md](docs/VALIDATION.md). Changes are
 > listed in [CHANGELOG.md](CHANGELOG.md).
@@ -44,22 +44,25 @@ explicitly approved baselines, run axe-core accessibility checks and produce loc
 evidence reports. Not built: accounts, hosting, a database, CI integration, cross-browser runs,
 test scheduling, and links from a report to the tested application's Git commit (see Known limitations).
 
-## What works today (version 0.1.0)
+## What works today (version 0.2.0)
 
-| Area               | Status                                                                             |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| Projects           | **Works.** List, create, edit. No delete.                                          |
-| Test journeys      | **Works.** List, create, edit; add, remove and reorder steps.                      |
-| Running journeys   | **Works.** "Run journey" executes the saved steps in headless Chromium.            |
-| Run results        | **Works.** Saved per step; survive refresh and restart; Test Runs page + detail.   |
-| Demo website       | **Works.** `npm run demo`; example journeys via `npm run demo:seed`.               |
-| Overview dashboard | **Works.** Real project, journey and run counts.                                   |
-| Screenshots        | **Works.** One PNG per executed step; view, open and download on the run page.     |
-| Visual baselines   | **Works.** Explicit approval, versions, replace; nothing is approved for you.      |
-| Visual comparison  | **Works.** Pixel comparison of saved PNGs; baseline, current and difference.       |
-| Accessibility scan | **Works.** Optional axe-core scan of the final page state; findings page.          |
-| Reports            | **Works.** One run per report; preview; download a ZIP (HTML + Markdown + images). |
-| Settings           | **Not available.**                                                                 |
+| Area               | Status                                                                           |
+| ------------------ | -------------------------------------------------------------------------------- |
+| Projects           | **Works.** List, create, edit. No delete.                                        |
+| Test journeys      | **Works.** List, create, edit; add, remove and reorder steps.                    |
+| Running journeys   | **Works.** "Run journey" executes the saved steps in headless Chromium.          |
+| Run results        | **Works.** Saved per step; survive refresh and restart; Test Runs page + detail. |
+| Demo website       | **Works.** `npm run demo`; example journeys via `npm run demo:seed`.             |
+| Overview dashboard | **Works.** Real project, journey and run counts.                                 |
+| Screenshots        | **Works.** One PNG per executed step; view, open and download on the run page.   |
+| Visual baselines   | **Works.** Explicit approval, versions, replace; nothing is approved for you.    |
+| Visual comparison  | **Works.** Pixel comparison of saved PNGs; baseline, current and difference.     |
+| Accessibility scan | **Works.** Optional axe-core scan of the final page state; findings page.        |
+| Reports            | **Works.** One run, or the ordered pair of two runs; preview; download a ZIP.    |
+| Compare runs       | **Works.** Read-only page for two finished runs of one journey (Day 16).         |
+| Journey files      | **Works.** Portable export, import preview and apply (CLI and API, Day 14).      |
+| CLI                | **Works.** `projects`, `journeys`, `run`, `status` with exit codes (Day 13).     |
+| Settings           | **Not available.**                                                               |
 
 A journey that was never run shows "Not run". A run ends as one of: **Passed**, **Failed**
 (a step did not succeed), **Error** (the run could not be completed: browser would not
@@ -590,6 +593,14 @@ range are **not tested** (the test suite and a clean install were only run on th
 | My earlier projects and runs are gone                                                                                                       | Check the terminal for `Data file:` and make sure `JOURNEYLEDGER_DATA_FILE` is the same as before; a different value means a different (empty) data file.                                                                                                         |
 | Every request answers `store_corrupt`                                                                                                       | The data file is not valid JSON. It is never overwritten: restore your backup or fix the file.                                                                                                                                                                    |
 
+## Whole-workflow check (`npm run workflow:check`)
+
+One command exercises everything the recent milestones added, end to end, on synthetic data in a temporary folder and on free loopback ports (it never touches `data/`):
+
+1. start the demo site, the service and the dashboard; 2. create a destination project; 3. **preview** the committed journey file (nothing is saved), then **apply** it once; 4. run the imported journey with the CLI (**Run A**); 5. change the demo's look (`changed` theme; the saved journey is untouched); 6. run the same journey again (**Run B**); 7. open the exact pair in the dashboard comparison view in Chromium and check both screenshots are each run's own; 8. press **Export comparison**, download and extract the ZIP and verify it against the manifest, the checksum and the stored images; 9. stop the processes it started; 10. open the extracted `index.html` with the browser offline.
+
+It exits 0 only if every stage was verified, and otherwise names the first failing stage (summary in `workflow-out/summary.json`, plus two screenshots). Options: `--out <folder>`. It needs the same setup as the tests (`npm ci`, `npm run browser:install`). The CLI starts no run with an accessibility scan, so the demonstration shows "not scanned" (which the report states; it is not zero findings).
+
 ## Command-line interface
 
 A small client for the **running local service**: find saved journeys, start one, wait for its result, and
@@ -771,14 +782,16 @@ an older one; other branches are never cancelled. It runs on `ubuntu-24.04` with
 (inside the `engines` range), and installs Chromium with the Playwright version the lock file
 selected.
 
-| Step in the job                     | What it runs                                           | Same thing locally                                               |
-| ----------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------- |
-| Install dependencies                | `npm ci` (exact lock file; fails if it is out of date) | `npm ci`                                                         |
-| Install Chromium                    | `npx playwright install --with-deps chromium`          | `npm run browser:install` (`--with-deps` is for Linux libraries) |
-| Type check, lint, formatting        | `npm run typecheck`, `npm run lint`, `format:check`    | the same commands, or `npm run check` (those three plus tests)   |
-| Unit, integration and browser tests | `npm test` (one run, JUnit file written)               | `npm test`                                                       |
-| Production build                    | `npm run build`                                        | `npm run build`                                                  |
-| Chromium smoke test                 | `npm run smoke -- --out smoke-out`                     | `npm run smoke` (needs Chromium; writes logs to a temp folder)   |
+| Step in the job                     | What it runs                                            | Same thing locally                                               |
+| ----------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------- |
+| Install dependencies                | `npm ci` (exact lock file; fails if it is out of date)  | `npm ci`                                                         |
+| Install Chromium                    | `npx playwright install --with-deps chromium`           | `npm run browser:install` (`--with-deps` is for Linux libraries) |
+| Type check, lint, formatting        | `npm run typecheck`, `npm run lint`, `format:check`     | the same commands, or `npm run check` (those three plus tests)   |
+| Unit, integration and browser tests | `npm test` (one run, JUnit file written)                | `npm test`                                                       |
+| Production build                    | `npm run build`                                         | `npm run build`                                                  |
+| Chromium smoke test                 | `npm run smoke -- --out smoke-out`                      | `npm run smoke` (needs Chromium; writes logs to a temp folder)   |
+| Import-and-run example              | `npm run example:ci -- --out example-out/ci-import-run` | `npm run example:ci`                                             |
+| Whole-workflow check                | `npm run workflow:check -- --out workflow-out`          | `npm run workflow:check`                                         |
 
 The test suite already drives real Chromium against the synthetic demo site (runs, screenshots,
 baselines and comparisons, accessibility scans, the offline report). Those tests use temporary folders
@@ -954,6 +967,21 @@ What the runner protects, and what it does not (D-015):
 
 Details in [CLAUDE.md](CLAUDE.md) and D-010 to D-015.
 
+## Compatibility and versions
+
+Several things are versioned separately; the application version (`package.json`) is not any of them and changing it changes none of them.
+
+| What                        | Version now                      | Rule                                                                                                                                                                                                                                    |
+| --------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Application                 | 0.2.0                            | Pre-1.0: minor versions add features and stay compatible with 0.1.x data.                                                                                                                                                               |
+| Data file (`schemaVersion`) | 3                                | Reads 1 to 3; the first save upgrades. **A data file that holds a comparison report cannot be opened by 0.1.x** (it reports that file as corrupt and neither uses nor overwrites it): copy `data/` before updating, and do not go back. |
+| Portable journey file       | `journeyledger.journey` format 1 | Unchanged since Day 14.                                                                                                                                                                                                                 |
+| CLI JSON envelope           | `schemaVersion` 1                | Unchanged since Day 13. Exit codes are documented under "Exit codes".                                                                                                                                                                   |
+| Single-run report           | schema 1                         | Unchanged. Existing reports, lists and downloads work as before.                                                                                                                                                                        |
+| Comparison report           | schema 1                         | New in 0.2.0; recorded with `kind: 'comparison'` and both run ids.                                                                                                                                                                      |
+
+**Tested environment:** Windows 11 Pro 10.0.26300, Node 26.15.0, npm 11.21.3, Playwright 1.66.0, Chromium 160.0.8195.19 (local); Ubuntu 24.04, Node 24 (GitHub Actions). Other systems, browsers and Node versions are not tested.
+
 ## Known limitations
 
 - Chromium only, headless, one run at a time, no queue and no way to cancel a run yet.
@@ -968,7 +996,7 @@ Details in [CLAUDE.md](CLAUDE.md) and D-010 to D-015.
 - Accessibility scan: one scan, main document only, at the final state of a successful
   journey. No per-step scans, no crawl, no iframe contents, no rule selection, suppression,
   assignment or automatic fixes. Automated results are partial.
-- Reports: one run per report; no PDF, sharing, email, branding or hosting; no diff between two
+- Reports: one run, or one ordered pair of runs (no more than two); no PDF, sharing, email, branding or hosting; no diff between two
   reports; reports are not deleted by the app; commit links are never made (the repository is not
   recorded); the dirty-tree flag and the tested app's revision are not recorded. The Markdown
   report relies on your viewer for table and image support, and some viewers turn plain URLs in

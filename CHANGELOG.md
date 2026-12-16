@@ -4,7 +4,16 @@ Format: newest first. Dates are real calendar dates (UTC).
 
 ## Unreleased
 
-Day 11 changes are in the 0.1.0 draft release, which was retargeted to commit 81ba93e on 2026-12-15. Day 12 (CI), Day 13 (CLI) and Day 14 (journey files) changes are not: they were committed after that target.
+Nothing yet.
+
+## 0.2.0 - 2026-12-16 (second release candidate, local use only)
+
+Everything since the 0.1.0 draft's target `81ba93e` (Days 11 to 18). The 0.1.0 draft is unchanged.
+
+### Added (Day 18)
+
+- `npm run workflow:check`: one real pass through import preview and apply, two CLI runs of the same saved journey, the dashboard comparison, the comparison export and the offline report; part of CI. See README, "Whole-workflow check".
+- A compatibility table (README, "Compatibility and versions") and regression tests that old single-run report records still load and a malformed comparison record is refused.
 
 ### Fixed
 
