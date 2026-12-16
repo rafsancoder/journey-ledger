@@ -1,5 +1,17 @@
 # Progress log
 
+## Day 18: 2026-12-16
+
+**Intended milestone.** Show that Days 12 to 17 work together at one revision, and prepare a reviewable release candidate.
+
+**Starting point (inspected).** `main` at `8bb6f98`, version 0.1.0, one draft release (`v0.1.0`, target `81ba93e`, no tags). Days 12 to 17 were each verified in CI on their own commit, but no single pass used them together. The Day 15 example imports and runs once; nothing ran a journey twice, compared the pair in the dashboard and opened the exported report offline in one go.
+
+**Added.** `scripts/workflow.mjs` (`npm run workflow:check`, also a CI step): start demo, service and dashboard on free ports with temporary data; create a destination project; preview the committed journey file (verified nothing is saved) and apply it once; run it with the CLI (Run A); switch the demo look; run the same saved journey again (Run B); open the exact pair in the dashboard (selectors, both screenshots checked to be each run's own capture of the selected step, missing scan stated); press Export comparison; download, extract and verify the ZIP against the checksum, the manifest and the stored images; stop what it started; open `index.html` offline. Store regression tests for report records across versions. Version 0.2.0 (D-040), README compatibility table, release notes.
+
+**Problems found.** No product defect was found in the connected workflow. Two defects in my first draft of the check itself were fixed (a dashboard port refused by Vite's single-instance lock when another dev server ran in the same project, now `--bypass-lock`; and a wrong assumption that screenshot URLs contain the run id, which they do not: they use the artifact id, so the check compares them with each run's own saved capture). Finding recorded as a limitation: the CLI cannot request an accessibility scan, so a CLI-only workflow shows "not scanned". A 0.1.x build cannot read a data file that holds a comparison report (documented).
+
+**Status:** complete as a verified candidate. Candidate commit `8dd4597` (0.2.0), CI run 49841915358 (push, success), draft prerelease `v0.2.0` targeting that commit; `v0.1.0` draft untouched. The Day 11 participant feedback session is still pending.
+
 ## Day 17: 2026-12-16
 
 **Intended milestone.** An explicit "Export comparison" action that packages the Day 16 comparison of an ordered pair of runs as an offline report.
