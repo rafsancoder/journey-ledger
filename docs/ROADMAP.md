@@ -23,6 +23,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 15  | Runnable journey import-and-run example for CI (extra day)        | Complete |
 | 16  | Read-only comparison of two saved runs                            | Complete |
 | 17  | Export a comparison as an offline report                          | Complete |
+| 18  | Integration verification and release candidate 0.2.0              | Complete |
 
 ## Acceptance criteria: Day 1
 
