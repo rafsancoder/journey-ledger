@@ -4,7 +4,9 @@ Format: newest first. Dates are real calendar dates (UTC).
 
 ## Unreleased
 
-Nothing yet.
+### Added (Day 19)
+
+- `npm run backup -- create | verify | restore`: an offline, cold backup of the data folder (store, screenshots, baselines, comparisons, reports) into a checksummed folder, and restore into a new folder only. `npm run recovery:drill` proves a full recovery on synthetic data and is a CI step. Guide: [docs/RECOVERY.md](docs/RECOVERY.md). No data schema or other format version changed.
 
 ## 0.2.0 - 2026-12-16 (second release candidate, local use only)
 
