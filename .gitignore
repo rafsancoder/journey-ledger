@@ -28,3 +28,8 @@ smoke-out/
 # Output of `npm run example:ci` (see docs/EXAMPLE_CI.md)
 example-out/
 workflow-out/
+
+# Local backups and restored copies (Day 19). Never committed.
+backups/
+restored/
+recovery-out/

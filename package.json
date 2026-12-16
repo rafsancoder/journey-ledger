@@ -29,7 +29,9 @@
     "smoke": "node scripts/smoke.mjs",
     "example:ci": "node examples/ci-import-run/run.mjs",
     "workflow:check": "node scripts/workflow.mjs",
-    "cli": "node cli/main.ts"
+    "cli": "node cli/main.ts",
+    "backup": "node server/backup/main.ts",
+    "recovery:drill": "node scripts/recovery-drill.mjs"
   },
   "dependencies": {
     "axe-core": "^4.14.1",

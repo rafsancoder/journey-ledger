@@ -526,6 +526,10 @@ and says why. Other settings (all optional, milliseconds unless noted):
 Only one run can be active at a time. Starting another while one is running is refused
 ("Another run is already in progress").
 
+### Backup and recovery (Day 19)
+
+A cold, local backup and restore tool: `npm run backup -- create|verify|restore` (stop the service first; restore only into a new folder). Guide, scope and limits: [docs/RECOVERY.md](docs/RECOVERY.md). `npm run recovery:drill` proves it on synthetic data.
+
 ### Where data is stored
 
 `data/journeyledger.json` in the project folder, written by the local service. It holds

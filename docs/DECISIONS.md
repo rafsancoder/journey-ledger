@@ -728,6 +728,10 @@ an auto-selected "latest" record, a config file for adapting the example (a docu
 
 **Decision.** The version history has one tagged version (0.1.0, a draft at `81ba93e`). Days 12 to 17 added features without breaking any interface, so the next candidate is **0.2.0** (minor, pre-1.0), published as a **separate** draft `v0.2.0`; the 0.1.0 draft and its target are left alone. The data file stays at 3, the portable file at 1, the CLI envelope at 1 and both report kinds at schema 1: new optional record fields did not change what older files mean. The one real incompatibility (a 0.1.x build cannot read a data file that holds a comparison report) is documented, not versioned away. **Verification:** one script (`scripts/workflow.mjs`, `npm run workflow:check`) drives the real CLI, API and dashboard once through the whole workflow and is a CI step, instead of a new orchestration layer; focused regression tests cover what it does not (store compatibility). **Not chosen:** a version number because it is Day 18, bumping format versions with the application version, a second pipeline.
 
+## D-041: Cold, offline, folder-based backup; restore to a new folder only (Day 19)
+
+**Decision.** The application has no lock or writer coordination (the store serialises writes inside one process; screenshots and reports are written by the same process), so the first recovery tool is a **cold** backup that requires a stopped service, and says so. It is an offline script (`server/backup/`), not an API command, so it works when the service is down. It copies only the application's own layout into an ordinary folder with a manifest (checksums, sizes, versions, a completion state written last), verifies the copies, and restores only into a new folder through a staging folder. No archive, compression, encryption, overwrite, merge, schedule or dashboard. Backup format (1), data schema (3) and application version (0.2.0) stay separate. **Why not the API or live backup:** it would need the service running and could copy a half-written state. **Limit:** not protection against losing the disk the backup is on.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```
