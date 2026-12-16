@@ -482,30 +482,34 @@ describe('persistence and recovery', () => {
     expect(summariseRun(loaded).accessibility).toBeUndefined();
   });
 
-  it('refuses a data file whose completed scan has no results, or whose failed scan has some', async () => {
-    const journey = await saveJourney();
-    const run = await runAndWait(manager(), journey.id, true);
-    const data = JSON.parse(await readFile(file, 'utf8'));
-    const stored = data.runs[0];
-    stored.accessibility.status = 'completed';
-    delete stored.accessibility.results;
-    await writeFile(file, JSON.stringify(data));
-    await expect(new JsonStore({ filePath: file }).getRun(run.id)).rejects.toBeInstanceOf(
-      StoreCorruptError,
-    );
-    stored.accessibility.status = 'error';
-    stored.accessibility.results = {
-      violations: [],
-      needsReview: [],
-      passes: [],
-      inapplicable: [],
-      counts: {},
-    };
-    await writeFile(file, JSON.stringify(data));
-    await expect(new JsonStore({ filePath: file }).getRun(run.id)).rejects.toBeInstanceOf(
-      StoreCorruptError,
-    );
-  });
+  it(
+    'refuses a data file whose completed scan has no results, or whose failed scan has some',
+    async () => {
+      const journey = await saveJourney();
+      const run = await runAndWait(manager(), journey.id, true);
+      const data = JSON.parse(await readFile(file, 'utf8'));
+      const stored = data.runs[0];
+      stored.accessibility.status = 'completed';
+      delete stored.accessibility.results;
+      await writeFile(file, JSON.stringify(data));
+      await expect(
+        new JsonStore({ filePath: file }).getRun(run.id),
+      ).rejects.toBeInstanceOf(StoreCorruptError);
+      stored.accessibility.status = 'error';
+      stored.accessibility.results = {
+        violations: [],
+        needsReview: [],
+        passes: [],
+        inapplicable: [],
+        counts: {},
+      };
+      await writeFile(file, JSON.stringify(data));
+      await expect(
+        new JsonStore({ filePath: file }).getRun(run.id),
+      ).rejects.toBeInstanceOf(StoreCorruptError);
+    },
+    T,
+  );
 });
 
 describe('API option validation', () => {

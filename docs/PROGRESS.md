@@ -1,5 +1,17 @@
 # Progress log
 
+## Day 19: 2026-12-16
+
+**Intended milestone.** A small, reliable local recovery workflow, proven by restoring into a separate location and running a second service on it.
+
+**Inspected first.** No backup tooling existed. The service owns exactly: `journeyledger.json`, `artifacts/<run>/*.png`, `artifacts/baselines|comparisons/*.png` and `reports/<id>/` (all beside the data file). Stored records hold no absolute filesystem paths (searched the drill data), so a restore to any location works. There is no lock or writer coordination, so only a **cold** backup is supported; the guide says so.
+
+**Added.** `server/backup/backup.ts` (create, verify, preview, restore) and `server/backup/main.ts` (`npm run backup -- create|verify|restore`, offline, never contacts the service); manifest with format 1, store schema 3, application version and revision (dirty or unknown stated), SHA-256 per file, completion state written last; restore only into a new folder through staging; `scripts/recovery-drill.mjs` (`npm run recovery:drill`, CI step); 21 tests in `server/backup/backup.test.ts`; `docs/RECOVERY.md`; D-041. No data schema, report, CLI or portable file version changed.
+
+**Problems found.** (1) My first drill script hashed parsed JSON instead of response bytes (fixed before any claim). (2) CI run 49851121793 on the first Day 19 commit `2909206` **failed**: one existing test, `accessibility.test.ts` "refuses a data file whose completed scan has no results...", timed out at the 5 s default. It runs a real browser scan, unlike its siblings it had no explicit timeout, and the full run took 119.7 s on CI. It is not related to backup code; I gave it the same 90 s timeout as its siblings (no retry, no assertion changed). **Interrupted-record behavior** was not re-implemented: the existing startup recovery and its test ("recovers an unfinished scan as interrupted on the next startup") are unchanged; a backup keeps such a run as saved and counts it.
+
+**Status.** Complete locally; see VALIDATION.md for the CI result of the final commit. Day 11 participant feedback is still pending. The Day 18 draft release `v0.2.0` was not touched.
+
 ## Day 18: 2026-12-16
 
 **Intended milestone.** Show that Days 12 to 17 work together at one revision, and prepare a reviewable release candidate.
