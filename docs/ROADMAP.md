@@ -32,7 +32,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 24  | Public site 1: link preview, title, favicon, 404 page             | Complete |
 | 25  | Public site 2: real product screenshots gallery                   | Complete |
 | 26  | Public site 3: "what it checks" section and the visitor next step | Complete |
-| 27  | Public site 4: phone, keyboard, contrast and speed review         | Planned  |
+| 27  | Public site 4: phone, keyboard, contrast and speed review         | Complete |
 | 28  | Public site 5: final review, upload, go public (owner decides)    | Planned  |
 
 ## Public site plan (Days 24 to 28)

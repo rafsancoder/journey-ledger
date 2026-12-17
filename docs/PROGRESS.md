@@ -1,5 +1,19 @@
 # Progress log
 
+## Day 27: 2026-12-18
+
+**Intended milestone.** Public site 4 of 5: phone, tablet, keyboard, contrast, reduced motion, weight.
+
+**Measured on the built site** (served locally, Chromium 160, Playwright):
+
+- Layout: no sideways scroll at 360, 390, 768, 1280 and 1920 px, no console errors or failed requests. At 320 px there WAS a 13 px sideways scroll (step cards in "How it works"); fixed with `min-w-0`, rechecked at 320 and 640 px.
+- Keyboard: Tab reaches the menu links, demo controls, the four gallery links and "Watch the demo" in order, each with a visible focus ring; a skip link is first.
+- Contrast: every visible text node at or above 4.5:1 (3:1 for large text) by my own measure with the page background composited; axe-core reported 0 violations of WCAG 2.x A/AA and best-practice except one "region" notice for the skip link, and listed colour contrast as "needs review" because of the translucent header, which my measure covers.
+- Reduced motion: with the preference on, no animation runs and the video does not autoplay.
+- Weight: first load about 353 KB transferred (the 3 MB video is not requested until played); scrolling through the page raises it to about 680 KB (gallery images, lazy).
+
+**Not measured.** Load time over a real network (only local, 31 ms, which says nothing about the internet), screen readers, real phones, and a contrast check against the animated 3D hero. One inline link ("How to try it") is 19 px tall; WCAG exempts inline links in text.
+
 ## Day 26: 2026-12-18
 
 **Intended milestone.** Public site 3 of 5: what it checks, and a visitor next step.

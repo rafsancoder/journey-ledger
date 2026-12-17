@@ -505,7 +505,7 @@ export function LandingPage() {
             {STEPS.map((step) => (
               <li
                 key={step.n}
-                className="flex flex-col rounded-panel border border-border bg-surface p-5 shadow-card"
+                className="flex min-w-0 flex-col rounded-panel border border-border bg-surface p-5 shadow-card"
               >
                 <Frame label={`Illustration for step ${step.n}`}>{step.visual}</Frame>
                 <p className="mt-6 text-sm font-semibold text-muted">Step {step.n}</p>
