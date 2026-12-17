@@ -2,15 +2,15 @@
 
 `public/media/journeyledger-demo.webm` is the video behind the **Watch demo** button on the welcome page (`#/welcome`).
 
-|                           |                                                                                                                |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Duration                  | 43.4 s                                                                                                         |
-| Resolution                | 1920×1080, VP9 in WebM, Opus voice-over                                                                        |
-| Size                      | 2.98 MB (2,982,073 bytes)                                                                                      |
-| Poster                    | `public/media/journeyledger-demo-poster.jpg` (67,996 bytes; frame at 28.6 s, the comparison view)              |
-| Captions                  | `public/media/journeyledger-demo.vtt` (WebVTT, the narration text; shown through the player's captions button) |
-| Chapters and measurements | `public/media/journeyledger-demo.json`                                                                         |
-| Made                      | 2026-12-17 with `npm run demo:video`; Chromium 160 via Playwright 1.66 on Windows 11                           |
+|                           |                                                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Duration                  | 43.4 s                                                                                                                       |
+| Resolution                | 1920×1080, VP9 in WebM, Opus voice-over                                                                                      |
+| Size                      | 2.98 MB (2,982,073 bytes)                                                                                                    |
+| Poster                    | `public/media/journeyledger-demo-poster.jpg` (58,654 bytes; frame at 29 s: Run A and Run B side by side, no player controls) |
+| Captions                  | `public/media/journeyledger-demo.vtt` (WebVTT, the narration text; shown through the player's captions button)               |
+| Chapters and measurements | `public/media/journeyledger-demo.json`                                                                                       |
+| Made                      | 2026-12-17 with `npm run demo:video`; Chromium 160 via Playwright 1.66 on Windows 11                                         |
 
 ## What it shows (all real)
 
