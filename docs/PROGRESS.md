@@ -1,5 +1,15 @@
 # Progress log
 
+## Day 22: 2026-12-17
+
+**Intended milestone.** Refine the dashboard and the welcome page as one product; improve the demo video.
+
+**Diagnosis (observed in the running app).** (1) Overview: small heading offset from the content, no primary action, a dominant paragraph of capabilities; replaced by an aligned 28 px heading, **New journey**, **Watch the demo** and an expandable explanation. (2) Summary cards repeated "saved on this computer" and hid the scope of the accessibility number; now one local-workspace line and a "Latest accessibility scan: 2 rules with violations" card. (3) Recent runs were a bare list of identical names; now a list with project, short run id, journey result, scan state, UTC time and Details. (4) The empty Visual changes card had no next step; now it explains baselines and links to Review screenshots. (5) Welcome page: at 1280×720 the 3D scene was below the fold and the page was a stack; now a two-column hero (headline, actions, setup hint and scene together) and a mobile bug where the hero grid grew wider than the screen was found and fixed. (6) The video showed no dashboard and had no captions; re-recorded with an Overview chapter, a Piper voice and WebVTT captions.
+
+**Done.** See CHANGELOG. 514 frontend and server tests pass (five new model tests); `workflow:check` passes on the redesigned UI.
+
+**Not done or limited.** Not tested in Firefox or Safari or on real devices; contrast was sampled by script (see VALIDATION.md), text over gradient images was not measured; the 3D scene is CSS only, so "WebGL unavailable" does not apply; the voice is synthetic.
+
 ## Day 21: 2026-12-17
 
 **Intended milestone.** Redesign inspired by lovable.dev (light theme, 3D product scene) and a real demo video.

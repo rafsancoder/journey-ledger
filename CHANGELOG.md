@@ -4,6 +4,13 @@ Format: newest first. Dates are real calendar dates (UTC).
 
 ## Unreleased
 
+### Changed (Day 22)
+
+- **Overview dashboard:** the page heading lines up with the content, a **New journey** button and a **Watch the demo** link replace the long "What works today" banner (its text moved into an expandable "What can it do?"), summary cards are compact and state their scope once ("Latest accessibility scan: 2 rules with violations"), recent runs are a scannable list with the journey result and the accessibility-scan state in separate columns, short run ids, UTC timestamps and Details links, and a "Needs attention" panel lists failed runs, missing screenshots and scan problems each in its own unit. The empty Visual changes card now explains baselines and offers **Review screenshots** (it approves nothing).
+- **Welcome page:** two-column hero so the headline, actions and product scene fit one laptop screen; the scene pauses when off screen or in a hidden tab; the "Local backup" card was removed from the feature grid.
+- **Demo video:** re-recorded with a dashboard chapter and a neural (Piper) voice, with WebVTT captions: 43.5 s, 3.0 MB.
+- Theme tokens for type, spacing and motion added to `src/index.css`.
+
 ### Added (Day 21)
 
 - **Welcome page** at `#/welcome` with a CSS 3D product scene, a real demo video player and the project's links; **redesigned theme** (warm white, blue/pink/coral accents, rounded panels, pill buttons) shared by the whole dashboard. `npm run demo:video` records and encodes the demo (43.5 s, 1920×1080 WebM with voice-over, 2.9 MB; `npm run demo:voiceover` re-adds the narration). See README and [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md).

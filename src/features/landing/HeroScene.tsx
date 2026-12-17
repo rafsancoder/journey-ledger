@@ -199,7 +199,7 @@ export function HeroScene({
                     <p className="mt-1 text-[11px] text-muted">
                       This page belongs to JourneyLedger&apos;s test fixtures.
                     </p>
-                    <div className="mt-4 inline-flex h-8 items-center rounded-full bg-[#5c8dff] px-4 text-[12px] font-semibold text-white">
+                    <div className="mt-4 inline-flex h-8 items-center rounded-full bg-[#5c8dff] px-4 text-[12px] font-semibold text-ink">
                       Start task
                     </div>
                     <p className="mt-4 text-[12px] font-medium text-[#166534]">
