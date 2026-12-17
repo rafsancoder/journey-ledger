@@ -29,8 +29,8 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 21  | Redesign: welcome page, CSS 3D scene, theme tokens, demo video    | Complete |
 | 22  | Dashboard and welcome page refinement, captioned narrated video   | Complete |
 | 23  | Interface refinement across the application, release 0.3.0        | Complete |
-| 24  | Public site 1: link preview, title, favicon, 404 page             | Planned  |
-| 25  | Public site 2: real product screenshots gallery                   | Planned  |
+| 24  | Public site 1: link preview, title, favicon, 404 page             | Complete |
+| 25  | Public site 2: real product screenshots gallery                   | Complete |
 | 26  | Public site 3: "what it checks" section and the visitor next step | Planned  |
 | 27  | Public site 4: phone, keyboard, contrast and speed review         | Planned  |
 | 28  | Public site 5: final review, upload, go public (owner decides)    | Planned  |

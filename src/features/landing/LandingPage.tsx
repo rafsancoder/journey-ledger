@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DemoVideo, type DemoVideoHandle } from './DemoVideo';
 import { HeroScene } from './HeroScene';
-import { isPublicSite, LINKS } from './media';
+import { GALLERY, isPublicSite, LINKS } from './media';
 import './landing.css';
 
 const NAV = [
   { id: 'features', label: 'Features' },
+  { id: 'screens', label: 'Screens' },
   { id: 'how', label: 'How it works' },
   { id: 'demo', label: 'Demo' },
 ] as const;
@@ -539,6 +540,52 @@ export function LandingPage() {
                   <p className="mt-2 text-[15px] leading-relaxed text-muted">{f.text}</p>
                 </div>
                 <div aria-hidden="true">{f.visual}</div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Screens */}
+        <section
+          id="screens"
+          aria-labelledby="screens-heading"
+          className="mx-auto max-w-[1200px] px-5 py-20 sm:px-8"
+        >
+          <SectionHeading id="screens" eyebrow="Screens">
+            The real interface, up close.
+          </SectionHeading>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-[17px] text-muted">
+            These are screenshots of JourneyLedger running on its own demo website. No
+            real application, account or personal data.
+          </p>
+          <ul className="mt-12 grid gap-6 md:grid-cols-2">
+            {GALLERY.map((shot) => (
+              <li key={shot.id}>
+                <figure className="flex h-full flex-col rounded-panel border border-border bg-surface p-4 shadow-card">
+                  <a
+                    href={shot.src}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label={`Open the ${shot.title} screenshot at full size`}
+                    className="block overflow-hidden rounded-card border border-border"
+                  >
+                    <img
+                      src={shot.src}
+                      alt={shot.alt}
+                      width={1440}
+                      height={900}
+                      loading="lazy"
+                      decoding="async"
+                      className="block h-auto w-full"
+                    />
+                  </a>
+                  <figcaption className="mt-4 px-1 pb-1">
+                    <span className="block text-base font-semibold">{shot.title}</span>
+                    <span className="mt-1 block text-[15px] leading-relaxed text-muted">
+                      {shot.caption}
+                    </span>
+                  </figcaption>
+                </figure>
               </li>
             ))}
           </ul>

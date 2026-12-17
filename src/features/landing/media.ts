@@ -43,3 +43,45 @@ export const LINKS = {
  * app behind it and no link to the (private) repository.
  */
 export const isPublicSite = (): boolean => import.meta.env.VITE_PUBLIC_SITE === 'true';
+
+/** Real captures of the app on the synthetic demo site (provenance: docs/images/day25/README.md). */
+export const GALLERY: readonly {
+  id: string;
+  src: string;
+  title: string;
+  caption: string;
+  alt: string;
+}[] = [
+  {
+    id: 'overview',
+    src: '/media/gallery/overview.jpg',
+    title: 'Overview',
+    caption:
+      'Recent runs show each journey’s result and its accessibility scan in separate columns, and “Needs attention” lists what to open next.',
+    alt: 'The JourneyLedger Overview page: four summary cards, a table of recent runs and a Needs attention panel.',
+  },
+  {
+    id: 'visual-changes',
+    src: '/media/gallery/visual-changes.jpg',
+    title: 'Visual Changes',
+    caption:
+      'The saved screenshot of every step with its own review state. One step is marked changed. Nothing is approved automatically.',
+    alt: 'The Visual Changes page: tabs for screenshots to review, saved comparisons and approved baselines, with thumbnails of each step.',
+  },
+  {
+    id: 'accessibility',
+    src: '/media/gallery/accessibility.jpg',
+    title: 'Accessibility',
+    caption:
+      '“Scan completed” only says the scan ran. The findings sit beside it, counted in rules and node entries, and a passed journey can still have findings.',
+    alt: 'The Accessibility page: two scanned runs, each with the journey result, rules with violations and rules to review manually.',
+  },
+  {
+    id: 'reports',
+    src: '/media/gallery/reports.jpg',
+    title: 'Reports',
+    caption:
+      'A frozen copy of one run’s evidence, to preview or download. Opening a report never runs a journey again.',
+    alt: 'The Reports page: one ready report with Preview, Download and Open the run buttons.',
+  },
+];
