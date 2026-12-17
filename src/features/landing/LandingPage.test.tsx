@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { LandingPage } from './LandingPage';
 import { existsSync } from 'node:fs';
-import { DEMO, GALLERY } from './media';
+import { CHECKS, DEMO, GALLERY } from './media';
 
 beforeEach(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -116,5 +116,13 @@ describe('screenshot gallery', () => {
     for (const shot of GALLERY) {
       expect(existsSync(`public${shot.src}`), shot.src).toBe(true);
     }
+  });
+});
+
+describe('what it checks', () => {
+  it('lists four results, each with what it does not say', () => {
+    render(<LandingPage />);
+    for (const c of CHECKS) expect(screen.getByText(c.title)).toBeTruthy();
+    expect(screen.getAllByText(/It does not say:/)).toHaveLength(4);
   });
 });
