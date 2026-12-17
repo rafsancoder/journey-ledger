@@ -46,8 +46,8 @@ npm run demo:a11y -- broken
 
 Check, then open a **new private browser window** at <http://127.0.0.1:5173> and leave it there:
 
-- Test Journeys lists four "Demo:" journeys, all "Not run".
-- Test Runs, Reports and Accessibility are empty.
+- Journeys lists four "Demo:" journeys, all "Not run".
+- Runs, Reports and Accessibility are empty.
 - Close other windows and notifications; hide the terminals from the participant's view.
 
 **Do not** let the participant see this guide, `docs/DEMO.md` or the README demo steps. They
@@ -61,7 +61,7 @@ demo website has now changed."
 
 | Task | What a successful attempt looks like                                                                                                                                                                                                                                                                                         |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Opens Test Journeys, runs "Demo: accessibility page", reaches the run page, says it passed (3 steps) and points to the step results and the per-step screenshots.                                                                                                                                                            |
+| 1    | Opens Journeys, runs "Demo: accessibility page", reaches the run page, says it passed (3 steps) and points to the step results and the per-step screenshots.                                                                                                                                                                 |
 | 2    | Opens a run, reviews and approves a screenshot as a baseline (a deliberate action with a confirmation), runs the journey again after the change, compares, and says: the functional result is still **Passed**, two screenshots differ from the approved baseline, one was never reviewed; the difference image shows where. |
 | 3    | Runs with **Include accessibility scan** ticked, opens the findings (2 or 3 rules with violations), and generates and downloads the report ZIP. Extracting it and opening `index.html` works with the app stopped.                                                                                                           |
 
