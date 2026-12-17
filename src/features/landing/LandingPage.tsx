@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DemoVideo, type DemoVideoHandle } from './DemoVideo';
 import { HeroScene } from './HeroScene';
-import { GALLERY, isPublicSite, LINKS } from './media';
+import { CHECKS, GALLERY, isPublicSite, LINKS } from './media';
 import './landing.css';
 
 const NAV = [
   { id: 'features', label: 'Features' },
+  { id: 'checks', label: 'What it checks' },
   { id: 'screens', label: 'Screens' },
   { id: 'how', label: 'How it works' },
   { id: 'demo', label: 'Demo' },
@@ -545,6 +546,37 @@ export function LandingPage() {
           </ul>
         </section>
 
+        {/* What it checks */}
+        <section
+          id="checks"
+          aria-labelledby="checks-heading"
+          className="mx-auto max-w-[1200px] px-5 py-20 sm:px-8"
+        >
+          <SectionHeading id="checks" eyebrow="What it checks">
+            Four results, never one green tick.
+          </SectionHeading>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-[17px] text-muted">
+            Each result answers one question and is shown on its own. A good result in one
+            place says nothing about the others.
+          </p>
+          <dl className="mt-12 grid gap-5 md:grid-cols-2">
+            {CHECKS.map((c) => (
+              <div
+                key={c.title}
+                className="rounded-panel border border-border bg-surface p-6 shadow-card"
+              >
+                <dt className="text-lg font-semibold">{c.title}</dt>
+                <dd className="mt-1 text-[15px] font-medium text-ink">{c.question}</dd>
+                <dd className="mt-2 text-[15px] leading-relaxed text-muted">{c.text}</dd>
+                <dd className="mt-3 text-[14px] leading-relaxed text-muted">
+                  <span className="font-semibold text-ink">It does not say: </span>
+                  {c.limit}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
         {/* Screens */}
         <section
           id="screens"
@@ -615,10 +647,18 @@ export function LandingPage() {
                 and reports stay in a folder you control.
               </p>
               {publicSite ? (
-                <p className="mx-auto mt-6 max-w-xl text-[15px] text-muted">
-                  This page is a preview of a tool that runs on its own computer. The
-                  source is not public yet; ask the author for access to try it.
-                </p>
+                <>
+                  <div className="mt-6">
+                    <a href="#/welcome" onClick={watch} className={pillDark}>
+                      Watch the demo
+                    </a>
+                  </div>
+                  <p className="mx-auto mt-6 max-w-xl text-[15px] text-muted">
+                    This page is a preview of a tool that runs on its own computer. The
+                    source is not public yet and there is nothing to download here. The
+                    demo above shows the whole path.
+                  </p>
+                </>
               ) : (
                 <>
                   <pre className="mx-auto mt-6 max-w-md overflow-x-auto rounded-card bg-ink px-5 py-4 text-left font-mono text-[13px] leading-6 text-white">

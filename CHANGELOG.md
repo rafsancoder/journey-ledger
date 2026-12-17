@@ -7,6 +7,7 @@ Format: newest first. Dates are real calendar dates (UTC).
 ### Added
 
 - `npm run build:site` builds `dist-site/`, a public copy of the welcome page and demo video only (no app, no repository links), and checks its own output for leaks. See [docs/PUBLIC_SITE.md](docs/PUBLIC_SITE.md). Nothing is deployed by the repository.
+- Day 26: a "What it checks" section on the welcome page (journey result, visual change, accessibility scan, evidence, each with what it does not say) and a public next step: Watch the demo, with no contact detail.
 - Day 25: a "Screens" section on the welcome page with four real captures of the app on the synthetic demo (Overview, Visual Changes, Accessibility, Reports): captions, alt text, lazy loading, a full-size link. Originals and provenance in [docs/images/day25](docs/images/day25/README.md).
 - Day 24: page title and description, favicon, a 1200x630 social preview image, a 404 page, and `build:site --url` for absolute link-preview addresses. The five-day public-site plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 

@@ -1,5 +1,13 @@
 # Progress log
 
+## Day 26: 2026-12-18
+
+**Intended milestone.** Public site 3 of 5: what it checks, and a visitor next step.
+
+**Done.** A "What it checks" section with four separate results, each with the question it answers and what it does not say. The owner chose the next step: **Watch the demo**, with no contact detail; the closing text no longer says "ask the author". Test added.
+
+**Not done or limited.** No way to contact the author or request access exists on the page, by the owner's choice. Wording is mine; the owner should read it before Day 28.
+
 ## Day 25: 2026-12-17
 
 **Intended milestone.** Public site 2 of 5: a gallery of real screenshots.

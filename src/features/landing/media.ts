@@ -85,3 +85,36 @@ export const GALLERY: readonly {
     alt: 'The Reports page: one ready report with Preview, Download and Open the run buttons.',
   },
 ];
+
+/** The separate results JourneyLedger reports, with what each one does not prove. */
+export const CHECKS: readonly {
+  title: string;
+  question: string;
+  text: string;
+  limit: string;
+}[] = [
+  {
+    title: 'Journey result',
+    question: 'Did every step of the journey run and pass?',
+    text: 'The steps you wrote (open a page, click, fill, expect some text) are run in a real browser, and each one is recorded as passed or failed with its own message.',
+    limit: 'that the page looks right or is accessible.',
+  },
+  {
+    title: 'Visual change',
+    question: 'Does a saved screenshot differ from the approved one?',
+    text: 'Each step’s screenshot is compared with a baseline you approved. Changed, unchanged and not yet reviewed are kept apart, and nothing is approved for you.',
+    limit: 'that a change is a bug. A person decides.',
+  },
+  {
+    title: 'Accessibility scan',
+    question: 'Did an automated scan find problems on the page?',
+    text: 'A scan reports rules with violations and the page elements involved, as separate counts. A scan that did not run is shown as not run, never as zero findings.',
+    limit: 'that the page is fully accessible. Automated scans cover only part of it.',
+  },
+  {
+    title: 'Evidence',
+    question: 'Is the proof saved and complete?',
+    text: 'Screenshots and results are stored on your computer and can be frozen into a report to preview or download. A missing screenshot is shown as missing.',
+    limit: 'anything about the product itself. It only shows what was recorded.',
+  },
+];
