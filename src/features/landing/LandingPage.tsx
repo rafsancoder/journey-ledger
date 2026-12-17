@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DemoVideo, type DemoVideoHandle } from './DemoVideo';
 import { HeroScene } from './HeroScene';
-import { LINKS } from './media';
+import { isPublicSite, LINKS } from './media';
 import './landing.css';
 
 const NAV = [
@@ -219,6 +219,8 @@ const FEATURES: { title: string; text: string; span: string; visual: ReactNode }
 ];
 
 export function LandingPage() {
+  // The public copy of this page has no app behind it and no link to the private repository.
+  const publicSite = isPublicSite();
   const root = useRef<HTMLDivElement | null>(null);
   const video = useRef<DemoVideoHandle | null>(null);
   const reduced = useReducedMotion();
@@ -321,14 +323,18 @@ export function LandingPage() {
                 {item.label}
               </a>
             ))}
-            <a href={LINKS.docs} target="_blank" rel="noreferrer" className={navLink}>
-              Documentation
-            </a>
+            {publicSite ? null : (
+              <a href={LINKS.docs} target="_blank" rel="noreferrer" className={navLink}>
+                Documentation
+              </a>
+            )}
           </nav>
           <div className="flex items-center gap-2">
-            <a href="#/" className={`${pillDark} !min-h-11`}>
-              Open app
-            </a>
+            {publicSite ? null : (
+              <a href="#/" className={`${pillDark} !min-h-11`}>
+                Open app
+              </a>
+            )}
             <button
               ref={menuButton}
               type="button"
@@ -374,16 +380,18 @@ export function LandingPage() {
                   </a>
                 </li>
               ))}
-              <li>
-                <a
-                  href={LINKS.docs}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`${navLink} w-full`}
-                >
-                  Documentation
-                </a>
-              </li>
+              {publicSite ? null : (
+                <li>
+                  <a
+                    href={LINKS.docs}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`${navLink} w-full`}
+                  >
+                    Documentation
+                  </a>
+                </li>
+              )}
             </ul>
           </nav>
         ) : null}
@@ -412,10 +420,16 @@ export function LandingPage() {
                 clear report.
               </p>
               <div className="lp-reveal mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                <a href="#/" className={pillDark}>
-                  Open app
-                </a>
-                <a href="#/welcome" onClick={watch} className={pillLight}>
+                {publicSite ? null : (
+                  <a href="#/" className={pillDark}>
+                    Open app
+                  </a>
+                )}
+                <a
+                  href="#/welcome"
+                  onClick={watch}
+                  className={publicSite ? pillDark : pillLight}
+                >
                   <svg
                     viewBox="0 0 24 24"
                     className="size-4"
@@ -435,7 +449,7 @@ export function LandingPage() {
                   onClick={go('start')}
                   className="font-medium text-accent underline"
                 >
-                  See the setup commands
+                  {publicSite ? 'How to try it' : 'See the setup commands'}
                 </a>
               </p>
             </div>
@@ -553,24 +567,33 @@ export function LandingPage() {
                 It needs Node.js and Chromium. Nothing is uploaded: projects, screenshots
                 and reports stay in a folder you control.
               </p>
-              <pre className="mx-auto mt-6 max-w-md overflow-x-auto rounded-card bg-ink px-5 py-4 text-left font-mono text-[13px] leading-6 text-white">
-                {`npm ci
+              {publicSite ? (
+                <p className="mx-auto mt-6 max-w-xl text-[15px] text-muted">
+                  This page is a preview of a tool that runs on its own computer. The
+                  source is not public yet; ask the author for access to try it.
+                </p>
+              ) : (
+                <>
+                  <pre className="mx-auto mt-6 max-w-md overflow-x-auto rounded-card bg-ink px-5 py-4 text-left font-mono text-[13px] leading-6 text-white">
+                    {`npm ci
 npm run browser:install
 npm run dev`}
-              </pre>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <a href="#/" className={pillDark}>
-                  Open app
-                </a>
-                <a
-                  href={LINKS.docs}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={pillLight}
-                >
-                  Read the setup guide
-                </a>
-              </div>
+                  </pre>
+                  <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                    <a href="#/" className={pillDark}>
+                      Open app
+                    </a>
+                    <a
+                      href={LINKS.docs}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={pillLight}
+                    >
+                      Read the setup guide
+                    </a>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </section>
@@ -583,25 +606,29 @@ npm run dev`}
             on this computer.
           </p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5">
-            <a href="#/" className="inline-flex min-h-11 items-center underline">
-              Open app
-            </a>
-            <a
-              href={LINKS.repository}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center underline"
-            >
-              Repository
-            </a>
-            <a
-              href={LINKS.docs}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center underline"
-            >
-              Documentation
-            </a>
+            {publicSite ? null : (
+              <>
+                <a href="#/" className="inline-flex min-h-11 items-center underline">
+                  Open app
+                </a>
+                <a
+                  href={LINKS.repository}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  Repository
+                </a>
+                <a
+                  href={LINKS.docs}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  Documentation
+                </a>
+              </>
+            )}
           </nav>
         </div>
       </footer>

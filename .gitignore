@@ -37,3 +37,4 @@ docs/media/.recording-tmp/
 
 public/media/*-silent.webm
 .cache/
+dist-site/

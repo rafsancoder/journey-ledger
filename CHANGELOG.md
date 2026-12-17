@@ -4,7 +4,9 @@ Format: newest first. Dates are real calendar dates (UTC).
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- `npm run build:site` builds `dist-site/`, a public copy of the welcome page and demo video only (no app, no repository links), and checks its own output for leaks. See [docs/PUBLIC_SITE.md](docs/PUBLIC_SITE.md). Nothing is deployed by the repository.
 
 ## 0.3.0 - 2026-12-17 (third release candidate, local use only)
 

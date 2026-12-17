@@ -76,3 +76,18 @@ describe('welcome page', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Projects');
   });
 });
+
+describe('public site copy', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('has no link to the app or to the repository when built for the public site', () => {
+    vi.stubEnv('VITE_PUBLIC_SITE', 'true');
+    render(<LandingPage />);
+    expect(screen.queryByText('Open app')).toBeNull();
+    expect(screen.queryByText('Repository')).toBeNull();
+    expect(screen.queryByText('Documentation')).toBeNull();
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(hrefs.every((h) => h === '#/welcome')).toBe(true);
+    expect(screen.getByRole('button', { name: /Play the demo video/ })).toBeTruthy();
+  });
+});
