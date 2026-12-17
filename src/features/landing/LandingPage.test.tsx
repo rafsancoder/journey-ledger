@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { LandingPage } from './LandingPage';
-import { DEMO } from './media';
+import { existsSync } from 'node:fs';
+import { DEMO, GALLERY } from './media';
 
 beforeEach(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -87,7 +88,33 @@ describe('public site copy', () => {
     expect(screen.queryByText('Repository')).toBeNull();
     expect(screen.queryByText('Documentation')).toBeNull();
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(hrefs.every((h) => h === '#/welcome')).toBe(true);
+    // Only in-page links and the full-size gallery images: nothing leads to the app or the repository.
+    expect(
+      hrefs.every((h) => h === '#/welcome' || (h ?? '').startsWith('/media/gallery/')),
+    ).toBe(true);
     expect(screen.getByRole('button', { name: /Play the demo video/ })).toBeTruthy();
+  });
+});
+
+describe('screenshot gallery', () => {
+  it('shows four real captures with descriptions, lazy loading and a full-size link', () => {
+    render(<LandingPage />);
+    const images = screen
+      .getAllByRole('img')
+      .filter((img) => (img.getAttribute('src') ?? '').startsWith('/media/gallery/'));
+    expect(images).toHaveLength(4);
+    for (const img of images) {
+      expect(img.getAttribute('alt')?.length ?? 0).toBeGreaterThan(30);
+      expect(img.getAttribute('loading')).toBe('lazy');
+    }
+    expect(
+      screen.getByRole('link', { name: /Open the Overview screenshot/ }),
+    ).toBeTruthy();
+  });
+
+  it('only lists files that exist in public/', () => {
+    for (const shot of GALLERY) {
+      expect(existsSync(`public${shot.src}`), shot.src).toBe(true);
+    }
   });
 });

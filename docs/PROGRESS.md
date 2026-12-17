@@ -1,5 +1,13 @@
 # Progress log
 
+## Day 25: 2026-12-17
+
+**Intended milestone.** Public site 2 of 5: a gallery of real screenshots.
+
+**Done.** Four real captures (Overview, Visual Changes, Accessibility, Reports; 1440x900, synthetic demo data, from an isolated stack) in `docs/images/day25/` with provenance, JPEG copies in `public/media/gallery/`, and a "Screens" section with captions, alt text, lazy loading and full-size links. Checked in a browser at 1440 and 390 px: all four images load, no overflow, no console errors, the "Screens" nav link keeps the address unchanged. Tests: gallery has four described, lazy images; every listed file exists. The public-site test now also allows the full-size image links.
+
+**Not done or limited.** Page weight is 3.9 MB with the video (the images add about 330 KB, loaded lazily); a speed measurement is Day 27. Screenshots are viewport captures, not the editors or run details.
+
 ## Day 24: 2026-12-17
 
 **Intended milestone.** Public site 1 of 5: link preview, title, favicon, 404 page. The site stays private until Day 28.
