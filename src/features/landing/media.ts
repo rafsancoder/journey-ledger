@@ -31,7 +31,15 @@ export const DEMO_TRANSCRIPT: readonly { time: string; text: string }[] = [
   },
 ];
 
+// In the public site build these are empty: the repository is private and the page does not show them.
+const PUBLIC = import.meta.env.VITE_PUBLIC_SITE === 'true';
 export const LINKS = {
-  repository: 'https://github.com/rafsancoder/journey-ledger',
-  docs: 'https://github.com/rafsancoder/journey-ledger#readme',
+  repository: PUBLIC ? '' : 'https://github.com/rafsancoder/journey-ledger',
+  docs: PUBLIC ? '' : 'https://github.com/rafsancoder/journey-ledger#readme',
 } as const;
+
+/**
+ * True in the build made by `npm run build:site`: a public copy of the welcome page only. It has no
+ * app behind it and no link to the (private) repository.
+ */
+export const isPublicSite = (): boolean => import.meta.env.VITE_PUBLIC_SITE === 'true';
