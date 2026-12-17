@@ -8,6 +8,7 @@ What has actually been verified, and how. Update only with things that were run 
 - **Video:** `public/media/journeyledger-demo.webm`, 42.2 s, 1920×1080, 2,538,779 bytes; played back and frames from each chapter inspected. Poster 66,658 bytes. See [DEMO_VIDEO.md](DEMO_VIDEO.md).
 - **Contrast (computed from the token values):** ink on canvas 17.03, muted on canvas 7.42, muted on white 7.81, accent blue text on canvas 6.37 and on its soft background 5.87, white on the dark button 17.93, ink on the logo gradient 5.73 to 6.36, passed badge 6.33. Brand blue, pink and coral are not used for text.
 - **Asset cost (production build):** main JS 407.6 kB (114.1 kB gzip, was 382.7 kB before the welcome page), CSS 42.3 kB (8.7 kB gzip). The three.js chunk from Day 20 (534 kB) no longer exists. The video loads only when play is pressed. No Lighthouse run was made.
+- **CI, commit `eac62a4`:** run [50095429474](https://github.com/rafsancoder/journey-ledger/actions/runs/50095429474), event push, checked out `eac62a4`, **success** (509 tests passed, build, smoke, example, whole-workflow check, recovery drill). That commit also contained eight stray scratch frames of the synthetic video from a broken helper script; the next commit removes them (history was not rewritten).
 - **Not verified:** Firefox, Safari, real phones and touch hardware beyond emulation, screen readers, WebM support in older Safari.
 
 ## Day 19: local backup, restore and recovery drill (2026-12-16, Windows 11 Pro 10.0.26300, Node 26.15.0, Chromium 160.0.8195.19; CI: ubuntu-24.04, Node 24)
