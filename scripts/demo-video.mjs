@@ -268,7 +268,7 @@ try {
   await wait(700);
   await spotlight(
     page.locator('fieldset', { has: page.locator('legend', { hasText: 'Steps' }) }),
-    3600,
+    4800,
   );
 
   // 3. Run the journey for real.
@@ -279,7 +279,7 @@ try {
   await wait(1300);
   await page.getByRole('button', { name: /Run journey Start task/ }).click();
   await page.getByText('Passed', { exact: true }).first().waitFor({ timeout: 60_000 });
-  await wait(2600);
+  await wait(3400);
 
   // 4. Inspect the evidence.
   await caption('Inspect the evidence');
@@ -302,8 +302,8 @@ try {
     .scrollIntoViewIfNeeded();
   await wait(600);
   await zoomTo(1.5, 600);
-  await spotlight(page.locator('main img').first(), 2400);
-  await spotlight(page.locator('main img').nth(1), 2400);
+  await spotlight(page.locator('main img').first(), 1800);
+  await spotlight(page.locator('main img').nth(1), 1800);
   await zoomTo(1.35, 400);
 
   // 6. Export the report.
@@ -327,7 +327,7 @@ try {
   mark('outro');
   await caption('Open the app, or follow the setup guide');
   await glide(960, 600);
-  await wait(4000);
+  await wait(4600);
 
   const videoHandle = page.video();
   await context.close();
@@ -337,7 +337,7 @@ try {
 
   // Encode: small, browser-playable VP9 WebM without audio.
   const ff = findFfmpeg();
-  const finalVideo = path.join(OUT, `${BASENAME}.webm`);
+  const finalVideo = path.join(OUT, `${BASENAME}-silent.webm`);
   const enc = spawnSync(
     ff,
     [
@@ -397,7 +397,7 @@ try {
   await checker.close();
 
   const info = {
-    file: `${BASENAME}.webm`,
+    file: `${BASENAME}-silent.webm`,
     durationSeconds: +meta.d.toFixed(1),
     width: meta.w,
     height: meta.h,
@@ -408,6 +408,18 @@ try {
   };
   writeFileSync(path.join(OUT, `${BASENAME}.json`), `${JSON.stringify(info, null, 2)}\n`);
   console.log(JSON.stringify(info, null, 2));
+  // The narration step (Windows speech engine) turns the silent file into the final video.
+  if (process.platform === 'win32') {
+    const v = spawnSync(process.execPath, ['scripts/demo-voiceover.mjs', '--dir', OUT], {
+      cwd: ROOT,
+      stdio: 'inherit',
+    });
+    if (v.status !== 0) throw new Error('adding the voice-over failed');
+  } else {
+    console.log(
+      'Voice-over skipped (needs the Windows speech engine): the silent video was written.',
+    );
+  }
 } finally {
   if (browser) await browser.close().catch(() => undefined);
   for (const child of owned)

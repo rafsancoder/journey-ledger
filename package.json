@@ -32,7 +32,8 @@
     "cli": "node cli/main.ts",
     "backup": "node server/backup/main.ts",
     "recovery:drill": "node scripts/recovery-drill.mjs",
-    "demo:video": "node scripts/demo-video.mjs"
+    "demo:video": "node scripts/demo-video.mjs",
+    "demo:voiceover": "node scripts/demo-voiceover.mjs"
   },
   "dependencies": {
     "axe-core": "^4.14.1",
