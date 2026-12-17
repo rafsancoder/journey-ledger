@@ -10,10 +10,11 @@
 }
 
 .lp-atmosphere {
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
   background:
-    radial-gradient(46rem 30rem at 18% 92%, rgb(92 141 255 / 0.55), transparent 68%),
-    radial-gradient(44rem 28rem at 62% 100%, rgb(255 79 216 / 0.42), transparent 68%),
-    radial-gradient(38rem 24rem at 96% 88%, rgb(255 107 74 / 0.45), transparent 66%),
+    radial-gradient(46rem 30rem at 22% 100%, rgb(92 141 255 / 0.34), transparent 68%),
+    radial-gradient(44rem 28rem at 62% 100%, rgb(255 79 216 / 0.28), transparent 68%),
+    radial-gradient(38rem 24rem at 96% 88%, rgb(255 107 74 / 0.3), transparent 66%),
     radial-gradient(60rem 22rem at 50% -6rem, rgb(92 141 255 / 0.12), transparent 70%);
 }
 

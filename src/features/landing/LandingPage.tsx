@@ -216,24 +216,6 @@ const FEATURES: { title: string; text: string; span: string; visual: ReactNode }
       </div>
     ),
   },
-  {
-    title: 'Local backup and recovery',
-    text: 'A checksummed backup of your data folder, verified restore into a new folder, and a drill that proves it works. Stop the app first.',
-    span: 'lg:col-span-6',
-    visual: (
-      <div className="flex flex-wrap gap-2 font-mono text-[12px]">
-        <span className="rounded-full border border-border bg-canvas px-3 py-1.5">
-          npm run backup -- create
-        </span>
-        <span className="rounded-full border border-border bg-canvas px-3 py-1.5">
-          verify
-        </span>
-        <span className="rounded-full border border-border bg-canvas px-3 py-1.5">
-          restore
-        </span>
-      </div>
-    ),
-  },
 ];
 
 export function LandingPage() {
@@ -242,11 +224,36 @@ export function LandingPage() {
   const reduced = useReducedMotion();
   const [paused, setPaused] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [tabHidden, setTabHidden] = useState(false);
+  const stage = useRef<HTMLDivElement | null>(null);
   const menuButton = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     document.title = 'JourneyLedger: turn every user journey into evidence';
     window.scrollTo(0, 0);
+  }, []);
+
+  // The scene only animates while it is on screen and the tab is visible; leaving the page removes
+  // both listeners (there is nothing else to clean up: no canvas, no animation loop).
+  useEffect(() => {
+    const el = stage.current;
+    const onVisibility = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    let io: IntersectionObserver | undefined;
+    if (el && typeof IntersectionObserver === 'function') {
+      io = new IntersectionObserver(
+        ([entry]) => setInView(entry?.isIntersecting ?? true),
+        {
+          threshold: 0.05,
+        },
+      );
+      io.observe(el);
+    }
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      io?.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -279,7 +286,7 @@ export function LandingPage() {
   return (
     <div
       ref={root}
-      data-paused={paused || reduced ? 'true' : 'false'}
+      data-paused={paused || reduced || !inView || tabHidden ? 'true' : 'false'}
       className="lp-root min-h-screen bg-canvas text-ink"
     >
       <a
@@ -389,48 +396,67 @@ export function LandingPage() {
             aria-hidden="true"
             className="lp-atmosphere pointer-events-none absolute inset-0"
           />
-          <div className="relative mx-auto max-w-[1200px] px-5 pt-14 pb-10 text-center sm:px-8 sm:pt-20">
-            <p className="lp-reveal mx-auto inline-flex rounded-full border border-border bg-surface/80 px-4 py-1.5 text-sm font-medium text-muted">
-              Local-first · runs on your own computer
-            </p>
-            <h1
-              id="hero-title"
-              className="lp-reveal mx-auto mt-6 max-w-4xl text-[clamp(2.4rem,7vw,4.75rem)] leading-[1.04] font-semibold tracking-tight"
-            >
-              Turn every user journey into evidence.
-            </h1>
-            <p className="lp-reveal mx-auto mt-5 max-w-2xl text-[17px] leading-relaxed text-muted sm:text-lg">
-              Run browser checks, review screenshots, compare saved runs, and export a
-              clear report.
-            </p>
-            <div className="lp-reveal mt-8 flex flex-wrap items-center justify-center gap-3">
-              <a href="#/" className={pillDark}>
-                Open app
-              </a>
-              <a href="#/welcome" onClick={watch} className={pillLight}>
-                <svg
-                  viewBox="0 0 24 24"
-                  className="size-4"
-                  fill="currentColor"
-                  aria-hidden="true"
+          <div className="relative mx-auto grid max-w-[1200px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 pt-12 pb-12 text-center sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-6 lg:pt-14 lg:pb-16 lg:text-left">
+            <div>
+              <p className="lp-reveal inline-flex rounded-full border border-border bg-surface/80 px-4 py-1.5 text-sm font-medium text-muted">
+                Local-first · runs on your own computer
+              </p>
+              <h1
+                id="hero-title"
+                className="lp-reveal mx-auto mt-6 max-w-4xl text-[clamp(2.4rem,7vw,4.75rem)] leading-[1.04] font-semibold tracking-tight lg:mx-0 lg:text-[clamp(3rem,4.6vw,4.25rem)]"
+              >
+                Turn every user journey into evidence.
+              </h1>
+              <p className="lp-reveal mx-auto mt-5 max-w-2xl text-[17px] leading-relaxed text-muted sm:text-lg lg:mx-0 lg:max-w-xl">
+                Run browser checks, review screenshots, compare saved runs, and export a
+                clear report.
+              </p>
+              <div className="lp-reveal mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+                <a href="#/" className={pillDark}>
+                  Open app
+                </a>
+                <a href="#/welcome" onClick={watch} className={pillLight}>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="size-4"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 5.5v13l11-6.5z" />
+                  </svg>
+                  Watch demo
+                </a>
+              </div>
+
+              <p className="lp-reveal mt-6 text-sm text-muted">
+                Needs Node.js and Chromium on your own computer.{' '}
+                <a
+                  href="#/welcome"
+                  onClick={go('start')}
+                  className="font-medium text-accent underline"
                 >
-                  <path d="M8 5.5v13l11-6.5z" />
-                </svg>
-                Watch demo
-              </a>
+                  See the setup commands
+                </a>
+              </p>
             </div>
 
-            <div className="relative mt-12">
-              <HeroScene rootRef={root} paused={paused || reduced} still={reduced} />
+            <div ref={stage} className="relative">
+              <HeroScene
+                rootRef={root}
+                paused={paused || reduced || !inView || tabHidden}
+                still={reduced}
+              />
               {reduced ? null : (
-                <button
-                  type="button"
-                  aria-pressed={paused}
-                  onClick={() => setPaused((p) => !p)}
-                  className="mx-auto mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong bg-surface/90 px-4 text-sm font-medium text-ink hover:bg-surface"
-                >
-                  {paused ? 'Resume motion' : 'Pause motion'}
-                </button>
+                <div className="mt-2 flex justify-center">
+                  <button
+                    type="button"
+                    aria-pressed={paused}
+                    onClick={() => setPaused((p) => !p)}
+                    className="mx-auto mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong bg-surface/90 px-4 text-sm font-medium text-ink hover:bg-surface"
+                  >
+                    {paused ? 'Resume motion' : 'Pause motion'}
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -505,7 +531,11 @@ export function LandingPage() {
         </section>
 
         {/* Closing */}
-        <section aria-labelledby="start-heading" className="px-5 pb-20 sm:px-8">
+        <section
+          id="start"
+          aria-labelledby="start-heading"
+          className="px-5 pb-20 sm:px-8"
+        >
           <div className="relative mx-auto max-w-[1200px] overflow-hidden rounded-panel border border-border bg-surface px-6 py-16 text-center shadow-card sm:px-12">
             <div
               aria-hidden="true"
@@ -514,6 +544,7 @@ export function LandingPage() {
             <div className="relative">
               <h2
                 id="start-heading"
+                tabIndex={-1}
                 className="mx-auto max-w-2xl text-[clamp(1.9rem,4vw,2.9rem)] leading-[1.1] font-semibold tracking-tight"
               >
                 Run JourneyLedger on your own computer.

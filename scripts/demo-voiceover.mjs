@@ -46,8 +46,8 @@ const OFFSET = 0.35; // seconds after a chapter starts
 
 /** What is spoken in each chapter. Keep each line shorter than its chapter (the script checks). */
 export const NARRATION = {
-  intro:
-    'JourneyLedger turns every user journey into evidence. It runs entirely on your own computer.',
+  intro: 'JourneyLedger turns every user journey into evidence.',
+  overview: 'Your workspace lists recent runs, and what needs attention.',
   define:
     'Define the steps. Open a page, click Start, and check for the text, Task complete.',
   run: 'Run the journey. Chromium executes every step for real.',
@@ -249,6 +249,14 @@ try {
     { encoding: 'utf8' },
   );
   if (mux.status !== 0) throw new Error(`joining audio and video failed: ${mux.stderr}`);
+
+  const stamp = (s) => {
+    const ms = Math.round(s * 1000);
+    const p = (n, w = 2) => String(n).padStart(w, '0');
+    return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)}.${p(ms % 1000, 3)}`;
+  };
+  const vtt = `WEBVTT\n\n${clips.map((c, i) => `${i + 1}\n${stamp(c.start)} --> ${stamp(c.start + c.length)}\n${c.text}\n`).join('\n')}`;
+  writeFileSync(path.join(DIR, `${NAME}.vtt`), vtt);
 
   const next = {
     ...info,

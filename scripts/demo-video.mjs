@@ -252,9 +252,23 @@ try {
   mark('intro');
   await caption('JourneyLedger turns every user journey into evidence');
   await glide(1100, 700);
-  await wait(1200);
+  await wait(900);
   await glide(1500, 600, 40);
-  await wait(3400);
+  await wait(1400);
+
+  // 1b. The dashboard: recent runs with their separate results, and what needs attention.
+  await go('/');
+  await page.getByRole('heading', { name: 'Recent test runs' }).waitFor();
+  await setZoom(1.25);
+  mark('overview');
+  await caption('See your workspace');
+  await wait(900);
+  await spotlight(
+    page.locator('section', {
+      has: page.getByRole('heading', { name: 'Recent test runs' }),
+    }),
+    3400,
+  );
 
   // 2. Define the steps: open the saved journey.
   await go('/journeys');
@@ -262,13 +276,13 @@ try {
   await setZoom(1.35);
   mark('define');
   await caption('Define the steps');
-  await wait(1500);
+  await wait(900);
   await page.getByRole('link', { name: /Edit journey Start task/ }).click();
   await page.locator('legend', { hasText: 'Steps' }).waitFor();
   await wait(700);
   await spotlight(
     page.locator('fieldset', { has: page.locator('legend', { hasText: 'Steps' }) }),
-    4800,
+    4400,
   );
 
   // 3. Run the journey for real.
@@ -287,7 +301,7 @@ try {
   const shot = page.locator('main img').first();
   await shot.waitFor();
   await zoomTo(1.6, 700);
-  await spotlight(shot, 4200);
+  await spotlight(shot, 3200);
   await zoomTo(1.35, 500);
   const runBId = (await page.evaluate(() => window.location.hash)).split('/runs/')[1];
 
@@ -327,7 +341,7 @@ try {
   mark('outro');
   await caption('Open the app, or follow the setup guide');
   await glide(960, 600);
-  await wait(4600);
+  await wait(4400);
 
   const videoHandle = page.video();
   await context.close();

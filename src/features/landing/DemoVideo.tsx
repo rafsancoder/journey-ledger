@@ -67,7 +67,9 @@ export const DemoVideo = forwardRef<DemoVideoHandle>(function DemoVideo(_, ref) 
               aria-label="JourneyLedger demo: from a saved journey to an exported report"
               onError={() => setFailed(true)}
               className="h-full w-full bg-ink"
-            />
+            >
+              <track kind="captions" src={DEMO.captions} srcLang="en" label="English" />
+            </video>
           )
         ) : (
           <>

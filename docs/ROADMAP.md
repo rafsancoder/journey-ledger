@@ -27,6 +27,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 19  | Local backup, restore and verified recovery drill                 | Complete |
 | 20  | 3D look, Overview 3D scene and walkthrough video                  | Complete |
 | 21  | Redesign: welcome page, CSS 3D scene, theme tokens, demo video    | Complete |
+| 22  | Dashboard and welcome page refinement, captioned narrated video   | Complete |
 
 ## Acceptance criteria: Day 1
 

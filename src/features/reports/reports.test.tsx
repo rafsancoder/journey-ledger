@@ -262,7 +262,7 @@ describe('Overview reflects saved scans truthfully (Day 9)', () => {
     await makeRun({ badScan: true });
     render(<App />);
     goTo('#/');
-    await screen.findByText('Accessibility overview');
+    await screen.findByText('Recent test runs');
     const main = within(screen.getByRole('main'));
     // The scan is shown with its real status, linked to the findings page.
     expect(main.getByText(/Scan skipped/)).toBeTruthy();

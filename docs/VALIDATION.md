@@ -2,6 +2,20 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 22: dashboard and welcome refinement (2026-12-17, Windows 11, Node 26.15.0, Chromium 160, Playwright 1.66)
+
+- **Layout:** welcome page, Overview, Runs and Journeys at 1440, 1280×720, 820 and 390 px: no horizontal overflow, no console errors, no HTTP errors. Headline sizes: 66.2 px (1440), 58.9 px (1280), 57.4 px (820), 38.4 px (390). Mobile hero overflow (grid wider than the screen) was found in a screenshot, not by the overflow check, and fixed.
+- **Routing:** direct `#/welcome`, a section link keeps `#/welcome`, refresh stays on the page, **Open app** goes to `#/`, **Watch the demo** returns to `#/welcome`, browser back and forward work, `#/runs` and `#/journeys/new` deep links work, **New journey** goes to `#/journeys/new`.
+- **Review screenshots:** goes to a run page (`#/runs/<id>`) where the explicit "approve as baseline" controls are; nothing was approved by the link.
+- **Keyboard:** the first ten Tab stops on the welcome page (skip link, logo, four nav links, both Open app links, Watch demo, setup link) each show a focus ring.
+- **Motion:** reduced motion: scene still, no pause button, no running animation. Normal: scene moves, **Pause motion** stops it, and the root is paused while the scene is scrolled off screen (checked: `data-paused` true when scrolled away, false on return).
+- **Production preview (`vite preview`, localhost, one run, no throttling):** welcome page DOMContentLoaded 40 ms, load 40 ms, LCP 144 ms; 189 KB transferred (JS 113 KB, CSS 9 KB, poster 67 KB); the 3.0 MB video was **not** requested before pressing Watch demo. These are single local measurements, not field performance or a Lighthouse score.
+- **Player (preview build):** Watch demo starts the video with controls, focus on it, no autoplay attribute, audio decoded, hash unchanged; pause works; seek to 25 s; plays to the end (ended at 43.5 s); replay restarts at 0; captions track present with 8 cues.
+- **Video:** 43.4 s, 1920×1080, 3,034,496 bytes, Piper "ryan" voice; frames from the intro and dashboard chapters inspected; the other chapters were inspected in the Day 21 version and use unchanged recording code. A person has not listened to it.
+- **Contrast (sampled by script from computed colours, real backgrounds, text over gradient images excluded):** welcome page desktop 109 text nodes and mobile 105: lowest 5.73:1; Overview 96 nodes: lowest 5.59:1; none below 4.5:1 (3:1 for large text). One illustration label (white on the brand blue) was found at 3.13:1 and changed to dark text.
+- **Workflow:** `npm run workflow:check` PASSED on the redesigned interface; `npm run check`: 514 tests passed, 1 skipped.
+- **Not verified:** Firefox, Safari, real phones, screen readers, WebM in older Safari, listening quality.
+
 ## Day 21: redesign, welcome page and demo video (2026-12-17, Windows 11, Node 26.15.0, Chromium 160.0.8195.19)
 
 - **Real-browser checks (Playwright/Chromium against the dev dashboard):** welcome page at 1440, 820 and 390 px: no horizontal overflow, no console errors, no failed requests; headline 76 px, 57.4 px and 38.4 px. Mobile menu opens by touch, **Demo** scrolls without changing the hash (`#/welcome`) and closes the menu. Reduced motion: scene still, no pause button, no running animation. Normal motion: scene moves; **Pause motion** stops it. **Watch demo**: a video element appears with controls, no autoplay attribute, focus on it, plays, seeks to 20 s (ended at 42.16 s, `ended` true); duration 42.16 s. With the video file blocked: the "could not be played" message with a download link appears. Dashboard pages (Overview, Runs, Projects) render with no page errors.
