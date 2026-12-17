@@ -4,6 +4,10 @@ Format: newest first. Dates are real calendar dates (UTC).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.3.0 - 2026-12-17 (third release candidate, local use only)
+
 ### Changed (Day 23)
 
 - **One interface across the app:** shared page toolbar, short ids with copy, UTC timestamps, contextual help, tabs; "Journeys" and "Runs" used everywhere; a "Local workspace" footer; Settings left the sidebar (the route still works).

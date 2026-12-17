@@ -1,6 +1,6 @@
 {
   "name": "journey-ledger",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Local-first visual QA and user-journey evidence tool for small development teams.",
   "type": "module",
