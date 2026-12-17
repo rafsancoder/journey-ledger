@@ -28,6 +28,28 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 20  | 3D look, Overview 3D scene and walkthrough video                  | Complete |
 | 21  | Redesign: welcome page, CSS 3D scene, theme tokens, demo video    | Complete |
 | 22  | Dashboard and welcome page refinement, captioned narrated video   | Complete |
+| 23  | Interface refinement across the application, release 0.3.0        | Complete |
+| 24  | Public site 1: link preview, title, favicon, 404 page             | Planned  |
+| 25  | Public site 2: real product screenshots gallery                   | Planned  |
+| 26  | Public site 3: "what it checks" section and the visitor next step | Planned  |
+| 27  | Public site 4: phone, keyboard, contrast and speed review         | Planned  |
+| 28  | Public site 5: final review, upload, go public (owner decides)    | Planned  |
+
+## Public site plan (Days 24 to 28)
+
+The public copy of the welcome page (`npm run build:site`, see [PUBLIC_SITE.md](PUBLIC_SITE.md)) is
+uploaded by the owner to a static host and stays **private** until Day 28. One day at a time; each
+day ends at a committed, checked state, and the next day starts only on the owner's word.
+
+| Day | Work                                                                                                                                                                             | Done when                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 24  | Page title and description, favicon, social preview image (1200x630, from the real demo), a plain 404 page, and an optional site address so link previews are absolute           | The build self-check requires them; a pasted link shows a proper card      |
+| 25  | A gallery of real screenshots (Overview, Visual Changes with thumbnails, Accessibility, Reports) from the synthetic captures, with captions and alt text, loaded lazily          | Every image is a real capture with provenance; page weight stays small     |
+| 26  | A short "what it checks" section explaining the separate results (journey result, visual change, accessibility scan, evidence); a visitor next step whose text the owner chooses | No claim the app cannot back; no contact detail the owner has not approved |
+| 27  | Phone and tablet check, keyboard and focus, contrast measure, reduced motion, page weight and load time                                                                          | Findings fixed or recorded in VALIDATION.md                                |
+| 28  | Final read-through, rebuild, owner uploads, live check, owner chooses Make public                                                                                                | The live address checked as a visitor; result recorded                     |
+
+Out of scope: analytics or tracking, forms, a custom domain, any hosting of the app itself.
 
 ## Acceptance criteria: Day 1
 

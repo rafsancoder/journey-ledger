@@ -4,7 +4,14 @@
 // welcome page and the demo video only: no application, no data, no link to the private repository.
 // The build then checks its own output so a leak fails loudly instead of being published.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,6 +29,73 @@ if (build.status !== 0) process.exit(build.status ?? 1);
 // The raw capture without sound is a working file (git-ignored), not part of the site.
 rmSync(path.join(OUT, 'media', 'journeyledger-demo-silent.webm'), { force: true });
 
+// Optional: the address the site will have (`npm run build:site -- --url https://name.netlify.app`).
+// Link previews need absolute addresses, so the preview image and the canonical address are only
+// written when it is given.
+const urlFlag = process.argv.indexOf('--url');
+const SITE_URL =
+  urlFlag >= 0 && process.argv[urlFlag + 1]
+    ? process.argv[urlFlag + 1].replace(/\/+$/, '')
+    : '';
+if (SITE_URL && !/^https:\/\/[a-z0-9.-]+$/i.test(SITE_URL)) {
+  console.error('[site] --url must look like https://name.netlify.app (no path)');
+  process.exit(1);
+}
+
+const TITLE = 'JourneyLedger: turn every user journey into evidence';
+const DESCRIPTION =
+  'JourneyLedger runs short browser journeys against a local website and keeps the result, screenshots, visual comparison and accessibility scan as separate, reviewable evidence.';
+const indexPath = path.join(OUT, 'index.html');
+const tags = [
+  '<meta property="og:type" content="website" />',
+  `<meta property="og:title" content="${TITLE}" />`,
+  `<meta property="og:description" content="${DESCRIPTION}" />`,
+  '<meta name="twitter:card" content="summary_large_image" />',
+  ...(SITE_URL
+    ? [
+        `<link rel="canonical" href="${SITE_URL}/" />`,
+        `<meta property="og:url" content="${SITE_URL}/" />`,
+        `<meta property="og:image" content="${SITE_URL}/media/journeyledger-social.png" />`,
+        '<meta property="og:image:width" content="1200" />',
+        '<meta property="og:image:height" content="630" />',
+        `<meta name="twitter:image" content="${SITE_URL}/media/journeyledger-social.png" />`,
+      ]
+    : []),
+].join('\n    ');
+writeFileSync(
+  indexPath,
+  readFileSync(indexPath, 'utf8').replace('</head>', `    ${tags}\n  </head>`),
+);
+
+// A plain page for addresses that do not exist (Netlify and Cloudflare serve /404.html on its own).
+writeFileSync(
+  path.join(OUT, '404.html'),
+  `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page not found · JourneyLedger</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #faf9f6; color: #171717; font-family: "Segoe UI", system-ui, sans-serif; text-align: center; padding: 24px; }
+      h1 { font-size: 1.75rem; margin: 0 0 8px; }
+      p { color: #525252; margin: 0 0 20px; }
+      a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 22px; border-radius: 999px; background: #171717; color: #fff; text-decoration: none; font-weight: 600; }
+      a:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Page not found</h1>
+      <p>This address does not exist. The JourneyLedger welcome page is on the home page.</p>
+      <a href="/">Go to the welcome page</a>
+    </main>
+  </body>
+</html>
+`,
+);
+
 const files = [];
 (function walk(dir) {
   for (const name of readdirSync(dir)) {
@@ -34,8 +108,11 @@ const files = [];
 const problems = [];
 for (const required of [
   'index.html',
+  '404.html',
+  'favicon.svg',
   'media/journeyledger-demo.webm',
   'media/journeyledger-demo-poster.jpg',
+  'media/journeyledger-social.png',
 ]) {
   if (!existsSync(path.join(OUT, required))) problems.push(`missing ${required}`);
 }
@@ -54,6 +131,13 @@ for (const file of files.filter((f) => /\.(html|js|css|json|vtt|svg|txt)$/.test(
     if (pattern.test(text))
       problems.push(`${path.relative(OUT, file)} matches ${pattern}`);
   }
+}
+const home = readFileSync(indexPath, 'utf8');
+for (const needle of ['<title>', 'name="description"', 'rel="icon"', 'og:title']) {
+  if (!home.includes(needle)) problems.push(`index.html lacks ${needle}`);
+}
+if (SITE_URL && !home.includes(`${SITE_URL}/media/journeyledger-social.png`)) {
+  problems.push('the preview image address was not written');
 }
 const bytes = files.reduce((sum, f) => sum + statSync(f).size, 0);
 console.log(`[site] ${files.length} files, ${(bytes / 1e6).toFixed(2)} MB in dist-site/`);

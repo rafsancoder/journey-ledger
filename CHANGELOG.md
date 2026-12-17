@@ -7,6 +7,7 @@ Format: newest first. Dates are real calendar dates (UTC).
 ### Added
 
 - `npm run build:site` builds `dist-site/`, a public copy of the welcome page and demo video only (no app, no repository links), and checks its own output for leaks. See [docs/PUBLIC_SITE.md](docs/PUBLIC_SITE.md). Nothing is deployed by the repository.
+- Day 24: page title and description, favicon, a 1200x630 social preview image, a 404 page, and `build:site --url` for absolute link-preview addresses. The five-day public-site plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## 0.3.0 - 2026-12-17 (third release candidate, local use only)
 
