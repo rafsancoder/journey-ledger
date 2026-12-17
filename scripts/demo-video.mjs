@@ -397,7 +397,8 @@ try {
         else v.addEventListener('loadedmetadata', f);
       }),
   );
-  const posterAt = (chapters.find((c) => c.name === 'compare')?.at ?? 20) + 4;
+  // About 4.5 s into the comparison chapter: Run A and Run B side by side, the highlighted screenshot.
+  const posterAt = (chapters.find((c) => c.name === 'compare')?.at ?? 20) + 4.5;
   await cp.evaluate(
     (t) =>
       new Promise((res) => {
@@ -408,6 +409,10 @@ try {
     posterAt,
   );
   const posterFile = path.join(OUT, `${BASENAME}-poster.jpg`);
+  // The browser's own video page draws player controls over the frame; the poster must not show them.
+  await cp.evaluate(() => {
+    document.querySelector('video').controls = false;
+  });
   const el = await cp.$('video');
   await el.screenshot({ path: posterFile, type: 'jpeg', quality: 82 });
   await checker.close();
