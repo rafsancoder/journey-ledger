@@ -57,12 +57,12 @@ describe('ROUTES', () => {
     }
   });
 
-  it('lists the eight required sections in order', () => {
+  it('lists the eight sections in order (Settings is left out of the sidebar)', () => {
     expect(ROUTES.map((r) => r.label)).toEqual([
       'Overview',
       'Projects',
-      'Test Journeys',
-      'Test Runs',
+      'Journeys',
+      'Runs',
       'Visual Changes',
       'Accessibility',
       'Reports',

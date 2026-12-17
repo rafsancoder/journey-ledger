@@ -28,10 +28,12 @@ describe('App shell', () => {
     expect(screen.getByRole('link', { name: 'Create your first project' })).toBeTruthy();
   });
 
-  it('shows all eight navigation links and marks only the current one', () => {
+  it('shows the seven navigation links (Settings is reachable but not listed) and marks only the current one', () => {
     render(<App />);
     const links = within(mainNav()).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(ROUTES.map((r) => r.label));
+    expect(links.map((l) => l.textContent)).toEqual(
+      ROUTES.filter((r) => r.nav !== false).map((r) => r.label),
+    );
     const current = links.filter((l) => l.getAttribute('aria-current') === 'page');
     expect(current.map((l) => l.textContent)).toEqual(['Overview']);
   });
@@ -42,8 +44,12 @@ describe('App shell', () => {
       goTo(`#${route.path}`);
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(route.title);
       expect(screen.queryByText('This page does not exist')).toBeNull();
-      const link = within(mainNav()).getByRole('link', { name: route.label });
-      expect(link.getAttribute('aria-current')).toBe('page');
+      if (route.nav !== false) {
+        const link = within(mainNav()).getByRole('link', { name: route.label });
+        expect(link.getAttribute('aria-current')).toBe('page');
+      } else {
+        expect(within(mainNav()).queryByRole('link', { name: route.label })).toBeNull();
+      }
       await settle();
     }
   });
@@ -63,7 +69,8 @@ describe('App shell', () => {
   it('shows an honest placeholder, with a working link home, for sections not built yet', () => {
     render(<App />);
     goTo('#/settings'); // Reports became real on Day 8; Settings is the section still not built
-    expect(screen.getByText(/planned for a later milestone/i)).toBeTruthy();
+    expect(screen.getByText(/Settings is not available yet/)).toBeTruthy();
+    expect(screen.getByText(/older links still work/)).toBeTruthy();
     expect(screen.getByText(/Not yet scheduled in the roadmap/)).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Back to Overview' }).getAttribute('href'),

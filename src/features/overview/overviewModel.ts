@@ -6,14 +6,17 @@ export function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/** The first eight characters of a run id: enough to tell two runs apart, the full id stays in links. */
-export function shortId(id: string): string {
-  return id.slice(0, 8);
-}
+export { shortId } from '../../components/ShortId';
 
 export type ScanCell =
   | { kind: 'not-requested'; label: string }
-  | { kind: 'findings'; label: string; detail: string }
+  | {
+      kind: 'findings';
+      label: string;
+      detail: string;
+      nodeEntries: string;
+      violations: number;
+    }
   | { kind: 'problem'; label: string }
   | { kind: 'info'; label: string };
 
@@ -29,6 +32,8 @@ export function scanCell(run: RunSummary): ScanCell {
       kind: 'findings',
       label: SCAN_STATUS_LABELS.completed,
       detail: plural(scan.counts.violationRules, 'rule') + ' with violations',
+      nodeEntries: plural(scan.counts.violationNodeEntries, 'node entry', 'node entries'),
+      violations: scan.counts.violationRules,
     };
   }
   if (
@@ -45,7 +50,7 @@ export function scanCell(run: RunSummary): ScanCell {
 export function missingEvidence(run: RunSummary): string | undefined {
   const { captured, expected } = run.evidence;
   return expected > 0 && captured < expected
-    ? `Screenshots: ${captured} of ${expected} saved`
+    ? `Screenshots incomplete (${captured} of ${expected})`
     : undefined;
 }
 

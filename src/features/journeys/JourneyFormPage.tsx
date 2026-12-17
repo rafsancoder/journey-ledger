@@ -195,7 +195,7 @@ function JourneyForm({
         <Notice tone="success" title={`Journey "${saved.name}" created`}>
           <p>
             It has {saved.steps.length} {saved.steps.length === 1 ? 'step' : 'steps'} and
-            is saved on this computer. Run it from the journey list or the Test Runs page.
+            is saved on this computer. Run it from the journey list or the Runs page.
           </p>
         </Notice>
         <div className="flex flex-wrap gap-3">

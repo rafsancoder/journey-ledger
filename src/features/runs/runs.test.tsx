@@ -153,7 +153,7 @@ describe('run workflow (real Chromium)', () => {
     // 6. The runs list shows both results.
     goTo('#/runs');
     expect(await screen.findByText(/2 runs, newest first/)).toBeTruthy();
-    expect(screen.getByText('3 of 3 steps passed')).toBeTruthy();
+    expect(screen.getByText(/3 of 3 steps passed/)).toBeTruthy();
     expect(screen.getByText(/2 of 4 steps passed/)).toBeTruthy();
 
     // 7. Restart the service: results come back from the file.
@@ -164,7 +164,7 @@ describe('run workflow (real Chromium)', () => {
     // 8. The overview counts runs, and labels them as runs.
     goTo('#/');
     const main = within(screen.getByRole('main'));
-    expect(await main.findByText('Journey runs')).toBeTruthy();
+    expect(await main.findByText('Runs')).toBeTruthy();
     expect(main.getByText('1 passed · 1 failed')).toBeTruthy();
     expect(main.getAllByText(DEMO_PASSING_NAME).length).toBeGreaterThan(0);
   }, 120_000);

@@ -3,8 +3,8 @@
   "durationSeconds": 43.4,
   "width": 1920,
   "height": 1080,
-  "bytes": 3034496,
-  "posterAt": 28.6,
+  "bytes": 2982073,
+  "posterAt": 28.5,
   "chapters": [
     {
       "name": "intro",
@@ -12,34 +12,34 @@
     },
     {
       "name": "overview",
-      "at": 4.7
+      "at": 4.5
     },
     {
       "name": "define",
-      "at": 9.1
+      "at": 8.9
     },
     {
       "name": "run",
-      "at": 15.2
+      "at": 15.1
     },
     {
       "name": "evidence",
-      "at": 20
+      "at": 19.9
     },
     {
       "name": "compare",
-      "at": 24.6
+      "at": 24.5
     },
     {
       "name": "export",
-      "at": 31.8
+      "at": 31.7
     },
     {
       "name": "outro",
-      "at": 37.6
+      "at": 37.4
     }
   ],
-  "generatedAt": "2026-12-17T17:20:50.454Z",
+  "generatedAt": "2026-12-17T18:15:26.796Z",
   "narration": {
     "voice": "Piper en_US-ryan-high (offline, runs on this computer)",
     "codec": "Opus",
@@ -47,49 +47,49 @@
       {
         "chapter": "intro",
         "start": 0.8,
-        "seconds": 3,
+        "seconds": 2.9,
         "text": "JourneyLedger turns every user journey into evidence."
       },
       {
         "chapter": "overview",
-        "start": 5,
-        "seconds": 3.5,
+        "start": 4.8,
+        "seconds": 3.4,
         "text": "Your workspace lists recent runs, and what needs attention."
       },
       {
         "chapter": "define",
-        "start": 9.4,
-        "seconds": 5,
+        "start": 9.3,
+        "seconds": 5.2,
         "text": "Define the steps. Open a page, click Start, and check for the text, Task complete."
       },
       {
         "chapter": "run",
-        "start": 15.5,
+        "start": 15.4,
         "seconds": 3.5,
         "text": "Run the journey. Chromium executes every step for real."
       },
       {
         "chapter": "evidence",
-        "start": 20.4,
-        "seconds": 4,
+        "start": 20.3,
+        "seconds": 3.9,
         "text": "Inspect the evidence. A screenshot is saved for every step."
       },
       {
         "chapter": "compare",
-        "start": 25,
-        "seconds": 6.5,
+        "start": 24.9,
+        "seconds": 6.2,
         "text": "Compare saved results. Here are Run A and Run B, recorded before and after the page’s look changed."
       },
       {
         "chapter": "export",
-        "start": 32.1,
-        "seconds": 4.2,
+        "start": 32,
+        "seconds": 4.5,
         "text": "Export the report as an offline package, with HTML and images."
       },
       {
         "chapter": "outro",
-        "start": 38,
-        "seconds": 5,
+        "start": 37.8,
+        "seconds": 4.8,
         "text": "Open the app, or follow the setup guide, and turn your own journeys into evidence."
       }
     ]

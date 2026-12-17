@@ -362,7 +362,7 @@ describe('comparing, inspecting and replacing', () => {
 describe('Visual Changes page', () => {
   it('starts empty, then lists runs, comparisons and baseline history after a restart', async () => {
     open('#/visual-changes');
-    expect(await screen.findByText('No visual results yet')).toBeTruthy();
+    expect(await screen.findByText('No screenshots to review yet')).toBeTruthy();
     cleanup();
 
     const first = await makeRun(WHITE);
@@ -377,13 +377,26 @@ describe('Visual Changes page', () => {
     await api.restart();
 
     open('#/visual-changes');
-    await screen.findByRole('heading', { name: 'Runs with screenshots' });
+    // Tab counts come from the saved records: two runs, one comparison, one baseline.
+    expect(
+      await screen.findByRole('tab', { name: /Screenshots to review\s*2/ }),
+    ).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Saved comparisons\s*1/ })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Approved baselines\s*1/ })).toBeTruthy();
     expect((await screen.findAllByText('Visual change detected')).length).toBeGreaterThan(
       0,
     );
-    expect(screen.getByRole('heading', { name: 'Recent comparisons' })).toBeTruthy();
+    // Each thumbnail shows the exact saved screenshot of its own run.
+    const sources = Array.from(document.querySelectorAll('img')).map((i) =>
+      i.getAttribute('src'),
+    );
+    expect(sources).toContain(`/api/artifacts/${second.shot.id}`);
+    expect(sources).toContain(`/api/artifacts/${first.shot.id}`);
+    fireEvent.click(screen.getByRole('tab', { name: /Saved comparisons/ }));
     expect(screen.getByText(/against baseline v1/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /Approved baselines/ }));
     expect(screen.getByText('Active')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /Screenshots to review/ }));
     // The run that has no comparison yet is "unreviewed" or "not compared", never "matched".
     expect(screen.queryByText('Matched')).toBeNull();
   });

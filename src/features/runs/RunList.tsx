@@ -1,10 +1,12 @@
 import type { RunSummary } from '../../../shared/types.ts';
+import { ShortId } from '../../components/ShortId';
 import { StatusBadge } from '../../components/StatusBadge';
-import { formatDateTime, formatDuration } from '../../data/format';
-import { missingEvidence, plural, scanCell, shortId } from './overviewModel';
+import { Timestamp } from '../../components/Timestamp';
+import { formatDuration } from '../../data/format';
+import { missingEvidence, plural, scanCell, shortId } from '../overview/overviewModel';
 
 const SCAN_TEXT: Record<string, string> = {
-  findings: 'text-ink',
+  findings: 'text-muted',
   problem: 'text-sev-serious',
   info: 'text-muted',
   'not-requested': 'text-muted',
@@ -32,7 +34,7 @@ function Cell({
  * when it started. On wide screens the rows line up as columns; on narrow screens each row stacks and
  * every value keeps its label. Full names are never truncated, and the full run id is in the link.
  */
-export function RecentRuns({ runs }: { runs: RunSummary[] }) {
+export function RunList({ runs }: { runs: RunSummary[] }) {
   return (
     <div>
       <div
@@ -58,10 +60,8 @@ export function RecentRuns({ runs }: { runs: RunSummary[] }) {
               <Cell label="Journey" wide>
                 <p className="font-medium [overflow-wrap:anywhere]">{run.journeyName}</p>
                 <p className="mt-0.5 text-xs text-muted">
-                  {run.projectName} · run{' '}
-                  <span className="font-mono" title={run.id}>
-                    {shortId(run.id)}
-                  </span>
+                  {run.projectName} · {run.viewport === 'mobile' ? 'Mobile' : 'Desktop'} ·
+                  run <ShortId id={run.id} />
                 </p>
               </Cell>
               <Cell label="Journey result">
@@ -79,17 +79,16 @@ export function RecentRuns({ runs }: { runs: RunSummary[] }) {
               <Cell label="Accessibility scan">
                 <p className={SCAN_TEXT[scan.kind]}>{scan.label}</p>
                 {scan.kind === 'findings' ? (
-                  <p className="text-xs text-muted">{scan.detail}</p>
+                  <p
+                    className={`text-xs ${scan.violations > 0 ? 'font-semibold text-sev-serious' : 'text-muted'}`}
+                  >
+                    {scan.detail}
+                    {scan.violations > 0 ? ` · ${scan.nodeEntries}` : ''}
+                  </p>
                 ) : null}
               </Cell>
               <Cell label="Started" wide>
-                <time
-                  dateTime={run.startedAt}
-                  title={`${run.startedAt} (UTC)`}
-                  className="text-muted"
-                >
-                  {formatDateTime(run.startedAt)}
-                </time>
+                <Timestamp iso={run.startedAt} className="text-muted" />
               </Cell>
               <div className="col-span-2 md:col-span-1 md:text-right">
                 <a

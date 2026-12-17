@@ -3,9 +3,13 @@ import { listRuns } from '../../api/client';
 import { usePolledLoad } from '../../api/usePolledLoad';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadFailure, Loading } from '../../components/LoadStates';
-import { Notice } from '../../components/Notice';
+import { ContextHelp } from '../../components/ContextHelp';
+import { PageToolbar } from '../../components/PageToolbar';
+import { ShortId } from '../../components/ShortId';
+import { Timestamp } from '../../components/Timestamp';
+import { buttonPrimary, buttonSecondary } from '../../components/styles';
+import { plural } from '../overview/overviewModel';
 import { StatusBadge } from '../../components/StatusBadge';
-import { formatDateTime } from '../../data/format';
 import { ScanBadge, scanPhrase } from './labels';
 
 const hasUnfinished = (runs: RunSummary[]) =>
@@ -43,9 +47,8 @@ export function AccessibilityPage() {
         action={{ label: 'Choose a journey to run', href: '#/journeys' }}
       >
         <p>
-          On Test Journeys, tick “Include accessibility scan” and press Run journey. The
-          scan checks the page the last step ends on, once, after the steps have
-          succeeded.
+          On Journeys, tick “Include accessibility scan” and press Run journey. The scan
+          checks the page the last step ends on, once, after the steps have succeeded.
         </p>
         {notScanned > 0 ? (
           <p>
@@ -58,25 +61,37 @@ export function AccessibilityPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <Notice tone="info" title="What a scan covers">
-        <p>
-          One automated axe-core scan of the main document at the end of a successful
-          journey. It is not a full-site crawl or a WCAG audit; manual review is still
-          needed.
-        </p>
-      </Notice>
-      <p className="text-sm text-muted">
-        {scanned.length} {scanned.length === 1 ? 'run' : 'runs'} with a scan, newest
-        first.
-        {notScanned > 0
-          ? ` ${notScanned} other ${notScanned === 1 ? 'run was' : 'runs were'} not scanned.`
-          : ''}
-      </p>
+    <div className="space-y-5">
+      <PageToolbar
+        summary={
+          <>
+            <p>
+              {scanned.length} {scanned.length === 1 ? 'run' : 'runs'} with a scan, newest
+              first.
+              {notScanned > 0
+                ? ` ${notScanned} other ${notScanned === 1 ? 'run was' : 'runs were'} not scanned.`
+                : ''}
+            </p>
+            <ContextHelp summary="What a scan covers" className="mt-1">
+              <p>
+                One automated axe-core scan of the main document at the end of a
+                successful journey. It is not a full-site crawl or a WCAG audit; manual
+                review is still needed, and a scan with no recorded violations is not
+                proof of accessibility.
+              </p>
+              <p>
+                Counts are for that run's scan only. They are never added together across
+                runs, and a rule can list the same element more than once.
+              </p>
+            </ContextHelp>
+          </>
+        }
+      />
       <ul className="space-y-3">
         {scanned.map((run) => {
           const scan = run.accessibility;
           if (!scan) return null;
+          const counts = scan.status === 'completed' ? scan.counts : undefined;
           return (
             <li
               key={run.id}
@@ -84,42 +99,89 @@ export function AccessibilityPage() {
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="text-base font-semibold">
-                    <a
-                      href={`#/accessibility/${run.id}`}
-                      className="inline-flex min-h-11 max-w-full items-center [overflow-wrap:anywhere] text-ink underline decoration-border-strong underline-offset-2 hover:decoration-accent"
-                    >
-                      {run.journeyName}
-                      <span className="sr-only">
-                        , scan findings for the run started{' '}
-                        {formatDateTime(run.startedAt)}
-                      </span>
-                    </a>
+                  <h2 className="text-base leading-snug font-semibold [overflow-wrap:anywhere]">
+                    {run.journeyName}
                   </h2>
-                  <p className="mt-1 text-sm text-muted">
+                  <p className="mt-0.5 text-xs text-muted">
                     {run.projectName} · {run.viewport === 'mobile' ? 'Mobile' : 'Desktop'}{' '}
-                    viewport
+                    · run <ShortId id={run.id} /> ·{' '}
+                    <Timestamp iso={scan.startedAt ?? run.startedAt} />
+                    {scan.startedAt ? ' (scan started)' : ' (run started)'}
                   </p>
                 </div>
                 <ScanBadge status={scan.status} />
               </div>
-              <p className="mt-2 text-sm">{scanPhrase(scan)}</p>
-              <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-                Journey result: <StatusBadge status={run.status} />
-                <span>
-                  ·{' '}
-                  <time dateTime={scan.startedAt ?? run.startedAt}>
-                    {formatDateTime(scan.startedAt ?? run.startedAt)}
-                  </time>
-                  {scan.startedAt ? ' (scan started)' : ' (run started)'} ·{' '}
-                  <a
-                    href={`#/runs/${run.id}`}
-                    className="font-medium text-accent underline"
-                  >
-                    Open the run
-                  </a>
-                </span>
-              </p>
+
+              <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-control bg-canvas px-3 py-2.5">
+                  <dt className="text-xs font-medium text-muted">Journey result</dt>
+                  <dd className="mt-1">
+                    <StatusBadge status={run.status} />
+                  </dd>
+                </div>
+                <div className="rounded-control bg-canvas px-3 py-2.5">
+                  <dt className="text-xs font-medium text-muted">
+                    Rules with violations
+                  </dt>
+                  <dd className="mt-1">
+                    {counts ? (
+                      <>
+                        <span
+                          className={`text-2xl font-semibold tabular-nums ${counts.violationRules > 0 ? 'text-sev-serious' : ''}`}
+                        >
+                          {counts.violationRules}
+                        </span>
+                        <span className="ml-2 text-xs text-muted">
+                          {plural(
+                            counts.violationNodeEntries,
+                            'node entry',
+                            'node entries',
+                          )}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-sm text-muted">No result recorded</span>
+                    )}
+                  </dd>
+                </div>
+                <div className="rounded-control bg-canvas px-3 py-2.5">
+                  <dt className="text-xs font-medium text-muted">To review manually</dt>
+                  <dd className="mt-1">
+                    {counts ? (
+                      <>
+                        <span className="text-2xl font-semibold tabular-nums">
+                          {counts.needsReviewRules}
+                        </span>
+                        <span className="ml-2 text-xs text-muted">
+                          {counts.needsReviewRules === 1 ? 'rule' : 'rules'}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-sm text-muted">No result recorded</span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              {counts ? null : (
+                <p className="mt-2 text-sm text-muted">{scanPhrase(scan)}</p>
+              )}
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a
+                  href={`#/accessibility/${run.id}`}
+                  aria-label={`View findings for ${run.journeyName}, run ${run.id.slice(0, 8)}`}
+                  className={buttonPrimary}
+                >
+                  View findings
+                </a>
+                <a
+                  href={`#/runs/${run.id}`}
+                  aria-label={`Open the run of ${run.journeyName}, run ${run.id.slice(0, 8)}`}
+                  className={buttonSecondary}
+                >
+                  Open run
+                </a>
+              </div>
             </li>
           );
         })}
