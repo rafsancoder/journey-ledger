@@ -2,8 +2,8 @@
 
 A local-first visual QA and user-journey evidence tool for small development teams.
 
-> **Status: version 0.2.0, a second release candidate for local use and portfolio
-> demonstration** (0.1.0 was the first; see the release notes in [docs/RELEASE_NOTES_0.2.0.md](docs/RELEASE_NOTES_0.2.0.md)). It is a single-user tool that runs on your own computer against local
+> **Status: version 0.3.0, a third release candidate for local use and portfolio
+> demonstration** (see the release notes in [docs/RELEASE_NOTES_0.3.0.md](docs/RELEASE_NOTES_0.3.0.md)). It is a single-user tool that runs on your own computer against local
 > websites. It is not a hosted service, has not been used by anyone else, and has had no
 > security review beyond the checks in [docs/VALIDATION.md](docs/VALIDATION.md). Changes are
 > listed in [CHANGELOG.md](CHANGELOG.md).
@@ -44,7 +44,7 @@ explicitly approved baselines, run axe-core accessibility checks and produce loc
 evidence reports. Not built: accounts, hosting, a database, CI integration, cross-browser runs,
 test scheduling, and links from a report to the tested application's Git commit (see Known limitations).
 
-## What works today (version 0.2.0)
+## What works today (version 0.3.0)
 
 | Area               | Status                                                                         |
 | ------------------ | ------------------------------------------------------------------------------ |
@@ -989,7 +989,7 @@ Several things are versioned separately; the application version (`package.json`
 
 | What                        | Version now                      | Rule                                                                                                                                                                                                                                    |
 | --------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Application                 | 0.2.0                            | Pre-1.0: minor versions add features and stay compatible with 0.1.x data.                                                                                                                                                               |
+| Application                 | 0.3.0                            | Pre-1.0: minor versions add features and stay compatible with 0.1.x data.                                                                                                                                                               |
 | Data file (`schemaVersion`) | 3                                | Reads 1 to 3; the first save upgrades. **A data file that holds a comparison report cannot be opened by 0.1.x** (it reports that file as corrupt and neither uses nor overwrites it): copy `data/` before updating, and do not go back. |
 | Portable journey file       | `journeyledger.journey` format 1 | Unchanged since Day 14.                                                                                                                                                                                                                 |
 | CLI JSON envelope           | `schemaVersion` 1                | Unchanged since Day 13. Exit codes are documented under "Exit codes".                                                                                                                                                                   |
