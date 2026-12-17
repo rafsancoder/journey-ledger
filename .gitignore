@@ -36,3 +36,4 @@ recovery-out/
 docs/media/.recording-tmp/
 
 public/media/*-silent.webm
+.cache/

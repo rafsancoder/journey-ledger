@@ -6,7 +6,7 @@
 | ------------------------- | ------------------------------------------------------------------------------------ |
 | Duration                  | 43.5 s                                                                               |
 | Resolution                | 1920×1080, VP9 in WebM, Opus voice-over                                              |
-| Size                      | 2.87 MB (2,873,291 bytes)                                                            |
+| Size                      | 2.87 MB (2,866,551 bytes)                                                            |
 | Poster                    | `public/media/journeyledger-demo-poster.jpg` (frame at 28.5 s, the comparison view)  |
 | Chapters and measurements | `public/media/journeyledger-demo.json`                                               |
 | Made                      | 2026-12-17 with `npm run demo:video`; Chromium 160 via Playwright 1.66 on Windows 11 |
@@ -25,7 +25,7 @@ A synthetic project and a saved journey ("Start task": Navigate `/`, Click the S
 | 0:31 | Export the report     | **Export comparison**, then the report page with its preview and download button.     |
 | 0:37 | Finish                | The welcome page again with the call to open the app.                                 |
 
-Nothing is cut or sped up: waiting in the video is the waiting that happened (the live run finished in a few seconds). Captions and highlights are drawn on top of the page by the script. The narration is spoken by the offline Windows speech engine (voice "Microsoft Zira Desktop", synthetic, nothing is uploaded); its exact text is in the table below, in `journeyledger-demo.json` and in the "Read the walkthrough" box on the page. The sound is off until the viewer presses play and is under the viewer's volume control.
+Nothing is cut or sped up: waiting in the video is the waiting that happened (the live run finished in a few seconds). Captions and highlights are drawn on top of the page by the script. The narration is spoken by Piper, a free neural text-to-speech program that runs on this computer (voice "ryan", English US, high quality; synthetic, nothing is uploaded); its exact text is in the table below, in `journeyledger-demo.json` and in the "Read the walkthrough" box on the page. The sound is off until the viewer presses play and is under the viewer's volume control.
 
 ## Narration
 
@@ -47,7 +47,7 @@ npm run browser:install
 npm run demo:video
 ```
 
-This records the silent picture (`journeyledger-demo-silent.webm`, git-ignored), then `scripts/demo-voiceover.mjs` speaks one line per chapter, encodes it to Opus in Chromium and joins it to the unchanged picture. It fails if a line is longer than its chapter. The voice step needs Windows; elsewhere the silent video is produced. Edit the lines in `NARRATION` in that script.
+This records the silent picture (`journeyledger-demo-silent.webm`, git-ignored), then `scripts/demo-voiceover.mjs` speaks one line per chapter, encodes it to Opus in Chromium and joins it to the unchanged picture. It fails if a line is longer than its chapter. Voices: Piper (`.cache/piper`, git-ignored; download `piper_windows_amd64.zip` from github.com/rhasspy/piper release 2023.11.14-2 and a voice such as `en_US-ryan-high.onnx` plus its `.json` from huggingface.co/rhasspy/piper-voices into it). Without Piper the script falls back to the Windows built-in voice (`--voice windows`), which sounds more robotic. The voice step needs Windows; elsewhere the silent video is produced. The track is levelled to a peak of 0.8. Edit the lines in `NARRATION` in that script.
 
 `npm run demo:video -- --out <folder>` writes somewhere else. It starts its own demo site, service and dashboard on free loopback ports with a temporary data folder (your `data/` is never read or changed), records with Playwright at 1920×1080, encodes with the ffmpeg that Playwright installs, cuts the poster from the finished file, and stops what it started. The result is not byte-identical from run to run (ids and timings differ). The script is `scripts/demo-video.mjs`; the captions and timing are plain code you can edit.
 

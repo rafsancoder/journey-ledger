@@ -3,7 +3,7 @@
   "durationSeconds": 43.5,
   "width": 1920,
   "height": 1080,
-  "bytes": 2873291,
+  "bytes": 2866551,
   "posterAt": 28.5,
   "chapters": [
     {
@@ -37,49 +37,49 @@
   ],
   "generatedAt": "2026-12-17T16:39:51.517Z",
   "narration": {
-    "voice": "Microsoft Zira Desktop (offline Windows speech engine)",
+    "voice": "Piper en_US-ryan-high (offline, runs on this computer)",
     "codec": "Opus",
     "lines": [
       {
         "chapter": "intro",
         "start": 0.8,
-        "seconds": 5.9,
+        "seconds": 5.1,
         "text": "JourneyLedger turns every user journey into evidence. It runs entirely on your own computer."
       },
       {
         "chapter": "define",
         "start": 7.3,
-        "seconds": 6.6,
+        "seconds": 5.2,
         "text": "Define the steps. Open a page, click Start, and check for the text, Task complete."
       },
       {
         "chapter": "run",
         "start": 14.3,
-        "seconds": 4.1,
+        "seconds": 3.5,
         "text": "Run the journey. Chromium executes every step for real."
       },
       {
         "chapter": "evidence",
         "start": 19.2,
-        "seconds": 4.4,
+        "seconds": 4.1,
         "text": "Inspect the evidence. A screenshot is saved for every step."
       },
       {
         "chapter": "compare",
         "start": 24.9,
-        "seconds": 6.6,
+        "seconds": 6.1,
         "text": "Compare saved results. Here are Run A and Run B, recorded before and after the page’s look changed."
       },
       {
         "chapter": "export",
         "start": 32,
-        "seconds": 4.5,
+        "seconds": 4.4,
         "text": "Export the report as an offline package, with HTML and images."
       },
       {
         "chapter": "outro",
         "start": 37.6,
-        "seconds": 5,
+        "seconds": 4.8,
         "text": "Open the app, or follow the setup guide, and turn your own journeys into evidence."
       }
     ]
