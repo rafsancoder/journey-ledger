@@ -6,7 +6,7 @@ import { Icon } from '../../components/Icon';
 import { Panel } from '../../components/Panel';
 import { buttonPrimary, buttonSecondary } from '../../components/styles';
 import { formatDateTime } from '../../data/format';
-import { RecentRuns } from './RecentRuns';
+import { RunList } from '../runs/RunList';
 import { attentionItems, plural } from './overviewModel';
 import { SummaryCard } from '../../components/SummaryCard';
 import { VisualBadge } from '../visual/labels';
@@ -139,13 +139,13 @@ export function OverviewPage() {
             icon="projects"
           />
           <SummaryCard
-            label="Test journeys"
+            label="Journeys"
             value={journeys.length}
             caption={`across ${plural(new Set(journeys.map((j) => j.projectId)).size, 'project')}`}
             icon="journeys"
           />
           <SummaryCard
-            label="Journey runs"
+            label="Runs"
             value={runs.length === 0 ? null : runs.length}
             caption={runCaption}
             icon="runs"
@@ -173,16 +173,17 @@ export function OverviewPage() {
       </section>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Panel title="Recent test runs">
+        <Panel title="Recent runs">
           {runs.length === 0 ? (
-            <NotAvailable>
-              No runs yet. Open Test Journeys and press Run journey.
-            </NotAvailable>
+            <NotAvailable>No runs yet. Open Journeys and press Run journey.</NotAvailable>
           ) : (
             <>
-              <RecentRuns runs={runs.slice(0, 6)} />
+              <RunList runs={runs.slice(0, 6)} />
               <div className="border-t border-border px-4 py-3 text-sm sm:px-5">
-                <a href="#/runs" className="font-medium text-accent underline">
+                <a
+                  href="#/runs"
+                  className="inline-flex min-h-11 items-center font-medium text-accent underline"
+                >
                   All {plural(runs.length, 'run')}
                 </a>
               </div>

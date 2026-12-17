@@ -390,13 +390,23 @@ describe('accessibility list page', () => {
     open('#/accessibility');
     await screen.findByText('Scan completed');
     expect(screen.getByText('Scan timed out')).toBeTruthy();
-    expect(screen.getByText(/1 rule with violations/)).toBeTruthy();
+    // The completed scan shows its own findings in labelled units; a scan that timed out shows none.
+    const cards = screen.getAllByRole('listitem').filter((li) => li.querySelector('dl'));
+    const completed = cards.find((li) => li.textContent?.includes('Scan completed'));
+    expect(completed?.textContent).toMatch(/Rules with violations1\s*1 node entry/);
+    const timedOut = cards.find((li) => li.textContent?.includes('Scan timed out'));
+    expect(timedOut?.textContent).toContain('No result recorded');
     expect(screen.getByText('Took too long.')).toBeTruthy();
     expect(screen.getByText(/1 other run was not scanned/)).toBeTruthy();
-    const link = screen
-      .getAllByRole('link', { name: /Start task/ })
+    // "View findings" and "Open run" are different destinations.
+    const findings = screen
+      .getAllByRole('link', { name: /View findings/ })
       .find((a) => a.getAttribute('href') === `#/accessibility/${done.id}`);
-    expect(link).toBeTruthy();
+    expect(findings).toBeTruthy();
+    const openRun = screen
+      .getAllByRole('link', { name: /Open the run/ })
+      .find((a) => a.getAttribute('href') === `#/runs/${done.id}`);
+    expect(openRun).toBeTruthy();
   });
 
   it('is reachable from the sidebar and no longer a placeholder', async () => {

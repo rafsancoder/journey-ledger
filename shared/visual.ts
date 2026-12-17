@@ -384,6 +384,11 @@ export interface VisualRunEntry {
   runStatus: string;
   startedAt: string;
   summary: VisualSummary;
+  /**
+   * The saved after-step screenshots of this run, in step order, each with its own visual state. Only the
+   * ids of images that already exist; nothing is captured or regenerated to fill this.
+   */
+  shots: { stepPosition: number; artifactId: string; state: VisualState }[];
 }
 
 export interface ComparisonListItem {

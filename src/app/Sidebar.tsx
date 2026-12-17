@@ -55,7 +55,7 @@ export function Sidebar({
 
       <nav aria-label="Main" className="flex-1 overflow-y-auto p-3">
         <ul className="space-y-1">
-          {ROUTES.map((route) => {
+          {ROUTES.filter((route) => route.nav !== false).map((route) => {
             const isCurrent = currentRoute?.id === route.id;
             return (
               <li key={route.id}>
@@ -86,10 +86,21 @@ export function Sidebar({
         <Icon name="info" />
         Welcome and demo video
       </a>
-      <p className="shrink-0 border-t border-border px-4 py-3 text-xs text-muted">
-        Local build. Projects, journeys, run results, screenshots, visual baselines,
-        accessibility scans and evidence reports are saved locally.
-      </p>
+      <div className="shrink-0 border-t border-border px-4 py-3 text-xs text-muted">
+        <p className="flex items-center gap-2 font-medium text-ink">
+          <span aria-hidden="true" className="size-2 rounded-full bg-pass" />
+          Local workspace
+        </p>
+        <details className="mt-1">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-accent underline-offset-2 hover:underline">
+            About data storage
+          </summary>
+          <p className="mt-1.5">
+            Projects, journeys, run results, screenshots, baselines, accessibility scans
+            and reports are saved in this computer's data folder. Nothing is uploaded.
+          </p>
+        </details>
+      </div>
     </aside>
   );
 }

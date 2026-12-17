@@ -1,5 +1,24 @@
 # Progress log
 
+## Day 23: 2026-12-17
+
+**Intended milestone.** Carry the Overview standards to every page: one design system, real evidence visible, honest result meanings.
+
+**Observed problems (before screenshots, `docs/images/day23/before-*`).** Projects: very wide cards with little information, URL not copyable, only an Edit action. Journeys: tall repeated cards, the scan checkbox and its hint repeated on each, the unapproved-target sentence as raw small text, no search or project filter. Runs: tall cards, no run id or viewport. Visual Changes: a text-only list with no screenshots. Accessibility: "Scan completed" was green, which read as good news, and findings were buried in prose. Reports: long ids and a verbose layout. Settings: an unbuilt placeholder in the main navigation. Sidebar: a dense storage paragraph. Terminology: "Test Journeys / Test Runs" against "journeys / runs" elsewhere.
+
+**Phases and status.**
+
+1. Inspect and plan: done (before captures at 1440x900 and 390x844, viewport only).
+2. Shared design system: done. New `CopyButton`, `ShortId`, `Timestamp`, `ContextHelp`, `PageToolbar`, `Tabs`; `RunList` (shared by Overview and Runs). Sidebar uses "Journeys" and "Runs", a short "Local workspace" footer with "About data storage"; Settings is out of the sidebar (route kept).
+3. Projects and Journeys: done. Project grid with copy URL, real journey count, View journeys. Journeys have search and a project filter (`#/journeys?project=<id>`), step summary, last result, and one Run control. "Target not approved" is explained, with the technical sentence in a details block; Run stays disabled; no origin rule changed.
+4. Runs and Overview: done. Runs reuse the Overview list, with search and a result filter and the existing Compare runs link.
+5. Evidence visible: done. Visual Changes has Screenshots to review, Saved comparisons and Approved baselines tabs with real counts and thumbnails of the exact saved artifacts (lazy, with a missing-image state). `GET /api/visual` gained an additive `shots` array per run. Accessibility: neutral "Scan completed", findings in their own labelled cells (rules, node entries, manual review), "View findings" and "Open run" separate.
+6. Reports and Settings: done. Report records with a type, short ids (full id on hover and copy), Preview and Download of the saved package. Settings is an honest placeholder; real settings stay a future milestone.
+7. Welcome page and demo: routing re-checked; the demo video was re-recorded against the new screens (see VALIDATION.md).
+8. Verify: see VALIDATION.md.
+
+**Blockers.** None.
+
 ## Day 22: 2026-12-17
 
 **Intended milestone.** Refine the dashboard and the welcome page as one product; improve the demo video.

@@ -15,7 +15,8 @@ import { Icon, type IconName } from '../../components/Icon';
 const STATUS_STYLES: Record<ScanStatus, { icon: IconName; classes: string }> = {
   pending: { icon: 'dash', classes: 'bg-idle-soft text-idle' },
   running: { icon: 'info', classes: 'bg-accent-soft text-accent' },
-  completed: { icon: 'check', classes: 'bg-pass-soft text-pass' },
+  // Completion is neutral: it says the scan ran, not that the page is free of problems.
+  completed: { icon: 'check', classes: 'bg-idle-soft text-idle' },
   skipped: { icon: 'dash', classes: 'bg-idle-soft text-idle' },
   timeout: { icon: 'alert', classes: 'bg-sev-serious-soft text-sev-serious' },
   error: { icon: 'alert', classes: 'bg-fail-soft text-fail' },

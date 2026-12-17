@@ -243,6 +243,8 @@ try {
   const go = async (hash) => {
     await page.goto(`${web}/#${hash}`);
     await page.waitForLoadState('domcontentloaded');
+    // A hash-only change keeps the old scroll position, so start every chapter at the top.
+    await page.evaluate(() => window.scrollTo(0, 0));
   };
 
   // 1. Introduce the product (the real welcome page).
@@ -258,14 +260,14 @@ try {
 
   // 1b. The dashboard: recent runs with their separate results, and what needs attention.
   await go('/');
-  await page.getByRole('heading', { name: 'Recent test runs' }).waitFor();
+  await page.getByRole('heading', { name: 'Recent runs' }).waitFor();
   await setZoom(1.25);
   mark('overview');
   await caption('See your workspace');
   await wait(900);
   await spotlight(
     page.locator('section', {
-      has: page.getByRole('heading', { name: 'Recent test runs' }),
+      has: page.getByRole('heading', { name: 'Recent runs' }),
     }),
     3400,
   );

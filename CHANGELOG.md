@@ -4,6 +4,14 @@ Format: newest first. Dates are real calendar dates (UTC).
 
 ## Unreleased
 
+### Changed (Day 23)
+
+- **One interface across the app:** shared page toolbar, short ids with copy, UTC timestamps, contextual help, tabs; "Journeys" and "Runs" used everywhere; a "Local workspace" footer; Settings left the sidebar (the route still works).
+- **Projects** are a grid with a copy-URL button, the real journey count and **View journeys**. **Journeys** have search and a project filter, a step summary, the last result and a tidy run control; an unapproved target shows "Target not approved" with details on demand (still blocked).
+- **Runs** reuse the Overview list and gain search and a result filter. **Visual Changes** shows real screenshot thumbnails in three tabs with real counts. **Accessibility** shows "Scan completed" neutrally with findings in labelled cells. **Reports** are document records with Preview and Download.
+- **Demo video** re-recorded on the new screens (43.4 s, 1920×1080, 2.98 MB); the recorder now starts each chapter at the top of the page.
+- `/api/visual` runs now include an additive `shots` array (artifact ids that already exist).
+
 ### Changed (Day 22)
 
 - **Overview dashboard:** the page heading lines up with the content, a **New journey** button and a **Watch the demo** link replace the long "What works today" banner (its text moved into an expandable "What can it do?"), summary cards are compact and state their scope once ("Latest accessibility scan: 2 rules with violations"), recent runs are a scannable list with the journey result and the accessibility-scan state in separate columns, short run ids, UTC timestamps and Details links, and a "Needs attention" panel lists failed runs, missing screenshots and scan problems each in its own unit. The empty Visual changes card now explains baselines and offers **Review screenshots** (it approves nothing).

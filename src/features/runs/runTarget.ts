@@ -20,3 +20,28 @@ export function runDisabledReason(
   }
   return undefined;
 }
+
+export interface BlockedTarget {
+  origin: string;
+  approved: string[];
+  projectId: string;
+}
+
+/**
+ * The "target not approved" case on its own, so the page can explain it kindly. Other reasons (a
+ * missing project, an invalid address) stay as plain text from `runDisabledReason`.
+ */
+export function blockedTarget(
+  project: Project | undefined,
+  runner: RunnerInfo,
+): BlockedTarget | undefined {
+  if (!project) return undefined;
+  try {
+    const origin = new URL(project.baseUrl).origin;
+    return runner.approvedOrigins.includes(origin)
+      ? undefined
+      : { origin, approved: runner.approvedOrigins, projectId: project.id };
+  } catch {
+    return undefined;
+  }
+}

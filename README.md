@@ -46,23 +46,23 @@ test scheduling, and links from a report to the tested application's Git commit 
 
 ## What works today (version 0.2.0)
 
-| Area               | Status                                                                           |
-| ------------------ | -------------------------------------------------------------------------------- |
-| Projects           | **Works.** List, create, edit. No delete.                                        |
-| Test journeys      | **Works.** List, create, edit; add, remove and reorder steps.                    |
-| Running journeys   | **Works.** "Run journey" executes the saved steps in headless Chromium.          |
-| Run results        | **Works.** Saved per step; survive refresh and restart; Test Runs page + detail. |
-| Demo website       | **Works.** `npm run demo`; example journeys via `npm run demo:seed`.             |
-| Overview dashboard | **Works.** Real project, journey and run counts.                                 |
-| Screenshots        | **Works.** One PNG per executed step; view, open and download on the run page.   |
-| Visual baselines   | **Works.** Explicit approval, versions, replace; nothing is approved for you.    |
-| Visual comparison  | **Works.** Pixel comparison of saved PNGs; baseline, current and difference.     |
-| Accessibility scan | **Works.** Optional axe-core scan of the final page state; findings page.        |
-| Reports            | **Works.** One run, or the ordered pair of two runs; preview; download a ZIP.    |
-| Compare runs       | **Works.** Read-only page for two finished runs of one journey (Day 16).         |
-| Journey files      | **Works.** Portable export, import preview and apply (CLI and API, Day 14).      |
-| CLI                | **Works.** `projects`, `journeys`, `run`, `status` with exit codes (Day 13).     |
-| Settings           | **Not available.**                                                               |
+| Area               | Status                                                                         |
+| ------------------ | ------------------------------------------------------------------------------ |
+| Projects           | **Works.** List, create, edit. No delete.                                      |
+| Test journeys      | **Works.** List, create, edit; add, remove and reorder steps.                  |
+| Running journeys   | **Works.** "Run journey" executes the saved steps in headless Chromium.        |
+| Run results        | **Works.** Saved per step; survive refresh and restart; Runs page + detail.    |
+| Demo website       | **Works.** `npm run demo`; example journeys via `npm run demo:seed`.           |
+| Overview dashboard | **Works.** Real project, journey and run counts.                               |
+| Screenshots        | **Works.** One PNG per executed step; view, open and download on the run page. |
+| Visual baselines   | **Works.** Explicit approval, versions, replace; nothing is approved for you.  |
+| Visual comparison  | **Works.** Pixel comparison of saved PNGs; baseline, current and difference.   |
+| Accessibility scan | **Works.** Optional axe-core scan of the final page state; findings page.      |
+| Reports            | **Works.** One run, or the ordered pair of two runs; preview; download a ZIP.  |
+| Compare runs       | **Works.** Read-only page for two finished runs of one journey (Day 16).       |
+| Journey files      | **Works.** Portable export, import preview and apply (CLI and API, Day 14).    |
+| CLI                | **Works.** `projects`, `journeys`, `run`, `status` with exit codes (Day 13).   |
+| Settings           | **Not available.**                                                             |
 
 A journey that was never run shows "Not run". A run ends as one of: **Passed**, **Failed**
 (a step did not succeed), **Error** (the run could not be completed: browser would not
@@ -131,7 +131,7 @@ Press Ctrl+C once to stop them all. If you skip the browser install, a run ends 
 1. With `npm run dev` running, in a second terminal: `npm run demo:seed`. It adds a project
    "JourneyLedger demo site" and four journeys (desktop pass, mobile pass, mobile fail, accessibility page).
    Running it again adds nothing twice, and it never changes records you created yourself.
-2. Open **Test Journeys**. Press **Run journey** on "Demo: start task (should pass)". You
+2. Open **Journeys**. Press **Run journey** on "Demo: start task (should pass)". You
    land on the result page, which updates by itself: three steps, all **Passed**. Step 3
    takes about a second because the demo page changes its message 600 ms after the click
    and the assertion waits for it.
@@ -142,7 +142,7 @@ Press Ctrl+C once to stop them all. If you skip the browser install, a run ends 
 5. Scroll each run page: every step shows its screenshot. Press **Open original** for the
    full-size PNG or **Download PNG** to save it. The failing run's step 3 shows a **Failure
    screenshot** and step 4 (skipped) has none.
-6. Open **Test Runs**, refresh, or stop and restart `npm run dev`: all results and images are
+6. Open **Runs**, refresh, or stop and restart `npm run dev`: all results and images are
    still there. Edit a journey afterwards and the old results keep the steps they ran.
 
 To test your own app instead: create a project whose base URL is an **approved target**
@@ -284,7 +284,7 @@ anti-aliasing. JourneyLedger does not disable animations or retake pictures to h
 **main document** of the page the journey ended on. It is evidence about that one state: not a
 WCAG audit, not a certification, not a score, and not a statement about the rest of the site.
 
-**Turning it on.** It is **off by default**. On Test Journeys, tick **Include accessibility
+**Turning it on.** It is **off by default**. On Journeys, tick **Include accessibility
 scan** beside **Run journey** (the choice applies to that run only). On a run that was not
 scanned, press **New run with accessibility scan**: a new run is made and the old one is never
 changed. The choice is saved with the run when it starts and cannot change afterwards. Over the
@@ -340,7 +340,7 @@ journey passed.
 `/a11y`, with the same button and status text plus two deliberate problems (a text input with
 no label and a button with no accessible name). With `npm run dev` and `npm run demo:seed`:
 
-1. On Test Journeys find "Demo: accessibility page", tick **Include accessibility scan**,
+1. On Journeys find "Demo: accessibility page", tick **Include accessibility scan**,
    press **Run journey**. The steps pass; open **Accessibility** and the run: two rules with
    violations (`label` on `input`, `button-name` on `.icon`).
 2. `npm run demo:a11y -- fixed` corrects the page (`-- broken` restores the problems; the demo
@@ -357,7 +357,7 @@ tool is for pages you run locally). See D-023 to D-026 in [docs/DECISIONS.md](do
 
 ### Compare two runs (Day 16)
 
-**Where:** **Test Runs**, then **Compare runs** (or **Compare with another run** on a finished run's page, which preselects it as Run A). The address keeps your choice: `#/runs/compare?a=<run id>&b=<run id>`, so a refresh or a copied link shows the same pair. The page only reads saved records: opening it, swapping the runs or choosing a step never starts a run, approves a baseline, captures a screenshot or creates a record.
+**Where:** **Runs**, then **Compare runs** (or **Compare with another run** on a finished run's page, which preselects it as Run A). The address keeps your choice: `#/runs/compare?a=<run id>&b=<run id>`, so a refresh or a copied link shows the same pair. The page only reads saved records: opening it, swapping the runs or choosing a step never starts a run, approves a baseline, captures a screenshot or creates a record.
 
 **Which runs:** two different runs of the **same saved journey** in the same project, both finished (passed, failed, error or interrupted; a run still in progress is refused). A journey imported from a file is a new journey, so it is not compared with its source. "Run A" and "Run B" are only the two you pick: neither is a baseline. The word _baseline_ is reserved for an image you explicitly approved.
 
@@ -405,7 +405,7 @@ is refused (409 `run_active`).
 
 **Generate, preview, download.**
 
-1. Open **Test Runs**, open a finished run, press **Generate report** (or open **Reports** later).
+1. Open **Runs**, open a finished run, press **Generate report** (or open **Reports** later).
 2. The report page shows a state (**Ready**, **Ready, evidence incomplete** or **Package
    missing**), a sandboxed preview of the HTML (no scripts) and a Markdown text view.
 3. Press **Download report package (.zip)**.

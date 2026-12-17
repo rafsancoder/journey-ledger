@@ -1,9 +1,11 @@
 import { loadWorkspace } from '../../api/client';
 import { useLoad } from '../../api/useLoad';
+import { CopyButton } from '../../components/CopyButton';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadFailure, Loading } from '../../components/LoadStates';
+import { PageToolbar } from '../../components/PageToolbar';
 import { buttonPrimary, buttonSecondary } from '../../components/styles';
-import { formatDateTime } from '../../data/format';
+import { Timestamp } from '../../components/Timestamp';
 
 export function ProjectsPage() {
   const state = useLoad(loadWorkspace);
@@ -31,18 +33,16 @@ export function ProjectsPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          {projects.length} {projects.length === 1 ? 'project' : 'projects'}, saved on
-          this computer.
-        </p>
+    <div className="space-y-5">
+      <PageToolbar
+        summary={`${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`}
+      >
         <a href="#/projects/new" className={buttonPrimary}>
           New project
         </a>
-      </div>
+      </PageToolbar>
 
-      <ul className="space-y-3">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {projects.map((project) => {
           const count = journeys.filter(
             (journey) => journey.projectId === project.id,
@@ -50,36 +50,60 @@ export function ProjectsPage() {
           return (
             <li
               key={project.id}
-              className="flex flex-wrap items-start justify-between gap-4 rounded-card border border-border bg-surface p-4 sm:p-5"
+              className="flex min-w-0 flex-col rounded-card border border-border bg-surface p-5"
             >
-              <div className="min-w-0">
-                <h2 className="text-base font-semibold [overflow-wrap:anywhere]">
-                  {project.name}
-                </h2>
-                <p className="mt-1">
-                  <code className="rounded bg-canvas px-1.5 py-0.5 font-mono text-xs break-all">
-                    {project.baseUrl}
-                  </code>
-                </p>
-                {project.description ? (
-                  <p className="mt-2 text-sm whitespace-pre-line text-muted">
-                    {project.description}
-                  </p>
-                ) : null}
-                <p className="mt-2 text-xs text-muted">
-                  {count} {count === 1 ? 'journey' : 'journeys'} · Updated{' '}
-                  <time dateTime={project.updatedAt}>
-                    {formatDateTime(project.updatedAt)}
-                  </time>
-                </p>
+              <h2 className="text-lg leading-snug font-semibold [overflow-wrap:anywhere]">
+                {project.name}
+              </h2>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <code className="min-w-0 rounded-control bg-canvas px-2 py-1 font-mono text-xs break-all">
+                  {project.baseUrl}
+                </code>
+                <CopyButton
+                  value={project.baseUrl}
+                  label={`Copy the address of ${project.name}`}
+                />
               </div>
-              <a
-                href={`#/projects/${project.id}`}
-                aria-label={`Edit project ${project.name}`}
-                className={buttonSecondary}
-              >
-                Edit
-              </a>
+              {project.description ? (
+                <p
+                  className="mt-3 line-clamp-3 text-sm whitespace-pre-line text-muted"
+                  title={project.description}
+                >
+                  {project.description}
+                </p>
+              ) : null}
+              <p className="mt-auto pt-4 text-sm text-muted">
+                <span className="font-medium text-ink">
+                  {count} {count === 1 ? 'journey' : 'journeys'}
+                </span>{' '}
+                · Updated <Timestamp iso={project.updatedAt} />
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {count > 0 ? (
+                  <a
+                    href={`#/journeys?project=${project.id}`}
+                    aria-label={`View journeys of ${project.name}`}
+                    className={buttonPrimary}
+                  >
+                    View journeys
+                  </a>
+                ) : (
+                  <a
+                    href="#/journeys/new"
+                    aria-label={`Add a journey to ${project.name}`}
+                    className={buttonPrimary}
+                  >
+                    Add a journey
+                  </a>
+                )}
+                <a
+                  href={`#/projects/${project.id}`}
+                  aria-label={`Edit project ${project.name}`}
+                  className={buttonSecondary}
+                >
+                  Edit
+                </a>
+              </div>
             </li>
           );
         })}

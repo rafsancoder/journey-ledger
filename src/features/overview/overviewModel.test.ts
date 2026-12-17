@@ -61,7 +61,7 @@ describe('overview model', () => {
       missingEvidence(
         run({ evidence: { status: 'incomplete', captured: 1, expected: 3 } }),
       ),
-    ).toBe('Screenshots: 1 of 3 saved');
+    ).toBe('Screenshots incomplete (1 of 3)');
   });
 
   it('lists attention items per category and never sums them', () => {

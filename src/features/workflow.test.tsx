@@ -334,14 +334,14 @@ describe('Overview uses saved data only', () => {
 
     refresh('#/');
     expect(await screen.findByText('Local workspace')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'New journey' }).getAttribute('href')).toBe(
-      '#/journeys/new',
-    );
+    expect(
+      (await screen.findByRole('link', { name: 'New journey' })).getAttribute('href'),
+    ).toBe('#/journeys/new');
     const main = within(screen.getByRole('main'));
     const card = (label: string) => main.getByText(label).parentElement!.parentElement!;
     expect(within(card('Projects')).getByText('1')).toBeTruthy();
-    expect(within(card('Test journeys')).getByText('1')).toBeTruthy();
-    expect(within(card('Journey runs')).getByText('No runs yet')).toBeTruthy();
+    expect(within(card('Journeys')).getByText('1')).toBeTruthy();
+    expect(within(card('Runs')).getByText('No runs yet')).toBeTruthy();
     expect(
       within(card('Latest accessibility scan')).getByText('No scans run yet'),
     ).toBeTruthy();
@@ -349,7 +349,7 @@ describe('Overview uses saved data only', () => {
     // The action leads to review; it does not approve anything.
     expect(screen.getByRole('link', { name: 'Review screenshots' })).toBeTruthy();
     expect(
-      screen.getByText('No runs yet. Open Test Journeys and press Run journey.'),
+      screen.getByText('No runs yet. Open Journeys and press Run journey.'),
     ).toBeTruthy();
     // Nothing from the old demonstration data may appear.
     expect(

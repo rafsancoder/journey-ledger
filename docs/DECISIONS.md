@@ -744,6 +744,12 @@ an auto-selected "latest" record, a config file for adapting the example (a docu
 
 **Decision.** The Overview answers three questions in order: where am I and what can I do (a local-workspace line, **New journey**, a link to the demo), how big is the workspace (four cards that each state their scope; the accessibility card is the latest completed scan's rule count only, never a score or a total), and what happened (a run list). Journey result, accessibility-scan state and screenshot completeness are separate columns/lines and are never merged into one status. "Needs attention" lists categories with their own units and does not add them. **Review screenshots** is a link to an existing run page; baselines are still approved only by the explicit button there. The long capabilities paragraph moved into an expandable block that also states the limits. The welcome page keeps CSS 3D (D-043): the scene is a picture of the workflow, and a canvas would add a dependency for no extra information. Narration uses Piper (free, runs locally, downloaded into the git-ignored `.cache/piper`) because the built-in Windows voice sounded robotic; the Windows voice stays as a fallback. Piper's `en_US-amy-medium` voice crashed on one line and was not used.
 
+## D-045: One list pattern, neutral scan completion, Settings out of the nav (Day 23)
+
+**Decision.** Overview and Runs share one `RunList`; the journey result, scan state and scan findings stay in separate cells. "Scan completed" is neutral (it says the scan ran, not that the page is clean). Visual Changes thumbnails come from artifact ids the server already stores (`shots`), never from recomputation. A project filter is a hash query on the journeys route only. Settings is hidden from the sidebar because nothing is configurable; the route stays so old links work.
+
+**Why.** The same facts were laid out differently on each page, and a green "completed" badge could be misread as a pass. **Not changed:** approved origins, target validation, baseline approval, report generation.
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```

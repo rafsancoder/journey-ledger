@@ -6,7 +6,7 @@
 | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Duration                  | 43.4 s                                                                                                         |
 | Resolution                | 1920×1080, VP9 in WebM, Opus voice-over                                                                        |
-| Size                      | 3.03 MB (3,034,496 bytes)                                                                                      |
+| Size                      | 2.98 MB (2,982,073 bytes)                                                                                      |
 | Poster                    | `public/media/journeyledger-demo-poster.jpg` (67,996 bytes; frame at 28.6 s, the comparison view)              |
 | Captions                  | `public/media/journeyledger-demo.vtt` (WebVTT, the narration text; shown through the player's captions button) |
 | Chapters and measurements | `public/media/journeyledger-demo.json`                                                                         |
@@ -16,16 +16,16 @@
 
 A synthetic project and a saved journey ("Start task": Navigate `/`, Click the Start button, Assert text "Task complete") on the controlled demo site, in an isolated temporary data folder. The pictures are the real dashboard after the Day 22 redesign.
 
-| Time | Chapter               | What happens on screen                                                                                                            |
-| ---- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| 0:00 | Introduce             | The welcome page: headline, actions and the 3D scene.                                                                             |
-| 0:04 | See your workspace    | The dashboard: recent runs with the journey result and the accessibility-scan state side by side; "Recent test runs" highlighted. |
-| 0:09 | Define the steps      | The journey's edit page; the Steps list is highlighted.                                                                           |
-| 0:15 | Run the journey       | **Run journey** is pressed; Chromium executes it; the run page shows "Passed".                                                    |
-| 0:20 | Inspect the evidence  | The step's saved screenshot, enlarged and highlighted.                                                                            |
-| 0:24 | Compare saved results | Run A (made before the demo page's look changed) and the run just made, side by side.                                             |
-| 0:31 | Export the report     | **Export comparison**, then the report page with its preview and download button.                                                 |
-| 0:37 | Finish                | The welcome page again with the call to open the app.                                                                             |
+| Time | Chapter               | What happens on screen                                                                                                       |
+| ---- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 0:00 | Introduce             | The welcome page: headline, actions and the 3D scene.                                                                        |
+| 0:04 | See your workspace    | The dashboard: recent runs with the journey result and the accessibility-scan state side by side; "Recent runs" highlighted. |
+| 0:09 | Define the steps      | The journey's edit page; the Steps list is highlighted.                                                                      |
+| 0:15 | Run the journey       | **Run journey** is pressed; Chromium executes it; the run page shows "Passed".                                               |
+| 0:20 | Inspect the evidence  | The step's saved screenshot, enlarged and highlighted.                                                                       |
+| 0:24 | Compare saved results | Run A (made before the demo page's look changed) and the run just made, side by side.                                        |
+| 0:31 | Export the report     | **Export comparison**, then the report page with its preview and download button.                                            |
+| 0:37 | Finish                | The welcome page again with the call to open the app.                                                                        |
 
 Nothing is cut or sped up: waiting in the video is the waiting that happened (the live run finished in a few seconds); it is not a measurement of how fast JourneyLedger is. Captions and highlights are drawn on top of the page by the script; the zoom is the browser's page zoom. The narration is spoken by Piper, a free neural text-to-speech program that runs on this computer (voice "ryan", English US; synthetic, nothing is uploaded). The sound is off until the viewer presses play and is under the viewer's volume control.
 

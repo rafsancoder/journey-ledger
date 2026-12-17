@@ -512,16 +512,30 @@ export class VisualManager {
       .filter((r) => r.status !== 'running' && (r.evidence?.screenshots.length ?? 0) > 0)
       .sort(byStart)
       .slice(0, 30)
-      .map((run) => ({
-        runId: run.id,
-        journeyId: run.journeyId,
-        journeyName: run.journey.name,
-        projectName: run.project.name,
-        viewport: run.viewport,
-        runStatus: run.status,
-        startedAt: run.startedAt,
-        summary: visualOfRun(data, run).summary,
-      }));
+      .map((run) => {
+        const visual = visualOfRun(data, run);
+        return {
+          runId: run.id,
+          journeyId: run.journeyId,
+          journeyName: run.journey.name,
+          projectName: run.project.name,
+          viewport: run.viewport,
+          runStatus: run.status,
+          startedAt: run.startedAt,
+          summary: visual.summary,
+          shots: visual.steps.flatMap((step) =>
+            step.artifactId === undefined
+              ? []
+              : [
+                  {
+                    stepPosition: step.position,
+                    artifactId: step.artifactId,
+                    state: step.state,
+                  },
+                ],
+          ),
+        };
+      });
     const comparisons = [...data.comparisons]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, 50)

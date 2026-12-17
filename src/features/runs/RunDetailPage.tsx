@@ -157,9 +157,7 @@ function RunView({ run }: { run: TestRun }) {
 
       {run.status === 'running' ? (
         <Notice tone="info" title="Running">
-          <p>
-            This page updates by itself. You can leave it and come back from Test Runs.
-          </p>
+          <p>This page updates by itself. You can leave it and come back from Runs.</p>
         </Notice>
       ) : null}
       {run.status === 'passed' ? (

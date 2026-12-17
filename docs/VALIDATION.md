@@ -2,7 +2,16 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
-## Day 22: dashboard and welcome refinement (2026-12-17, Windows 11, Node 26.15.0, Chromium 160, Playwright 1.66)
+## Day 23: interface refinement across the application (2026-12-17, Windows 11, Node 26.15.0, Chromium 160, Playwright 1.66)
+
+- **Automated:** `npm run check` (typecheck, lint, format, 519 tests passed, 1 skipped) and `npm run build` exit 0; `workflow:check` PASSED (comparison report ZIP checksum verified, opened offline: 6/6 images, 0 scripts, 0 network requests).
+- **Isolated synthetic stack** (temporary data, free loopback ports, one approved origin): journey run twice, one baseline approved, one comparison, one run with the scan. Visual Changes showed the exact saved screenshots per run (all `<img>` decoded; tab counts 3 runs, 1 comparison, 1 baseline); Accessibility showed "Scan completed" in a neutral badge with 0 rules and 0 node entries; the second project, pointing at an unapproved origin, showed "Target not approved" with Run disabled. No page errors, no failed requests, no horizontal overflow at 1440×900 or 390×844 on Overview, Projects, Journeys, Runs, Visual Changes, Accessibility and Reports.
+- **Real-data stack (read only):** project filter changes the hash to `#/journeys?project=<id>`; an unknown project id shows all journeys; "View journeys" from Projects, then Back and Forward, restore the right hashes; `#/settings` shows the honest placeholder and is not in the navigation; mobile menu lists 7 links; welcome page: direct, section link (hash stays `#/welcome`), refresh, and the player (play, pause, seek, end, replay) all work.
+- **Video:** 43.4 s, 1920×1080, 2,982,073 bytes; frames of the Journeys and Edit chapters inspected after fixing a scroll bug that left the run chapter on an empty area.
+- **Touch targets:** a scripted scan at 390 px found a few links and summaries under 24 px high (sidebar storage toggle, blocked-target links, short run ids in reports, "All runs"); they were enlarged. Contrast was not re-measured on this day.
+- **Not verified:** Firefox and Safari, real devices, screen readers, contrast of new components by script. The `shots` field is covered by a page test that checks image sources against the saved artifact ids.
+
+(2026-12-17, Windows 11, Node 26.15.0, Chromium 160, Playwright 1.66)
 
 - **Layout:** welcome page, Overview, Runs and Journeys at 1440, 1280×720, 820 and 390 px: no horizontal overflow, no console errors, no HTTP errors. Headline sizes: 66.2 px (1440), 58.9 px (1280), 57.4 px (820), 38.4 px (390). Mobile hero overflow (grid wider than the screen) was found in a screenshot, not by the overflow check, and fixed.
 - **Routing:** direct `#/welcome`, a section link keeps `#/welcome`, refresh stays on the page, **Open app** goes to `#/`, **Watch the demo** returns to `#/welcome`, browser back and forward work, `#/runs` and `#/journeys/new` deep links work, **New journey** goes to `#/journeys/new`.

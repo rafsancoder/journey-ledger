@@ -23,6 +23,8 @@ export interface RouteDef {
   noun?: string;
   /** For sections that are not built yet: where the roadmap places them. */
   plannedFor?: string;
+  /** `false` keeps the route working for old links but leaves it out of the sidebar. */
+  nav?: boolean;
 }
 
 /** Single source of truth for navigation: the sidebar and the router both read this. */
@@ -39,16 +41,16 @@ export const ROUTES: readonly RouteDef[] = [
   {
     id: 'journeys',
     path: '/journeys',
-    label: 'Test Journeys',
-    title: 'Test Journeys',
+    label: 'Journeys',
+    title: 'Journeys',
     icon: 'journeys',
     noun: 'journey',
   },
   {
     id: 'runs',
     path: '/runs',
-    label: 'Test Runs',
-    title: 'Test Runs',
+    label: 'Runs',
+    title: 'Runs',
     icon: 'runs',
     noun: 'run',
   },
@@ -83,6 +85,7 @@ export const ROUTES: readonly RouteDef[] = [
     title: 'Settings',
     icon: 'settings',
     plannedFor: 'Not yet scheduled in the roadmap.',
+    nav: false,
   },
 ];
 
@@ -152,7 +155,14 @@ export function resolveLocation(hash: string): AppLocation | undefined {
       title: 'Compare runs',
     };
   }
-  // Only the compare page takes a query. Anywhere else a "?" is not a page we know.
+  // The journeys list may be filtered by project (`#/journeys?project=<id>`). Anywhere else, other than
+  // the compare page, a "?" is not a page we know.
+  if (path === '/journeys' && query !== null) {
+    const project = new URLSearchParams(query).get('project');
+    if (project === null || !RECORD_ID.test(project)) return undefined;
+    const journeysRoute = ROUTES.find((r) => r.id === 'journeys') as RouteDef;
+    return { route: journeysRoute, view: { kind: 'list' }, title: journeysRoute.title };
+  }
   if (query !== null) return undefined;
 
   const exact = ROUTES.find((route) => route.path === path);
