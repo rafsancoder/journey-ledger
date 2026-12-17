@@ -1,10 +1,10 @@
 {
-  "file": "journeyledger-demo.webm",
-  "durationSeconds": 42.2,
+  "file": "journeyledger-demo-silent.webm",
+  "durationSeconds": 43.5,
   "width": 1920,
   "height": 1080,
-  "bytes": 2538779,
-  "posterAt": 26.5,
+  "bytes": 2873291,
+  "posterAt": 28.5,
   "chapters": [
     {
       "name": "intro",
@@ -16,24 +16,72 @@
     },
     {
       "name": "run",
-      "at": 12.9
+      "at": 14
     },
     {
       "name": "evidence",
-      "at": 16.9
+      "at": 18.8
     },
     {
       "name": "compare",
-      "at": 22.5
+      "at": 24.5
     },
     {
       "name": "export",
-      "at": 30.9
+      "at": 31.7
     },
     {
       "name": "outro",
-      "at": 36.7
+      "at": 37.3
     }
   ],
-  "generatedAt": "2026-12-17T15:56:03.056Z"
+  "generatedAt": "2026-12-17T16:39:51.517Z",
+  "narration": {
+    "voice": "Microsoft Zira Desktop (offline Windows speech engine)",
+    "codec": "Opus",
+    "lines": [
+      {
+        "chapter": "intro",
+        "start": 0.8,
+        "seconds": 5.9,
+        "text": "JourneyLedger turns every user journey into evidence. It runs entirely on your own computer."
+      },
+      {
+        "chapter": "define",
+        "start": 7.3,
+        "seconds": 6.6,
+        "text": "Define the steps. Open a page, click Start, and check for the text, Task complete."
+      },
+      {
+        "chapter": "run",
+        "start": 14.3,
+        "seconds": 4.1,
+        "text": "Run the journey. Chromium executes every step for real."
+      },
+      {
+        "chapter": "evidence",
+        "start": 19.2,
+        "seconds": 4.4,
+        "text": "Inspect the evidence. A screenshot is saved for every step."
+      },
+      {
+        "chapter": "compare",
+        "start": 24.9,
+        "seconds": 6.6,
+        "text": "Compare saved results. Here are Run A and Run B, recorded before and after the page’s look changed."
+      },
+      {
+        "chapter": "export",
+        "start": 32,
+        "seconds": 4.5,
+        "text": "Export the report as an offline package, with HTML and images."
+      },
+      {
+        "chapter": "outro",
+        "start": 37.6,
+        "seconds": 5,
+        "text": "Open the app, or follow the setup guide, and turn your own journeys into evidence."
+      }
+    ]
+  }
 }

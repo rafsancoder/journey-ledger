@@ -6,7 +6,7 @@ Format: newest first. Dates are real calendar dates (UTC).
 
 ### Added (Day 21)
 
-- **Welcome page** at `#/welcome` with a CSS 3D product scene, a real demo video player and the project's links; **redesigned theme** (warm white, blue/pink/coral accents, rounded panels, pill buttons) shared by the whole dashboard. `npm run demo:video` records and encodes the demo (42 s, 1920×1080 WebM, 2.5 MB). See README and [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md).
+- **Welcome page** at `#/welcome` with a CSS 3D product scene, a real demo video player and the project's links; **redesigned theme** (warm white, blue/pink/coral accents, rounded panels, pill buttons) shared by the whole dashboard. `npm run demo:video` records and encodes the demo (43.5 s, 1920×1080 WebM with voice-over, 2.9 MB; `npm run demo:voiceover` re-adds the narration). See README and [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md).
 - Replaces the short-lived Day 20 three.js banner: the `three` dependency was removed again.
 
 - 3D look: layered depth on every card and primary button, and a three.js scene on the Overview page (lazy-loaded, decorative, reduced-motion aware, skipped on phones). `npm run walkthrough:record` records a real screen video of the dashboard. New dependency: `three` (and `@types/three` for development).
