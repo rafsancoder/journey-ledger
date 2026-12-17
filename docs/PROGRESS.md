@@ -1,5 +1,13 @@
 # Progress log
 
+## Day 24: 2026-12-17
+
+**Intended milestone.** Public site 1 of 5: link preview, title, favicon, 404 page. The site stays private until Day 28.
+
+**Done.** Title and description in `index.html`; `public/favicon.svg`; `public/media/journeyledger-social.png` (1200x630, real demo frame, 218 KB); `build:site` writes the Open Graph and Twitter tags and `404.html` and now fails if a required file or tag is missing; `--url` writes absolute preview addresses. The five-day plan is in ROADMAP.md.
+
+**Not done or limited.** Link previews were not tested on a real messaging app (they need the site to be public or the address reachable by the app's crawler). The 404 page was checked as a local file only, not served by the real host.
+
 ## Day 23: 2026-12-17
 
 **Intended milestone.** Carry the Overview standards to every page: one design system, real evidence visible, honest result meanings.
