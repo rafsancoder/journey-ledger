@@ -526,11 +526,16 @@ and says why. Other settings (all optional, milliseconds unless noted):
 Only one run can be active at a time. Starting another while one is running is refused
 ("Another run is already in progress").
 
-### 3D look and walkthrough video (Day 20)
+### Welcome page, 3D scene and demo video (Day 21)
 
-Every page has a raised, layered look (shadows, a soft background, cards that lift and tilt slightly under a mouse). The Overview page also has a real 3D scene drawn with three.js: two floating pages, a check mark, a ring around the change and a report sheet. It is decoration only (hidden from screen readers; the same words are on the page), draws one still frame when your system asks for reduced motion, pauses when the tab is hidden, and is skipped on phones and where WebGL is missing. It loads in its own file, so other pages do not download it. `npm run walkthrough:record` records a 39-second video of the real dashboard (needs `npm run dev` and the demo runs; it only reads) to `docs/media/walkthrough.webm`; that file is large and not committed.
+Open <http://127.0.0.1:5173/#/welcome> (also linked at the bottom of the sidebar). It explains what JourneyLedger does, shows the workflow as a 3D scene, plays a 42-second demo video, and links to the app and the setup guide. It is part of the same app, so every other address (`#/`, `#/runs`, `#/runs/compare?...`) is unchanged. The page cannot run anything itself: **Open app** goes to the dashboard on your own computer.
 
-![Overview with the 3D banner (synthetic demo data)](docs/images/08-overview-3d.png)
+- **Look.** A warm white page with blue, pink and coral used for atmosphere and illustration (text uses a darker blue that keeps its contrast), 20 to 28 px rounded panels, one soft shadow, pill buttons. The theme is a set of tokens in `src/index.css`; the dashboard uses the same tokens and stays calm (no animation).
+- **3D scene.** Plain CSS 3D (perspective and layered cards), not WebGL: a thick browser window, the Navigate, Click, Assert text steps, a screenshot card, Run A and Run B, and a report card joined by one path. It is an illustration, not a live run. It tilts slightly with the mouse on desktops, can be paused with the visible **Pause motion** button, and is a still picture when your system asks for reduced motion.
+- **Video.** `public/media/journeyledger-demo.webm`, recorded from the real app on synthetic data. **Watch demo** reveals it; nothing is downloaded before you press play. Details, chapter times and how to remake it: [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md).
+
+![Welcome page, desktop (synthetic data)](docs/images/08-welcome-desktop.png)
+![Welcome page, 390 px wide](docs/images/09-welcome-mobile.png)
 
 ### Backup and recovery (Day 19)
 

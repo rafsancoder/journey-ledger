@@ -1,0 +1,39 @@
+{
+  "file": "journeyledger-demo.webm",
+  "durationSeconds": 42.2,
+  "width": 1920,
+  "height": 1080,
+  "bytes": 2538779,
+  "posterAt": 26.5,
+  "chapters": [
+    {
+      "name": "intro",
+      "at": 0.4
+    },
+    {
+      "name": "define",
+      "at": 6.9
+    },
+    {
+      "name": "run",
+      "at": 12.9
+    },
+    {
+      "name": "evidence",
+      "at": 16.9
+    },
+    {
+      "name": "compare",
+      "at": 22.5
+    },
+    {
+      "name": "export",
+      "at": 30.9
+    },
+    {
+      "name": "outro",
+      "at": 36.7
+    }
+  ],
+  "generatedAt": "2026-12-17T15:56:03.056Z"
+}

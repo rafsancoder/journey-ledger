@@ -32,7 +32,7 @@
     "cli": "node cli/main.ts",
     "backup": "node server/backup/main.ts",
     "recovery:drill": "node scripts/recovery-drill.mjs",
-    "walkthrough:record": "node scripts/record-walkthrough.mjs"
+    "demo:video": "node scripts/demo-video.mjs"
   },
   "dependencies": {
     "axe-core": "^4.14.1",
@@ -41,8 +41,7 @@
     "playwright": "^1.66.0",
     "pngjs": "^7.0.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "three": "^0.187.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -53,7 +52,6 @@
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
-    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",

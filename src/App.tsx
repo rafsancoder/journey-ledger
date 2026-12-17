@@ -1,4 +1,6 @@
 import { AppShell } from './app/AppShell';
+import { useHash } from './app/useHash';
+import { LandingPage } from './features/landing/LandingPage';
 import type { AppLocation } from './app/routes';
 import { AccessibilityPage } from './features/accessibility/AccessibilityPage';
 import { FindingsPage } from './features/accessibility/FindingsPage';
@@ -52,6 +54,9 @@ function renderPage(location: AppLocation | undefined) {
   }
 }
 
+/** The welcome page has its own full-width layout; every other hash is the application. */
 export function App() {
+  const hash = useHash();
+  if (hash === '#/welcome') return <LandingPage />;
   return <AppShell>{renderPage}</AppShell>;
 }

@@ -2,6 +2,14 @@
 
 What has actually been verified, and how. Update only with things that were run or read.
 
+## Day 21: redesign, welcome page and demo video (2026-12-17, Windows 11, Node 26.15.0, Chromium 160.0.8195.19)
+
+- **Real-browser checks (Playwright/Chromium against the dev dashboard):** welcome page at 1440, 820 and 390 px: no horizontal overflow, no console errors, no failed requests; headline 76 px, 57.4 px and 38.4 px. Mobile menu opens by touch, **Demo** scrolls without changing the hash (`#/welcome`) and closes the menu. Reduced motion: scene still, no pause button, no running animation. Normal motion: scene moves; **Pause motion** stops it. **Watch demo**: a video element appears with controls, no autoplay attribute, focus on it, plays, seeks to 20 s (ended at 42.16 s, `ended` true); duration 42.16 s. With the video file blocked: the "could not be played" message with a download link appears. Dashboard pages (Overview, Runs, Projects) render with no page errors.
+- **Video:** `public/media/journeyledger-demo.webm`, 42.2 s, 1920×1080, 2,538,779 bytes; played back and frames from each chapter inspected. Poster 66,658 bytes. See [DEMO_VIDEO.md](DEMO_VIDEO.md).
+- **Contrast (computed from the token values):** ink on canvas 17.03, muted on canvas 7.42, muted on white 7.81, accent blue text on canvas 6.37 and on its soft background 5.87, white on the dark button 17.93, ink on the logo gradient 5.73 to 6.36, passed badge 6.33. Brand blue, pink and coral are not used for text.
+- **Asset cost (production build):** main JS 407.6 kB (114.1 kB gzip, was 382.7 kB before the welcome page), CSS 42.3 kB (8.7 kB gzip). The three.js chunk from Day 20 (534 kB) no longer exists. The video loads only when play is pressed. No Lighthouse run was made.
+- **Not verified:** Firefox, Safari, real phones and touch hardware beyond emulation, screen readers, WebM support in older Safari.
+
 ## Day 19: local backup, restore and recovery drill (2026-12-16, Windows 11 Pro 10.0.26300, Node 26.15.0, Chromium 160.0.8195.19; CI: ubuntu-24.04, Node 24)
 
 - **Drill, clean clone of `2909206` (local, synthetic data, own temp folders, free ports):** `npm run recovery:drill` PASSED, 7 of 7 stages.

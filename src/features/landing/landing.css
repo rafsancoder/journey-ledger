@@ -1,0 +1,154 @@
+/*
+ * Welcome page only (Day 21). Everything here is scoped by the .lp- prefix so it cannot reach the
+ * application screens, the demo fixture site or saved evidence. The 3D product scene is plain CSS
+ * 3D (perspective + preserve-3d): real HTML cards, no canvas, no WebGL.
+ */
+.lp-root {
+  --lp-blue: #5c8dff;
+  --lp-pink: #ff4fd8;
+  --lp-coral: #ff6b4a;
+}
+
+.lp-atmosphere {
+  background:
+    radial-gradient(46rem 30rem at 18% 92%, rgb(92 141 255 / 0.55), transparent 68%),
+    radial-gradient(44rem 28rem at 62% 100%, rgb(255 79 216 / 0.42), transparent 68%),
+    radial-gradient(38rem 24rem at 96% 88%, rgb(255 107 74 / 0.45), transparent 66%),
+    radial-gradient(60rem 22rem at 50% -6rem, rgb(92 141 255 / 0.12), transparent 70%);
+}
+
+.lp-stage {
+  perspective: 1500px;
+  perspective-origin: 50% 40%;
+}
+
+.lp-rig {
+  position: relative;
+  width: 600px;
+  height: 470px;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(9deg + var(--ty, 0deg))) rotateY(calc(-15deg + var(--tx, 0deg)));
+  transition: transform 220ms ease-out;
+}
+
+.lp-obj {
+  position: absolute;
+  transform-style: preserve-3d;
+  transform: translateZ(var(--z, 0px));
+  animation: lp-rise 800ms cubic-bezier(0.2, 0.75, 0.2, 1) var(--d, 0ms) both;
+}
+
+.lp-float {
+  transform-style: preserve-3d;
+  animation: lp-bob var(--f, 7s) ease-in-out var(--d, 0ms) infinite;
+}
+
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateZ(calc(var(--z, 0px) - 90px)) translateY(34px);
+  }
+  to {
+    opacity: 1;
+    transform: translateZ(var(--z, 0px)) translateY(0);
+  }
+}
+
+@keyframes lp-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.lp-card {
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid rgb(23 23 23 / 0.08);
+  box-shadow:
+    0 2px 4px rgb(23 23 23 / 0.05),
+    0 26px 40px -22px rgb(23 23 23 / 0.35);
+}
+
+/* The browser window is a stack of slabs, so it reads as a thick object. */
+.lp-slab {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+}
+.lp-slab-1 {
+  transform: translateZ(-9px);
+  background: #e9e6ff;
+}
+.lp-slab-2 {
+  transform: translateZ(-18px);
+  background: #d7defc;
+}
+.lp-slab-3 {
+  transform: translateZ(-27px);
+  background: linear-gradient(135deg, #bcd0ff, #f9c4ec);
+  box-shadow: 0 40px 50px -26px rgb(23 23 23 / 0.45);
+}
+
+.lp-glass {
+  border-radius: 30px;
+  background: linear-gradient(
+    145deg,
+    rgb(92 141 255 / 0.35),
+    rgb(255 79 216 / 0.25),
+    rgb(255 107 74 / 0.22)
+  );
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow: 0 30px 60px -30px rgb(92 141 255 / 0.6);
+}
+
+.lp-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: lp-draw 1600ms ease-out 500ms forwards;
+}
+@keyframes lp-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.lp-root[data-paused='true'] .lp-float {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-obj,
+  .lp-float,
+  .lp-path {
+    animation: none !important;
+  }
+  .lp-path {
+    stroke-dashoffset: 0;
+  }
+  .lp-rig {
+    transition: none;
+  }
+}
+
+.lp-reveal {
+  animation: lp-fade 700ms ease both;
+}
+@keyframes lp-fade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-reveal {
+    animation: none;
+  }
+}
