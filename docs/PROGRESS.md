@@ -1,5 +1,15 @@
 # Progress log
 
+## Day 20: 2026-12-17
+
+**Intended milestone.** A 3D look for the dashboard and a "how it works" video, requested by the owner after the Day 19 handoff.
+
+**Done.** CSS depth for every card and primary button (`src/index.css`); `Hero3D` and `HeroScene` (three.js, lazy chunk) on the Overview page; `scripts/record-walkthrough.mjs` (`npm run walkthrough:record`) records the real dashboard; one component test; D-042. New dependencies: `three`, `@types/three` (dev); `npm audit`: 0 vulnerabilities.
+
+**Checked in a real browser (Chromium via Playwright, dashboard on the demo data).** The scene renders; frames differ over time normally and do not under `prefers-reduced-motion`; no scene and no horizontal overflow at 390 px; no console errors from the page. The recorded video (39 s, 1280×720) was played back and frames inspected: captions and screens match the steps.
+
+**Not done or not verified.** The 3D scene exists on Overview only (CSS depth on the other pages), a decision recorded in D-042. No new contrast measurements: text colours were not changed, but shadows and the tinted background were not re-measured. Not tested in Firefox or Safari or on a real phone or GPU-less machine. The AI-generated video was not made (cost 72 credits, 4 available). The Day 11 participant session is still pending; the application version is still 0.2.0.
+
 ## Day 19: 2026-12-16
 
 **Intended milestone.** A small, reliable local recovery workflow, proven by restoring into a separate location and running a second service on it.

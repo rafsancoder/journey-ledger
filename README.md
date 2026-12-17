@@ -526,6 +526,12 @@ and says why. Other settings (all optional, milliseconds unless noted):
 Only one run can be active at a time. Starting another while one is running is refused
 ("Another run is already in progress").
 
+### 3D look and walkthrough video (Day 20)
+
+Every page has a raised, layered look (shadows, a soft background, cards that lift and tilt slightly under a mouse). The Overview page also has a real 3D scene drawn with three.js: two floating pages, a check mark, a ring around the change and a report sheet. It is decoration only (hidden from screen readers; the same words are on the page), draws one still frame when your system asks for reduced motion, pauses when the tab is hidden, and is skipped on phones and where WebGL is missing. It loads in its own file, so other pages do not download it. `npm run walkthrough:record` records a 39-second video of the real dashboard (needs `npm run dev` and the demo runs; it only reads) to `docs/media/walkthrough.webm`; that file is large and not committed.
+
+![Overview with the 3D banner (synthetic demo data)](docs/images/08-overview-3d.png)
+
 ### Backup and recovery (Day 19)
 
 A cold, local backup and restore tool: `npm run backup -- create|verify|restore` (stop the service first; restore only into a new folder). Guide, scope and limits: [docs/RECOVERY.md](docs/RECOVERY.md). `npm run recovery:drill` proves it on synthetic data.

@@ -4,6 +4,10 @@ Format: newest first. Dates are real calendar dates (UTC).
 
 ## Unreleased
 
+### Added (Day 20)
+
+- 3D look: layered depth on every card and primary button, and a three.js scene on the Overview page (lazy-loaded, decorative, reduced-motion aware, skipped on phones). `npm run walkthrough:record` records a real screen video of the dashboard. New dependency: `three` (and `@types/three` for development).
+
 ### Added (Day 19)
 
 - `npm run backup -- create | verify | restore`: an offline, cold backup of the data folder (store, screenshots, baselines, comparisons, reports) into a checksummed folder, and restore into a new folder only. `npm run recovery:drill` proves a full recovery on synthetic data and is a CI step. Guide: [docs/RECOVERY.md](docs/RECOVERY.md). No data schema or other format version changed.

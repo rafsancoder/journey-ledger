@@ -87,3 +87,68 @@
     }
   }
 }
+
+/*
+ * Depth (Day 20). Layered shadows, a faint top highlight and a soft background give every page a
+ * raised, three-dimensional look without changing any colour pair used for text. Cards lift and tilt
+ * only where a pointer can hover and the person has not asked for reduced motion. No transform is
+ * applied to cards that contain forms or menus.
+ */
+@layer components {
+  body {
+    background-image:
+      radial-gradient(60rem 30rem at 15% -10%, rgb(29 78 216 / 0.07), transparent 60%),
+      radial-gradient(50rem 28rem at 100% 0%, rgb(14 116 144 / 0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  .rounded-card {
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.9) inset,
+      0 1px 2px rgb(15 23 42 / 0.06),
+      0 6px 14px -6px rgb(15 23 42 / 0.14),
+      0 18px 32px -18px rgb(15 23 42 / 0.18);
+  }
+
+  .depth-hero {
+    background:
+      radial-gradient(40rem 18rem at 85% 40%, rgb(29 78 216 / 0.16), transparent 65%),
+      linear-gradient(135deg, #ffffff 0%, #eef3fd 100%);
+  }
+
+  .bg-accent {
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.25) inset,
+      0 -2px 0 rgb(0 0 0 / 0.18) inset,
+      0 6px 12px -6px rgb(29 78 216 / 0.55);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    dl > .rounded-card,
+    li > .rounded-card,
+    ul > li a.rounded-card {
+      transition:
+        transform 160ms ease,
+        box-shadow 160ms ease;
+      transform-style: preserve-3d;
+    }
+    dl > .rounded-card:hover {
+      transform: perspective(700px) translateY(-3px) rotateX(2.5deg);
+      box-shadow:
+        0 1px 0 rgb(255 255 255 / 0.9) inset,
+        0 10px 18px -8px rgb(15 23 42 / 0.2),
+        0 28px 40px -20px rgb(29 78 216 / 0.28);
+    }
+    .bg-accent {
+      transition:
+        transform 120ms ease,
+        box-shadow 120ms ease;
+    }
+    .bg-accent:active {
+      transform: translateY(1px);
+      box-shadow:
+        0 1px 0 rgb(255 255 255 / 0.2) inset,
+        0 -1px 0 rgb(0 0 0 / 0.18) inset;
+    }
+  }
+}
