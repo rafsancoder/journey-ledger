@@ -732,6 +732,10 @@ an auto-selected "latest" record, a config file for adapting the example (a docu
 
 **Decision.** The application has no lock or writer coordination (the store serialises writes inside one process; screenshots and reports are written by the same process), so the first recovery tool is a **cold** backup that requires a stopped service, and says so. It is an offline script (`server/backup/`), not an API command, so it works when the service is down. It copies only the application's own layout into an ordinary folder with a manifest (checksums, sizes, versions, a completion state written last), verifies the copies, and restores only into a new folder through a staging folder. No archive, compression, encryption, overwrite, merge, schedule or dashboard. Backup format (1), data schema (3) and application version (0.2.0) stay separate. **Why not the API or live backup:** it would need the service running and could copy a half-written state. **Limit:** not protection against losing the disk the backup is on.
 
+## D-042: 3D as decoration, depth everywhere, one WebGL scene (Day 20)
+
+**Decision.** The request was a 3D scene on every page. A WebGL scene per page would cost speed and battery, add motion for people who cannot use it and add a third-party code path on every screen of a test tool, for no added information. So: **depth through CSS on every page** (shadows, highlights, hover lift on summary cards only, no transforms on cards holding forms) and **one three.js scene** on the Overview page, loaded lazily (a separate 534 kB chunk; the main bundle is unchanged), `aria-hidden`, one still frame under reduced motion, paused when hidden or off screen, absent on narrow screens and without WebGL. No text colour pair was changed. **Video:** a real screen recording of the real app (free, honest) rather than an AI-generated clip (72 credits, 4 available, and not a record of the product). The video file is not committed (7.5 MB).
+
 ## Proposed architecture (for Days 2 to 8)
 
 ```
