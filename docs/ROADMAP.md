@@ -26,6 +26,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 18  | Integration verification and release candidate 0.2.0              | Complete |
 | 19  | Local backup, restore and verified recovery drill                 | Complete |
 | 20  | 3D look, Overview 3D scene and walkthrough video                  | Complete |
+| 21  | Redesign: welcome page, CSS 3D scene, theme tokens, demo video    | Complete |
 
 ## Acceptance criteria: Day 1
 

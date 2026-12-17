@@ -1,5 +1,15 @@
 # Progress log
 
+## Day 21: 2026-12-17
+
+**Intended milestone.** Redesign inspired by lovable.dev (light theme, 3D product scene) and a real demo video.
+
+**Reference.** lovable.dev was opened and looked at (warm off-white page, centred headline, blue-pink-coral glow, pill buttons, minimal navigation). Only the general direction was taken; all copy, marks and the illustration are JourneyLedger's own.
+
+**Done.** Theme tokens and the application surface (`src/index.css`, `src/components/styles.ts`, sidebar, header); `src/features/landing/` (page, CSS 3D scene, video player, media constants); route `#/welcome` (everything else unchanged); `scripts/demo-video.mjs` (`npm run demo:video`); `public/media/` (video, poster, JSON); [docs/DEMO_VIDEO.md](DEMO_VIDEO.md); D-043; five tests. The Day 20 three.js banner and its dependency were removed (CSS 3D is lighter and clearer).
+
+**Not done or limited.** WebM only (no MP4 encoder available); the repository links 404 for anyone but the owner (private repository); not checked in Firefox, Safari or on a real phone; contrast ratios of the main text pairs were computed (see VALIDATION.md) but not every pair in every page; the demo shows the Overview and landing in the dashboard theme but not every page.
+
 ## Day 20: 2026-12-17
 
 **Intended milestone.** A 3D look for the dashboard and a "how it works" video, requested by the owner after the Day 19 handoff.

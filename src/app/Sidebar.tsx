@@ -36,7 +36,7 @@ export function Sidebar({
         <span className="flex items-center gap-2.5 text-base font-semibold">
           <span
             aria-hidden="true"
-            className="flex size-8 items-center justify-center rounded-control bg-accent text-sm font-bold text-white"
+            className="flex size-8 items-center justify-center rounded-control bg-linear-to-br from-brand-blue via-brand-pink to-brand-coral text-sm font-bold text-ink"
           >
             JL
           </span>
@@ -78,6 +78,14 @@ export function Sidebar({
         </ul>
       </nav>
 
+      <a
+        href="#/welcome"
+        onClick={onNavigate}
+        className="mx-3 mb-2 flex min-h-11 items-center gap-3 rounded-control px-3 text-sm font-medium text-muted hover:bg-canvas hover:text-ink"
+      >
+        <Icon name="info" />
+        Welcome and demo video
+      </a>
       <p className="shrink-0 border-t border-border px-4 py-3 text-xs text-muted">
         Local build. Projects, journeys, run results, screenshots, visual baselines,
         accessibility scans and evidence reports are saved locally.

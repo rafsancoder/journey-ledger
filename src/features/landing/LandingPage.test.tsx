@@ -1,0 +1,78 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../App';
+import { LandingPage } from './LandingPage';
+import { DEMO } from './media';
+
+beforeEach(() => {
+  window.HTMLElement.prototype.scrollIntoView = vi.fn();
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+  window.HTMLMediaElement.prototype.play = vi.fn(() => Promise.resolve());
+});
+afterEach(() => {
+  cleanup();
+  window.location.hash = '';
+});
+
+describe('welcome page', () => {
+  it('shows the promise and real destinations before any media loads', () => {
+    render(<LandingPage />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Turn every user journey into evidence.',
+    );
+    const open = screen.getAllByRole('link', { name: 'Open app' });
+    expect(open.length).toBeGreaterThan(0);
+    for (const link of open) expect(link.getAttribute('href')).toBe('#/');
+    expect(
+      screen.getAllByRole('link', { name: /Documentation|setup guide/ }).length,
+    ).toBeGreaterThan(0);
+    // No video element and no download of the video until someone asks for it.
+    expect(document.querySelector('video')).toBeNull();
+  });
+
+  it('Watch demo reveals the real video with controls and keeps the URL hash', () => {
+    window.location.hash = '#/welcome';
+    render(<LandingPage />);
+    fireEvent.click(screen.getByRole('link', { name: 'Watch demo' }));
+    const video = document.querySelector('video');
+    expect(video).not.toBeNull();
+    expect(video?.getAttribute('src')).toBe(DEMO.src);
+    expect(video?.hasAttribute('controls')).toBe(true);
+    expect(video?.hasAttribute('autoplay')).toBe(false);
+    expect(window.location.hash).toBe('#/welcome');
+  });
+
+  it('falls back to a download link and the written walkthrough if playback fails', () => {
+    render(<LandingPage />);
+    fireEvent.click(screen.getByRole('button', { name: /Play the demo video/ }));
+    const video = document.querySelector('video');
+    expect(video).not.toBeNull();
+    fireEvent.error(video as HTMLVideoElement);
+    expect(screen.getByText('The video could not be played here.')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Download the video' }).getAttribute('href'),
+    ).toBe(DEMO.src);
+    expect(screen.getByText('Read the walkthrough')).toBeTruthy();
+  });
+
+  it('has a pause control for the decorative motion', () => {
+    render(<LandingPage />);
+    const pause = screen.getByRole('button', { name: 'Pause motion' });
+    fireEvent.click(pause);
+    expect(
+      screen.getByRole('button', { name: 'Resume motion' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it('is served at #/welcome while every other hash is still the application', () => {
+    window.location.hash = '#/welcome';
+    const welcome = render(<App />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(
+      /Turn every user journey/,
+    );
+    welcome.unmount();
+    window.location.hash = '#/projects';
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Projects');
+  });
+});

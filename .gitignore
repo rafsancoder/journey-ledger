@@ -35,6 +35,3 @@ restored/
 recovery-out/
 docs/media/.recording-tmp/
 
-# Screen recordings (Day 20): large, regenerated with npm run walkthrough:record, not committed.
-docs/media/*.webm
-docs/media/*.mp4

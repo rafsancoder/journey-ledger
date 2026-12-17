@@ -17,12 +17,13 @@
     monospace;
 
   /* Surfaces and text */
-  --color-canvas: #f6f7f9;
+  --color-canvas: #faf9f6;
   --color-surface: #ffffff;
-  --color-ink: #0f172a;
-  --color-muted: #475569;
-  --color-border: #dfe3ea;
-  --color-border-strong: #c3cad6;
+  --color-ink: #171717;
+  --color-ink-soft: #2e2e2e;
+  --color-muted: #525252;
+  --color-border: #e7e5df;
+  --color-border-strong: #d3d0c8;
 
   /* The single accent colour */
   --color-accent: #1d4ed8;
@@ -47,8 +48,18 @@
   --color-sev-minor: #475569;
   --color-sev-minor-soft: #eef1f5;
 
-  --radius-card: 0.75rem;
-  --radius-control: 0.5rem;
+  /* Brand colours for atmosphere, illustrations and selected states. They are NOT used for text: the
+     blue accent above is the text-safe blue. */
+  --color-brand-blue: #5c8dff;
+  --color-brand-pink: #ff4fd8;
+  --color-brand-coral: #ff6b4a;
+
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+  --radius-panel: 1.75rem;
+
+  --shadow-card: 0 1px 2px rgb(23 23 23 / 0.05), 0 10px 24px -14px rgb(23 23 23 / 0.16);
+  --shadow-lift: 0 2px 4px rgb(23 23 23 / 0.06), 0 22px 40px -20px rgb(23 23 23 / 0.28);
 }
 
 @layer base {
@@ -89,66 +100,21 @@
 }
 
 /*
- * Depth (Day 20). Layered shadows, a faint top highlight and a soft background give every page a
- * raised, three-dimensional look without changing any colour pair used for text. Cards lift and tilt
- * only where a pointer can hover and the person has not asked for reduced motion. No transform is
- * applied to cards that contain forms or menus.
+ * Application surface (Day 21). Calm and legible: a warm white page, rounded white cards with one soft
+ * shadow, and a faint blue-pink glow at the top. Decorative motion lives only on the welcome page.
  */
 @layer components {
   body {
-    background-image:
-      radial-gradient(60rem 30rem at 15% -10%, rgb(29 78 216 / 0.07), transparent 60%),
-      radial-gradient(50rem 28rem at 100% 0%, rgb(14 116 144 / 0.06), transparent 60%);
-    background-attachment: fixed;
+    background-image: radial-gradient(
+      70rem 22rem at 80% -8rem,
+      rgb(92 141 255 / 0.1),
+      rgb(255 79 216 / 0.05) 55%,
+      transparent 75%
+    );
+    background-repeat: no-repeat;
   }
 
   .rounded-card {
-    box-shadow:
-      0 1px 0 rgb(255 255 255 / 0.9) inset,
-      0 1px 2px rgb(15 23 42 / 0.06),
-      0 6px 14px -6px rgb(15 23 42 / 0.14),
-      0 18px 32px -18px rgb(15 23 42 / 0.18);
-  }
-
-  .depth-hero {
-    background:
-      radial-gradient(40rem 18rem at 85% 40%, rgb(29 78 216 / 0.16), transparent 65%),
-      linear-gradient(135deg, #ffffff 0%, #eef3fd 100%);
-  }
-
-  .bg-accent {
-    box-shadow:
-      0 1px 0 rgb(255 255 255 / 0.25) inset,
-      0 -2px 0 rgb(0 0 0 / 0.18) inset,
-      0 6px 12px -6px rgb(29 78 216 / 0.55);
-  }
-
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    dl > .rounded-card,
-    li > .rounded-card,
-    ul > li a.rounded-card {
-      transition:
-        transform 160ms ease,
-        box-shadow 160ms ease;
-      transform-style: preserve-3d;
-    }
-    dl > .rounded-card:hover {
-      transform: perspective(700px) translateY(-3px) rotateX(2.5deg);
-      box-shadow:
-        0 1px 0 rgb(255 255 255 / 0.9) inset,
-        0 10px 18px -8px rgb(15 23 42 / 0.2),
-        0 28px 40px -20px rgb(29 78 216 / 0.28);
-    }
-    .bg-accent {
-      transition:
-        transform 120ms ease,
-        box-shadow 120ms ease;
-    }
-    .bg-accent:active {
-      transform: translateY(1px);
-      box-shadow:
-        0 1px 0 rgb(255 255 255 / 0.2) inset,
-        0 -1px 0 rgb(0 0 0 / 0.18) inset;
-    }
+    box-shadow: var(--shadow-card);
   }
 }

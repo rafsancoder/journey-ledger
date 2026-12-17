@@ -1,6 +1,5 @@
 import { loadWorkspaceWithRuns } from '../../api/client';
 import { useLoad } from '../../api/useLoad';
-import { Hero3D } from '../../components/Hero3D';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadFailure, Loading } from '../../components/LoadStates';
 import { Notice } from '../../components/Notice';
@@ -67,7 +66,6 @@ export function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <Hero3D />
       <Notice tone="info" title="What works today">
         <p>
           You can create projects and journeys, run them in Chromium against approved
