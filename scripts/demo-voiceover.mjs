@@ -30,7 +30,18 @@ const DIR = path.resolve(
   di >= 0 && argv[di + 1] ? argv[di + 1] : path.join(ROOT, 'public', 'media'),
 );
 const NAME = 'journeyledger-demo';
-const VOICE = 'Microsoft Zira Desktop';
+const vi = argv.indexOf('--voice');
+const PIPER_DIR = path.join(ROOT, '.cache', 'piper');
+// --voice ryan | lessac  uses Piper (free offline neural voices, see docs/DEMO_VIDEO.md); --voice windows uses the built-in engine.
+const CHOICE =
+  vi >= 0 && argv[vi + 1]
+    ? argv[vi + 1]
+    : existsSync(path.join(PIPER_DIR, 'piper', 'piper.exe'))
+      ? 'ryan'
+      : 'windows';
+const PIPER_VOICES = { ryan: 'en_US-ryan-high', lessac: 'en_US-lessac-high' };
+const VOICE =
+  CHOICE === 'windows' ? 'Microsoft Zira Desktop' : `Piper ${PIPER_VOICES[CHOICE]}`;
 const OFFSET = 0.35; // seconds after a chapter starts
 
 /** What is spoken in each chapter. Keep each line shorter than its chapter (the script checks). */
@@ -70,6 +81,25 @@ function findFfmpeg() {
 }
 
 function speak(text, file) {
+  if (CHOICE !== 'windows') {
+    const model = path.join(PIPER_DIR, `${PIPER_VOICES[CHOICE]}.onnx`);
+    const r = spawnSync(
+      path.join(PIPER_DIR, 'piper', 'piper.exe'),
+      [
+        '--model',
+        model,
+        '--output_file',
+        file,
+        '--length_scale',
+        '1.0',
+        '--sentence_silence',
+        '0.25',
+      ],
+      { input: text, encoding: 'utf8' },
+    );
+    if (r.status !== 0) throw new Error(`piper failed: ${r.stderr}`);
+    return;
+  }
   const script =
     'Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; ' +
     `$s.SelectVoice('${VOICE}'); $s.Rate = 1; $s.SetOutputToWaveFile($env:JL_OUT); $s.Speak($env:JL_TEXT); $s.Dispose()`;
@@ -149,6 +179,10 @@ try {
     throw new Error('voice clips have different sample rates');
   const track = new Float32Array(Math.ceil((info.durationSeconds + 0.2) * rate));
   for (const c of clips) track.set(c.wav.samples, Math.round(c.start * rate));
+  // Level the whole track to a peak of 0.8 so no voice clips and quiet voices are not too quiet.
+  let peak = 0;
+  for (const v of track) peak = Math.max(peak, Math.abs(v));
+  if (peak > 0) for (let i = 0; i < track.length; i++) track[i] *= 0.8 / peak;
 
   // Encode to Opus in Chromium (real time: the track plays once into a MediaRecorder).
   browser = await chromium.launch({
@@ -220,7 +254,7 @@ try {
     ...info,
     bytes: statSync(out).size,
     narration: {
-      voice: `${VOICE} (offline Windows speech engine)`,
+      voice: `${VOICE} (offline, runs on this computer)`,
       codec: 'Opus',
       lines: clips.map((c) => ({
         chapter: c.name,

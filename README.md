@@ -532,7 +532,7 @@ Open <http://127.0.0.1:5173/#/welcome> (also linked at the bottom of the sidebar
 
 - **Look.** A warm white page with blue, pink and coral used for atmosphere and illustration (text uses a darker blue that keeps its contrast), 20 to 28 px rounded panels, one soft shadow, pill buttons. The theme is a set of tokens in `src/index.css`; the dashboard uses the same tokens and stays calm (no animation).
 - **3D scene.** Plain CSS 3D (perspective and layered cards), not WebGL: a thick browser window, the Navigate, Click, Assert text steps, a screenshot card, Run A and Run B, and a report card joined by one path. It is an illustration, not a live run. It tilts slightly with the mouse on desktops, can be paused with the visible **Pause motion** button, and is a still picture when your system asks for reduced motion.
-- **Video.** `public/media/journeyledger-demo.webm`, recorded from the real app on synthetic data, with a voice-over by the offline Windows speech engine (a synthetic voice; the text is on the page too). **Watch demo** reveals it; nothing is downloaded before you press play. Details, chapter times and how to remake it: [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md).
+- **Video.** `public/media/journeyledger-demo.webm`, recorded from the real app on synthetic data, with a voice-over by a free offline neural voice (Piper; synthetic, and the text is on the page too). **Watch demo** reveals it; nothing is downloaded before you press play. Details, chapter times and how to remake it: [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md).
 
 ![Welcome page, desktop (synthetic data)](docs/images/08-welcome-desktop.png)
 ![Welcome page, 390 px wide](docs/images/09-welcome-mobile.png)
