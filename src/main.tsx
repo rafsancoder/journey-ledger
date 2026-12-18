@@ -12,10 +12,10 @@ const root = createRoot(container);
 // application, so the application is only imported in the other branch (the constant is replaced
 // at build time and the unused import is dropped).
 if (import.meta.env.VITE_PUBLIC_SITE === 'true') {
-  void import('./features/landing/LandingPage').then(({ LandingPage }) => {
+  void import('./features/site/SiteApp').then(({ SiteApp }) => {
     root.render(
       <StrictMode>
-        <LandingPage />
+        <SiteApp />
       </StrictMode>,
     );
   });

@@ -7,6 +7,7 @@ Format: newest first. Dates are real calendar dates (UTC).
 ### Added
 
 - `npm run build:site` builds `dist-site/`, a public copy of the welcome page and demo video only (no app, no repository links), and checks its own output for leaks. See [docs/PUBLIC_SITE.md](docs/PUBLIC_SITE.md). Nothing is deployed by the repository.
+- Day 29: the public site is now multi-page (hash routes): shared header, mobile menu and footer, and a Product page written from the real feature list with a limit stated next to every capability, the three step types, the CLI and portable journeys, and a "What it does not do" list. "Watch the demo" opens the home page at the video.
 - Day 28: final read-through of the public page text; the public closing heading no longer says "Run JourneyLedger" when there is nothing to run there. Site ready for the owner to upload and publish.
 - Day 27: public-site audit (phone to wide, keyboard, contrast, reduced motion, weight). Fixed a 13 px sideways scroll at 320 px in the "How it works" cards.
 - Day 26: a "What it checks" section on the welcome page (journey result, visual change, accessibility scan, evidence, each with what it does not say) and a public next step: Watch the demo, with no contact detail.

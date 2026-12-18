@@ -1,0 +1,38 @@
+/**
+ * The pages of the public site. A page is listed here only when it exists, so the menu never
+ * points at something that is not there. The hash is the router (no server rules needed on a
+ * static host); `#/` and `#/welcome` are the home page.
+ */
+export interface SitePage {
+  id: 'home' | 'product';
+  label: string;
+  hash: string;
+  title: string;
+}
+
+export const SITE_PAGES: readonly SitePage[] = [
+  {
+    id: 'home',
+    label: 'Home',
+    hash: '#/',
+    title: 'JourneyLedger: turn every user journey into evidence',
+  },
+  {
+    id: 'product',
+    label: 'Product',
+    hash: '#/product',
+    title: 'Product: what JourneyLedger does and where it stops',
+  },
+];
+
+/** Resolves a location hash to a page; anything unknown shows the home page. */
+/** The hash that opens the home page at the demo video. */
+export const DEMO_HASH = '#/demo';
+
+export function resolvePage(hash: string): SitePage {
+  const clean = hash.replace(/[?].*$/, '').replace(/\/+$/, '');
+  // `#/demo` is the home page, scrolled to the demo video.
+  if (clean === '#/demo') return SITE_PAGES[0] as SitePage;
+  const found = SITE_PAGES.find((p) => p.hash.replace(/\/+$/, '') === clean);
+  return found ?? (SITE_PAGES[0] as SitePage);
+}
