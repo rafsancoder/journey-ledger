@@ -1,5 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SiteApp } from './SiteApp';
 import { resolvePage, SITE_PAGES } from './pages';
 
@@ -9,6 +9,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   window.location.hash = '';
+  vi.unstubAllEnvs();
 });
 
 describe('resolvePage', () => {
@@ -19,6 +20,8 @@ describe('resolvePage', () => {
     expect(resolvePage('#/product').id).toBe('product');
     expect(resolvePage('#/product/').id).toBe('product');
     expect(resolvePage('#/demo').id).toBe('home');
+    expect(resolvePage('#/how-it-works').id).toBe('how');
+    expect(resolvePage('#/security').id).toBe('security');
     expect(resolvePage('#/nonsense').id).toBe('home');
   });
 });
@@ -62,4 +65,27 @@ describe('SiteApp', () => {
       expect(href.startsWith('#') || href.startsWith('/media/gallery/'), href).toBe(true);
     }
   });
+});
+
+describe('every page', () => {
+  it.each(SITE_PAGES.map((p) => [p.id, p.hash] as const))(
+    '%s has one h1, only site links and no local address',
+    async (_id, hash) => {
+      vi.stubEnv('VITE_PUBLIC_SITE', 'true');
+      window.location.hash = hash;
+      const { container } = render(<SiteApp />);
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      for (const a of screen.getAllByRole('link')) {
+        const href = a.getAttribute('href') ?? '';
+        expect(href.startsWith('#') || href.startsWith('/media/gallery/'), href).toBe(
+          true,
+        );
+      }
+      const text = container.textContent ?? '';
+      expect(text).not.toMatch(/127\.0\.0\.1|localhost:(?!4180)\d|rafsancoder|@gmail/);
+      for (const img of container.querySelectorAll('img')) {
+        expect(img.getAttribute('alt')?.length ?? 0).toBeGreaterThan(10);
+      }
+    },
+  );
 });

@@ -4,7 +4,7 @@
  * static host); `#/` and `#/welcome` are the home page.
  */
 export interface SitePage {
-  id: 'home' | 'product';
+  id: 'home' | 'product' | 'how' | 'security';
   label: string;
   hash: string;
   title: string;
@@ -22,6 +22,18 @@ export const SITE_PAGES: readonly SitePage[] = [
     label: 'Product',
     hash: '#/product',
     title: 'Product: what JourneyLedger does and where it stops',
+  },
+  {
+    id: 'how',
+    label: 'How it works',
+    hash: '#/how-it-works',
+    title: 'How it works: from a few steps to reviewable evidence',
+  },
+  {
+    id: 'security',
+    label: 'Security',
+    hash: '#/security',
+    title: 'Security and privacy: what stays on your computer',
   },
 ];
 
