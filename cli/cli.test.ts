@@ -502,6 +502,9 @@ describe('simulated transport: the service is a scripted fake', () => {
       run: { id: 'run-1', confirmedTerminal: false },
     });
     expect(json(result).nextAction).toMatch(/does not cancel/);
+    // A request that was already on its way when the interrupt arrived may still be logged by the
+    // fake server a moment later; let it land, then check that nothing new is sent.
+    await new Promise((resolve) => setTimeout(resolve, 150));
     const seen = hits.length;
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(hits.length).toBe(seen); // no more polling after the interrupt
