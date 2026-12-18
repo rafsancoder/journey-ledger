@@ -9,7 +9,7 @@ const PRINCIPLES: readonly { title: string; text: string }[] = [
   },
   {
     title: 'Say what was not checked',
-    text: 'A scan that did not run says “not scanned”. A missing screenshot says “missing”. Every page of this site states its limits next to its claims.',
+    text: 'A scan that did not run says “not scanned”. A missing screenshot says “missing”. The Product, Security and FAQ pages state their limits next to their claims.',
   },
   {
     title: 'Local-first',
@@ -28,7 +28,7 @@ const FACTS: readonly { label: string; value: string }[] = [
   },
   { label: 'Current version', value: '0.3.0, an early release.' },
   { label: 'Built with', value: 'React, TypeScript, Playwright and axe-core.' },
-  { label: 'Made by', value: 'An independent project.' },
+  { label: 'Origin', value: 'An independent project.' },
 ];
 
 export function AboutPage() {

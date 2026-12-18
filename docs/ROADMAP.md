@@ -38,7 +38,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 30  | Company site 2: how it works, security and privacy page                | Complete        |
 | 31  | Company site 3: FAQ, about and contact pages (owner supplies the text) | Complete        |
 | 32  | Company site 4: polish (motion, imagery, consistency), phone and a11y  | Complete        |
-| 33  | Company site 5: final review, upload, owner decides, then marketing    | Planned         |
+| 33  | Company site 5: final review, upload, owner decides, then marketing    | Ready for owner |
 
 ## Public site plan (Days 24 to 28)
 
