@@ -1,5 +1,15 @@
 # Progress log
 
+## Day 33: 2026-12-18
+
+**Intended milestone.** Company site 5 of 5: final read-through, rebuild, owner uploads and decides.
+
+**Done by me.** Read every visible line of the six inner pages (home was read on Day 28) against the README. Two fixes: About said "every page" states its limits (Contact does not), now it names Product, Security and FAQ; the About fact "Made by: An independent project" is now "Origin". Everything else matches the product: limits stated next to claims, no price, customer, review or team, one contact address chosen by the owner, no forms or analytics. Rebuilt `dist-site` with the Netlify address; its self-check passes (every page file has its own title and preview title; only the approved email appears). Final checklist in docs/PUBLIC_SITE.md.
+
+**Left to the owner.** Upload `dist-site`, check it live on a phone and a computer, decide on "Make public". I do not change visibility. Link previews can be checked on real apps only after it is public.
+
+**Known mismatch.** The demo video's last line says "Open the app, or follow the setup guide"; the public site has neither. Re-recording the outro would fix it (not done: it changes the video the owner already uploaded).
+
 ## Day 32: 2026-12-18
 
 **Intended milestone.** Company site 4 of 5: per-page previews, polish, full re-audit.

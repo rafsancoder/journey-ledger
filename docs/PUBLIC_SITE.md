@@ -40,3 +40,18 @@ Anyone with the address can then watch the demo video. Check that you are happy 
 
 Re-run `npm run build:site` and upload the folder again. If you re-record the video
 (`npm run demo:video`), build again afterwards.
+
+## Final checklist (Day 33)
+
+The site is seven pages; `npm run build:site -- --url https://<your-site>.netlify.app` writes `dist-site/` with `index.html` and one folder per page (`product/`, `how-it-works/`, `security/`, `faq/`, `about/`, `contact/`), each with its own title and link-preview tags. Upload the whole `dist-site` folder (drop it on the site's Deploys page); do not upload `dist`.
+
+1. Rebuild with the site's real address (the preview image and canonical addresses are built in).
+2. Upload `dist-site`.
+3. Open the live address on a computer and a phone: every menu page, the demo video, the four screenshots, the Contact email link.
+4. Open `<address>/security/` directly: it must show the Security page, not the home page.
+5. Only then decide on "Make public" in the host's settings. That choice is the owner's.
+6. After it is public, paste one page address into a messaging app to see the real link preview.
+
+The contact address is one line in `src/features/site/contact.ts`; change it, rebuild and upload to replace it.
+
+Known mismatch: the demo video's closing line says "Open the app, or follow the setup guide", but the public site has neither (the source is private). Re-recording the outro (`npm run demo:video`) would fix it.
