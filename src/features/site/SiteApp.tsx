@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { LandingPage } from '../landing/LandingPage';
+import { AboutPage } from './AboutPage';
+import { ContactPage } from './ContactPage';
+import { FaqPage } from './FaqPage';
 import { HowItWorksPage } from './HowItWorksPage';
 import { ProductPage } from './ProductPage';
 import { SecurityPage } from './SecurityPage';
@@ -33,6 +36,12 @@ export function SiteApp() {
         <HowItWorksPage />
       ) : page.id === 'security' ? (
         <SecurityPage />
+      ) : page.id === 'faq' ? (
+        <FaqPage />
+      ) : page.id === 'about' ? (
+        <AboutPage />
+      ) : page.id === 'contact' ? (
+        <ContactPage />
       ) : (
         <LandingPage chrome={false} />
       )}

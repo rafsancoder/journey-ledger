@@ -70,11 +70,11 @@ export function SiteChrome({
             </span>
             JourneyLedger
           </a>
-          <nav aria-label="Pages" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Pages" className="hidden items-center gap-1 lg:flex">
             {items}
           </nav>
           <div className="flex items-center gap-2">
-            <a href={DEMO_HASH} className={`${pillDark} max-md:hidden !min-h-11`}>
+            <a href={DEMO_HASH} className={`${pillDark} max-xl:hidden !min-h-11`}>
               Watch the demo
             </a>
             <button
@@ -84,7 +84,7 @@ export function SiteChrome({
               aria-controls="site-mobile-menu"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               onClick={() => setMenuOpen((open) => !open)}
-              className="inline-flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface md:hidden"
+              className="inline-flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface lg:hidden"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -108,7 +108,7 @@ export function SiteChrome({
           <nav
             id="site-mobile-menu"
             aria-label="Pages menu"
-            className="flex flex-col border-t border-border bg-canvas px-5 py-3 md:hidden"
+            className="flex flex-col border-t border-border bg-canvas px-5 py-3 lg:hidden"
           >
             {items}
           </nav>
