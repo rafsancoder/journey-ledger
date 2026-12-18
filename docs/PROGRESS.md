@@ -1039,7 +1039,7 @@ Day 3: local project and journey definitions (schema and validation). Not starte
 - Verified environment. Node.js was missing; installed Node 26.15.0 LTS via `winget`
   (with your approval). npm 11.21.3, Git 2.56.0, `gh` 2.106.1 (authenticated as
   `rafsancoder`, scopes `repo`, `workflow`).
-- Created `C:\Users\ahnaf\Claude Code\journey-ledger` (kept separate from the folder of
+- Created `<project folder>` (kept separate from the folder of
   personal CVs), `git init -b main`, repo-local identity set to `rafsancoder` with the
   GitHub noreply email.
 - Compared the MVP with Playwright, Argos and Chromatic; defined the smallest useful MVP
