@@ -142,8 +142,8 @@ const forbidden = [
   /github\.com\/[^"'\s]*journey-ledger/i,
   /127\.0\.0\.1/,
   /localhost:(?!4180\b)\d+/,
-  /@gmail\./i,
-  /tahmidahnaf/i,
+  // any mail address at all (the one approved address is removed from the text before this test)
+  /[\w.+-]+@[\w-]+\.[a-z]{2,}/i,
 ];
 // The only mail address allowed on the page is the one in src/features/site/contact.ts.
 const approvedEmail = /CONTACT_EMAIL = '([^']+)'/.exec(

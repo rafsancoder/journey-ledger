@@ -94,7 +94,9 @@ describe('every page', () => {
         ).toBe(true);
       }
       const text = (container.textContent ?? '').split(CONTACT_EMAIL).join('');
-      expect(text).not.toMatch(/127\.0\.0\.1|localhost:(?!4180)\d|rafsancoder|@gmail/);
+      expect(text).not.toMatch(
+        /127\.0\.0\.1|localhost:(?!4180)\d|rafsancoder|[\w.+-]+@[\w-]+\.[a-z]{2,}/i,
+      );
       for (const img of container.querySelectorAll('img')) {
         expect(img.getAttribute('alt')?.length ?? 0).toBeGreaterThan(10);
       }
