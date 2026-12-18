@@ -1,5 +1,15 @@
 # Progress log
 
+## Day 29: 2026-12-18
+
+**Intended milestone.** Company site 1 of 5: structure, navigation, visual system, Product page.
+
+**Done.** `src/features/site/`: `SiteApp` (hash router: `#/`, `#/welcome`, `#/demo` = home, `#/product`), `SiteChrome` (header, mobile menu with Escape, footer, skip link, current page marked), `pages.ts` (a page is listed only when it exists), `ProductPage`. `LandingPage` takes `chrome={false}` so the home page reuses the shared header and footer; the app-side welcome page is unchanged. The public build now loads `SiteApp`. Product copy comes from the README "What works today" and "Known limitations": six capabilities each with a Limit line, three step types, CLI and journey files, seven limits. No prices, customers, team or contact detail. 4 new tests (routing, menu, product page, no outside links).
+
+**Checked in a browser** (built site, Chromium): switching pages, Back, the demo jump, the lazy screenshot, and no sideways scroll at 1440, 390 and 320 px; one h1 per page; no console errors. A cramped phone header was found and fixed.
+
+**Not done.** Pages for How it works, Security, FAQ, About and Contact (Days 30 and 31); a per-page link preview (Day 32: the preview still shows the home page for every address); keyboard, contrast and weight were not re-audited after the restructure (Day 32).
+
 ## Day 28: 2026-12-18
 
 **Intended milestone.** Public site 5 of 5: final read-through, rebuild, owner upload, live check, owner decides.

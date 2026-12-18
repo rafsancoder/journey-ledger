@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DemoVideo, type DemoVideoHandle } from './DemoVideo';
 import { HeroScene } from './HeroScene';
 import { CHECKS, GALLERY, isPublicSite, LINKS } from './media';
+import { pillDark, pillLight } from './ui';
 import './landing.css';
 
 const NAV = [
@@ -11,11 +12,6 @@ const NAV = [
   { id: 'how', label: 'How it works' },
   { id: 'demo', label: 'Demo' },
 ] as const;
-
-const pill =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold whitespace-nowrap';
-const pillDark = `${pill} bg-ink text-white hover:bg-ink-soft`;
-const pillLight = `${pill} border border-border-strong bg-surface text-ink hover:bg-canvas`;
 
 function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(
@@ -220,7 +216,7 @@ const FEATURES: { title: string; text: string; span: string; visual: ReactNode }
   },
 ];
 
-export function LandingPage() {
+export function LandingPage({ chrome = true }: { chrome?: boolean } = {}) {
   // The public copy of this page has no app behind it and no link to the private repository.
   const publicSite = isPublicSite();
   const root = useRef<HTMLDivElement | null>(null);
@@ -293,111 +289,128 @@ export function LandingPage() {
       data-paused={paused || reduced || !inView || tabHidden ? 'true' : 'false'}
       className="lp-root min-h-screen bg-canvas text-ink"
     >
-      <a
-        href="#/welcome"
-        onClick={(event) => {
-          event.preventDefault();
-          document.getElementById('lp-main')?.focus();
-        }}
-        className="sr-only z-50 rounded-full bg-surface px-4 py-2 text-sm font-semibold text-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-      >
-        Skip to main content
-      </a>
-
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-canvas/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8">
+      {chrome ? (
+        <>
           <a
             href="#/welcome"
-            className="flex items-center gap-2.5 text-[17px] font-semibold"
-            aria-label="JourneyLedger, welcome page"
+            onClick={(event) => {
+              event.preventDefault();
+              document.getElementById('lp-main')?.focus();
+            }}
+            className="sr-only z-50 rounded-full bg-surface px-4 py-2 text-sm font-semibold text-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
           >
-            <span
-              aria-hidden="true"
-              className="flex size-8 items-center justify-center rounded-[10px] bg-linear-to-br from-brand-blue via-brand-pink to-brand-coral text-sm font-bold"
-            >
-              JL
-            </span>
-            JourneyLedger
+            Skip to main content
           </a>
-          <nav aria-label="Welcome page" className="hidden items-center gap-1 md:flex">
-            {NAV.map((item) => (
-              <a key={item.id} href="#/welcome" onClick={go(item.id)} className={navLink}>
-                {item.label}
-              </a>
-            ))}
-            {publicSite ? null : (
-              <a href={LINKS.docs} target="_blank" rel="noreferrer" className={navLink}>
-                Documentation
-              </a>
-            )}
-          </nav>
-          <div className="flex items-center gap-2">
-            {publicSite ? null : (
-              <a href="#/" className={`${pillDark} !min-h-11`}>
-                Open app
-              </a>
-            )}
-            <button
-              ref={menuButton}
-              type="button"
-              aria-expanded={menuOpen}
-              aria-controls="lp-mobile-menu"
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-              onClick={() => setMenuOpen((open) => !open)}
-              className="inline-flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface md:hidden"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
+
+          <header className="sticky top-0 z-30 border-b border-border/70 bg-canvas/85 backdrop-blur">
+            <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8">
+              <a
+                href="#/welcome"
+                className="flex items-center gap-2.5 text-[17px] font-semibold"
+                aria-label="JourneyLedger, welcome page"
               >
-                {menuOpen ? (
-                  <path d="M6 6l12 12M18 6 6 18" />
-                ) : (
-                  <path d="M4 7h16M4 12h16M4 17h16" />
-                )}
-              </svg>
-            </button>
-          </div>
-        </div>
-        {menuOpen ? (
-          <nav
-            id="lp-mobile-menu"
-            aria-label="Welcome page menu"
-            className="border-t border-border bg-canvas px-5 py-3 md:hidden"
-          >
-            <ul className="flex flex-col">
-              {NAV.map((item) => (
-                <li key={item.id}>
+                <span
+                  aria-hidden="true"
+                  className="flex size-8 items-center justify-center rounded-[10px] bg-linear-to-br from-brand-blue via-brand-pink to-brand-coral text-sm font-bold"
+                >
+                  JL
+                </span>
+                JourneyLedger
+              </a>
+              <nav
+                aria-label="Welcome page"
+                className="hidden items-center gap-1 md:flex"
+              >
+                {NAV.map((item) => (
                   <a
+                    key={item.id}
                     href="#/welcome"
                     onClick={go(item.id)}
-                    className={`${navLink} w-full`}
+                    className={navLink}
                   >
                     {item.label}
                   </a>
-                </li>
-              ))}
-              {publicSite ? null : (
-                <li>
+                ))}
+                {publicSite ? null : (
                   <a
                     href={LINKS.docs}
                     target="_blank"
                     rel="noreferrer"
-                    className={`${navLink} w-full`}
+                    className={navLink}
                   >
                     Documentation
                   </a>
-                </li>
-              )}
-            </ul>
-          </nav>
-        ) : null}
-      </header>
+                )}
+              </nav>
+              <div className="flex items-center gap-2">
+                {publicSite ? null : (
+                  <a href="#/" className={`${pillDark} !min-h-11`}>
+                    Open app
+                  </a>
+                )}
+                <button
+                  ref={menuButton}
+                  type="button"
+                  aria-expanded={menuOpen}
+                  aria-controls="lp-mobile-menu"
+                  aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                  onClick={() => setMenuOpen((open) => !open)}
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface md:hidden"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="size-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    {menuOpen ? (
+                      <path d="M6 6l12 12M18 6 6 18" />
+                    ) : (
+                      <path d="M4 7h16M4 12h16M4 17h16" />
+                    )}
+                  </svg>
+                </button>
+              </div>
+            </div>
+            {menuOpen ? (
+              <nav
+                id="lp-mobile-menu"
+                aria-label="Welcome page menu"
+                className="border-t border-border bg-canvas px-5 py-3 md:hidden"
+              >
+                <ul className="flex flex-col">
+                  {NAV.map((item) => (
+                    <li key={item.id}>
+                      <a
+                        href="#/welcome"
+                        onClick={go(item.id)}
+                        className={`${navLink} w-full`}
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                  {publicSite ? null : (
+                    <li>
+                      <a
+                        href={LINKS.docs}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`${navLink} w-full`}
+                      >
+                        Documentation
+                      </a>
+                    </li>
+                  )}
+                </ul>
+              </nav>
+            ) : null}
+          </header>
+        </>
+      ) : null}
 
       <main id="lp-main" tabIndex={-1} className="outline-none">
         {/* Hero */}
@@ -688,39 +701,41 @@ npm run dev`}
         </section>
       </main>
 
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted sm:px-8">
-          <p>
-            JourneyLedger · local-first visual QA and journey evidence. Everything stays
-            on this computer.
-          </p>
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-5">
-            {publicSite ? null : (
-              <>
-                <a href="#/" className="inline-flex min-h-11 items-center underline">
-                  Open app
-                </a>
-                <a
-                  href={LINKS.repository}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 items-center underline"
-                >
-                  Repository
-                </a>
-                <a
-                  href={LINKS.docs}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 items-center underline"
-                >
-                  Documentation
-                </a>
-              </>
-            )}
-          </nav>
-        </div>
-      </footer>
+      {chrome ? (
+        <footer className="border-t border-border">
+          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted sm:px-8">
+            <p>
+              JourneyLedger · local-first visual QA and journey evidence. Everything stays
+              on this computer.
+            </p>
+            <nav aria-label="Footer" className="flex flex-wrap gap-x-5">
+              {publicSite ? null : (
+                <>
+                  <a href="#/" className="inline-flex min-h-11 items-center underline">
+                    Open app
+                  </a>
+                  <a
+                    href={LINKS.repository}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-11 items-center underline"
+                  >
+                    Repository
+                  </a>
+                  <a
+                    href={LINKS.docs}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-11 items-center underline"
+                  >
+                    Documentation
+                  </a>
+                </>
+              )}
+            </nav>
+          </div>
+        </footer>
+      ) : null}
     </div>
   );
 }
