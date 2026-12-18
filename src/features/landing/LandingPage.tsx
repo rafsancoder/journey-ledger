@@ -640,7 +640,9 @@ export function LandingPage() {
                 tabIndex={-1}
                 className="mx-auto max-w-2xl text-[clamp(1.9rem,4vw,2.9rem)] leading-[1.1] font-semibold tracking-tight"
               >
-                Run JourneyLedger on your own computer.
+                {publicSite
+                  ? 'JourneyLedger runs on your own computer.'
+                  : 'Run JourneyLedger on your own computer.'}
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-[17px] text-muted">
                 It needs Node.js and Chromium. Nothing is uploaded: projects, screenshots

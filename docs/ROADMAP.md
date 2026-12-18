@@ -4,36 +4,36 @@ Ten separate development days. Each day ends at a reviewed, committed checkpoint
 day starts only on the owner's explicit instruction. If something slips, record the
 blocker in `PROGRESS.md` and adjust this plan openly.
 
-| Day | Milestone                                                         | Status   |
-| --- | ----------------------------------------------------------------- | -------- |
-| 1   | Research, architecture, repository and project foundation         | Complete |
-| 2   | Responsive frontend foundation and dashboard shell (add Tailwind) | Complete |
-| 3   | Local project and journey definitions (schema + validation)       | Complete |
-| 4   | Playwright execution of bounded supported steps; local service    | Complete |
-| 5   | Desktop/mobile screenshots and test metadata                      | Complete |
-| 6   | Explicit visual baseline approval and comparison                  | Complete |
-| 7   | Accessibility scanning with axe-core                              | Complete |
-| 8   | Local HTML/Markdown evidence reports; Git commit association      | Complete |
-| 9   | Integration testing, security hardening, UX improvements          | Complete |
-| 10  | Final documentation, screenshots, demo and release                | Complete |
-| 11  | Usability walkthrough and feedback kit (extra day)                | Complete |
-| 12  | Continuous integration (extra day)                                | Complete |
-| 13  | Local command-line interface (extra day)                          | Complete |
-| 14  | Portable journey export and import (extra day)                    | Complete |
-| 15  | Runnable journey import-and-run example for CI (extra day)        | Complete |
-| 16  | Read-only comparison of two saved runs                            | Complete |
-| 17  | Export a comparison as an offline report                          | Complete |
-| 18  | Integration verification and release candidate 0.2.0              | Complete |
-| 19  | Local backup, restore and verified recovery drill                 | Complete |
-| 20  | 3D look, Overview 3D scene and walkthrough video                  | Complete |
-| 21  | Redesign: welcome page, CSS 3D scene, theme tokens, demo video    | Complete |
-| 22  | Dashboard and welcome page refinement, captioned narrated video   | Complete |
-| 23  | Interface refinement across the application, release 0.3.0        | Complete |
-| 24  | Public site 1: link preview, title, favicon, 404 page             | Complete |
-| 25  | Public site 2: real product screenshots gallery                   | Complete |
-| 26  | Public site 3: "what it checks" section and the visitor next step | Complete |
-| 27  | Public site 4: phone, keyboard, contrast and speed review         | Complete |
-| 28  | Public site 5: final review, upload, go public (owner decides)    | Planned  |
+| Day | Milestone                                                         | Status          |
+| --- | ----------------------------------------------------------------- | --------------- |
+| 1   | Research, architecture, repository and project foundation         | Complete        |
+| 2   | Responsive frontend foundation and dashboard shell (add Tailwind) | Complete        |
+| 3   | Local project and journey definitions (schema + validation)       | Complete        |
+| 4   | Playwright execution of bounded supported steps; local service    | Complete        |
+| 5   | Desktop/mobile screenshots and test metadata                      | Complete        |
+| 6   | Explicit visual baseline approval and comparison                  | Complete        |
+| 7   | Accessibility scanning with axe-core                              | Complete        |
+| 8   | Local HTML/Markdown evidence reports; Git commit association      | Complete        |
+| 9   | Integration testing, security hardening, UX improvements          | Complete        |
+| 10  | Final documentation, screenshots, demo and release                | Complete        |
+| 11  | Usability walkthrough and feedback kit (extra day)                | Complete        |
+| 12  | Continuous integration (extra day)                                | Complete        |
+| 13  | Local command-line interface (extra day)                          | Complete        |
+| 14  | Portable journey export and import (extra day)                    | Complete        |
+| 15  | Runnable journey import-and-run example for CI (extra day)        | Complete        |
+| 16  | Read-only comparison of two saved runs                            | Complete        |
+| 17  | Export a comparison as an offline report                          | Complete        |
+| 18  | Integration verification and release candidate 0.2.0              | Complete        |
+| 19  | Local backup, restore and verified recovery drill                 | Complete        |
+| 20  | 3D look, Overview 3D scene and walkthrough video                  | Complete        |
+| 21  | Redesign: welcome page, CSS 3D scene, theme tokens, demo video    | Complete        |
+| 22  | Dashboard and welcome page refinement, captioned narrated video   | Complete        |
+| 23  | Interface refinement across the application, release 0.3.0        | Complete        |
+| 24  | Public site 1: link preview, title, favicon, 404 page             | Complete        |
+| 25  | Public site 2: real product screenshots gallery                   | Complete        |
+| 26  | Public site 3: "what it checks" section and the visitor next step | Complete        |
+| 27  | Public site 4: phone, keyboard, contrast and speed review         | Complete        |
+| 28  | Public site 5: final review, upload, go public (owner decides)    | Ready for owner |
 
 ## Public site plan (Days 24 to 28)
 
