@@ -230,7 +230,8 @@ export function LandingPage({ chrome = true }: { chrome?: boolean } = {}) {
   const menuButton = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    document.title = 'JourneyLedger: turn every user journey into evidence';
+    document.title =
+      'JourneyLedger (journey-ledger): turn every user journey into evidence';
     window.scrollTo(0, 0);
   }, []);
 

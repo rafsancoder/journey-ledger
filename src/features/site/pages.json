@@ -4,8 +4,8 @@
     "label": "Home",
     "hash": "#/",
     "path": "/",
-    "title": "JourneyLedger: turn every user journey into evidence",
-    "description": "JourneyLedger runs short browser journeys against a local website and keeps the result, screenshots, visual comparison and accessibility scan as separate, reviewable evidence."
+    "title": "JourneyLedger (journey-ledger): turn every user journey into evidence",
+    "description": "JourneyLedger, also written journey-ledger, is an open-source tool that runs short browser journeys against a local website and keeps the result, screenshots, visual comparison and accessibility scan as separate, reviewable evidence."
   },
   {
     "id": "product",

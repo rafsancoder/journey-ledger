@@ -7,6 +7,7 @@ Format: newest first. Dates are real calendar dates (UTC).
 ### Added
 
 - `npm run build:site` builds `dist-site/`, a public copy of the welcome page and demo video only (no app, no repository links), and checks its own output for leaks. See [docs/PUBLIC_SITE.md](docs/PUBLIC_SITE.md). Nothing is deployed by the repository.
+- Search engines: the site build writes `robots.txt` and, with `--url`, `sitemap.xml` (all pages), and every page carries an `index, follow` tag. The home title and description also write the name as "journey-ledger". Nothing here guarantees a search ranking.
 - Easier install: `npm run setup` (install packages and Chromium) and `npm run quickstart` (start everything and add the demo project with its four journeys). `npm run dev` and `quickstart` now say which port is busy, and the web port can be set with `JOURNEYLEDGER_WEB_PORT`. New "Get started" page on the public site, README quick start. Run from a fresh clone of the public repository.
 - The repository is now public (MIT). The public site says so: setup commands, "View the code" and setup-guide links, a "Source code" footer link, an updated FAQ answer, an About fact and a Security limit (no independent review). The site build allows exactly the one repository address.
 - Day 33: final read-through of all seven public pages (two wording fixes), final checklist in docs/PUBLIC_SITE.md. Ready for the owner to upload and publish.
