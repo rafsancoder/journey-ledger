@@ -2,7 +2,7 @@
 
 `npm run build:site` makes `dist-site/`: the welcome page and the demo video as plain static files.
 It is **not** the application. It has no service behind it, no data, no "Open app" button and no
-link to the private repository. It is meant for any static host.
+link to the app. It links only to the one public repository address. It is meant for any static host.
 
 ## Link previews, favicon and the 404 page (Day 24)
 
@@ -54,4 +54,4 @@ The site is seven pages; `npm run build:site -- --url https://<your-site>.netlif
 
 The contact address is one line in `src/features/site/contact.ts`; change it, rebuild and upload to replace it.
 
-Known mismatch: the demo video's closing line says "Open the app, or follow the setup guide", but the public site has neither (the source is private). Re-recording the outro (`npm run demo:video`) would fix it.
+The repository became public on 2026-12-18. The demo video's closing line ("Open the app, or follow the setup guide") now matches the site, which links to the code and the setup guide (the video still says "open the app", which the site cannot do).

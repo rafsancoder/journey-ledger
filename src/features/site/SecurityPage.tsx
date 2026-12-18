@@ -35,6 +35,7 @@ const LIMITS: readonly string[] = [
   'It does not cover WebSockets or other non-HTTP traffic, and it cannot protect against a flaw in the browser itself.',
   'Pages can show sensitive data, and screenshots record what the page showed. Review the evidence folder before you share any of it.',
   'It is designed for one person on one computer, not for a team or a shared server.',
+  'The code is public for anyone to read, and it has had no independent security review beyond its own checks.',
   'Installing it downloads packages and the Chromium browser once. After that, JourneyLedger sends nothing over the internet by itself.',
 ];
 

@@ -31,11 +31,11 @@ export const DEMO_TRANSCRIPT: readonly { time: string; text: string }[] = [
   },
 ];
 
-// In the public site build these are empty: the repository is private and the page does not show them.
-const PUBLIC = import.meta.env.VITE_PUBLIC_SITE === 'true';
+/** The repository is public (MIT). The public site build allows exactly this address in its files. */
+export const REPO_URL = 'https://github.com/rafsancoder/journey-ledger';
 export const LINKS = {
-  repository: PUBLIC ? '' : 'https://github.com/rafsancoder/journey-ledger',
-  docs: PUBLIC ? '' : 'https://github.com/rafsancoder/journey-ledger#readme',
+  repository: REPO_URL,
+  docs: `${REPO_URL}#readme`,
 } as const;
 
 /**

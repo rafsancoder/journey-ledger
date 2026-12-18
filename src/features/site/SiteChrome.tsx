@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEMO_HASH } from './pages';
+import { LINKS } from '../landing/media';
 import { pillDark } from '../landing/ui';
 import { SITE_PAGES, type SitePage } from './pages';
 
@@ -139,6 +140,16 @@ export function SiteChrome({
                   </a>
                 </li>
               ))}
+              <li>
+                <a
+                  href={LINKS.repository}
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  Source code
+                </a>
+              </li>
             </ul>
           </nav>
         </div>
