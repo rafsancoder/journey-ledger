@@ -1,5 +1,15 @@
 # Progress log
 
+## Day 30: 2026-12-18
+
+**Intended milestone.** Company site 2 of 5: How it works, Security and privacy.
+
+**Done.** `HowItWorksPage` (six stages, four real screenshots, four run outcomes, four parts, demo call to action) and `SecurityPage` (six protections, five stated limits), shared `PageHero`, `H2`, `DemoCta` in `parts.tsx`; both listed in the menu and footer. Every claim traces to the README "Security stance" and "How it runs". The page wording avoids addresses and ports (the build self-check refuses them). One overclaim caught while reading: "collects nothing" became "no forms and no tracking", because the host may keep ordinary server logs. Tests: each page has one h1, only in-site links, image alt text and no local address or author name.
+
+**Checked in a browser** (built site): both pages at 1440, 768, 390 and 320 px: no sideways scroll, no console errors, all screenshots load, header fits with four links.
+
+**Not done.** FAQ, About, Contact (Day 31, needs the owner's text); per-page link previews and a full audit (Day 32). No independent security audit is claimed or exists; the Security page says what the design does, not that it is certified.
+
 ## Day 29: 2026-12-18
 
 **Intended milestone.** Company site 1 of 5: structure, navigation, visual system, Product page.
