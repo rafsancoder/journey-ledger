@@ -153,3 +153,24 @@
     animation: none;
   }
 }
+
+/* A page that was just opened eases in. It is a short fade, and none at all when the system asks
+   for reduced motion. */
+.lp-root > main {
+  animation: lp-page 380ms ease both;
+}
+@keyframes lp-page {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-root > main {
+    animation: none;
+  }
+}

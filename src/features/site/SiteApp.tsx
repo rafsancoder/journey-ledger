@@ -7,7 +7,7 @@ import { HowItWorksPage } from './HowItWorksPage';
 import { ProductPage } from './ProductPage';
 import { SecurityPage } from './SecurityPage';
 import { SiteChrome } from './SiteChrome';
-import { DEMO_HASH, resolvePage } from './pages';
+import { DEMO_HASH, resolveLocation } from './pages';
 
 /** The public, multi-page site. There is no application behind it. */
 export function SiteApp() {
@@ -18,7 +18,7 @@ export function SiteApp() {
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
 
-  const page = resolvePage(hash);
+  const page = resolveLocation(window.location.pathname, hash);
   useEffect(() => {
     document.title = page.title;
     if (hash === DEMO_HASH) {

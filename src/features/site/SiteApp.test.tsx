@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTACT_EMAIL } from './contact';
 import { SiteApp } from './SiteApp';
-import { resolvePage, SITE_PAGES } from './pages';
+import { resolveLocation, resolvePage, SITE_PAGES } from './pages';
 
 beforeEach(() => {
   window.scrollTo = () => undefined;
@@ -121,5 +121,23 @@ describe('contact', () => {
     const items = container.querySelectorAll('details');
     expect(items.length).toBeGreaterThanOrEqual(10);
     for (const d of items) expect(d.querySelector('summary')).not.toBeNull();
+  });
+});
+
+describe('resolveLocation', () => {
+  it('uses the folder address only when there is no hash', () => {
+    expect(resolveLocation('/product/', '').id).toBe('product');
+    expect(resolveLocation('/product', '').id).toBe('product');
+    expect(resolveLocation('/product/', '#/faq').id).toBe('faq');
+    expect(resolveLocation('/product/', '#/').id).toBe('home');
+    expect(resolveLocation('/', '').id).toBe('home');
+    expect(resolveLocation('/unknown/', '').id).toBe('home');
+  });
+
+  it('gives every page a unique title, description, hash and path', () => {
+    for (const key of ['title', 'description', 'hash', 'path'] as const) {
+      expect(new Set(SITE_PAGES.map((p) => p[key])).size).toBe(SITE_PAGES.length);
+    }
+    for (const p of SITE_PAGES) expect(p.description.length).toBeLessThanOrEqual(200);
   });
 });

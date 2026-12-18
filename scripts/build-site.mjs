@@ -6,6 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
@@ -42,30 +43,48 @@ if (SITE_URL && !/^https:\/\/[a-z0-9.-]+$/i.test(SITE_URL)) {
   process.exit(1);
 }
 
-const TITLE = 'JourneyLedger: turn every user journey into evidence';
-const DESCRIPTION =
-  'JourneyLedger runs short browser journeys against a local website and keeps the result, screenshots, visual comparison and accessibility scan as separate, reviewable evidence.';
-const indexPath = path.join(OUT, 'index.html');
-const tags = [
-  '<meta property="og:type" content="website" />',
-  `<meta property="og:title" content="${TITLE}" />`,
-  `<meta property="og:description" content="${DESCRIPTION}" />`,
-  '<meta name="twitter:card" content="summary_large_image" />',
-  ...(SITE_URL
-    ? [
-        `<link rel="canonical" href="${SITE_URL}/" />`,
-        `<meta property="og:url" content="${SITE_URL}/" />`,
-        `<meta property="og:image" content="${SITE_URL}/media/journeyledger-social.png" />`,
-        '<meta property="og:image:width" content="1200" />',
-        '<meta property="og:image:height" content="630" />',
-        `<meta name="twitter:image" content="${SITE_URL}/media/journeyledger-social.png" />`,
-      ]
-    : []),
-].join('\n    ');
-writeFileSync(
-  indexPath,
-  readFileSync(indexPath, 'utf8').replace('</head>', `    ${tags}\n  </head>`),
+// One HTML file per page: the home page is index.html, every other page is <folder>/index.html with
+// its own title, description and preview tags, so a shared link shows that page and not the home
+// page (the pages are still switched in the browser; these files only matter to link previews).
+const PAGES = JSON.parse(
+  readFileSync(path.join(ROOT, 'src/features/site/pages.json'), 'utf8'),
 );
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const baseHtml = readFileSync(path.join(OUT, 'index.html'), 'utf8');
+for (const page of PAGES) {
+  const address = SITE_URL ? `${SITE_URL}${page.path}` : '';
+  const tags = [
+    '<meta property="og:type" content="website" />',
+    `<meta property="og:title" content="${esc(page.title)}" />`,
+    `<meta property="og:description" content="${esc(page.description)}" />`,
+    '<meta name="twitter:card" content="summary_large_image" />',
+    ...(SITE_URL
+      ? [
+          `<link rel="canonical" href="${address}" />`,
+          `<meta property="og:url" content="${address}" />`,
+          `<meta property="og:image" content="${SITE_URL}/media/journeyledger-social.png" />`,
+          '<meta property="og:image:width" content="1200" />',
+          '<meta property="og:image:height" content="630" />',
+          `<meta name="twitter:image" content="${SITE_URL}/media/journeyledger-social.png" />`,
+        ]
+      : []),
+  ].join('\n    ');
+  const html = baseHtml
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(page.title)}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
+      () => `<meta name="description" content="${esc(page.description)}" />`,
+    )
+    .replace('</head>', () => `    ${tags}\n  </head>`);
+  if (page.path === '/') {
+    writeFileSync(path.join(OUT, 'index.html'), html);
+  } else {
+    const dir = path.join(OUT, page.path);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, 'index.html'), html);
+  }
+}
+const indexPath = path.join(OUT, 'index.html');
 
 // A plain page for addresses that do not exist (Netlify and Cloudflare serve /404.html on its own).
 writeFileSync(
@@ -88,7 +107,7 @@ writeFileSync(
   <body>
     <main>
       <h1>Page not found</h1>
-      <p>This address does not exist. The JourneyLedger welcome page is on the home page.</p>
+      <p>This address does not exist. The JourneyLedger site is on the home page.</p>
       <a href="/">Go to the welcome page</a>
     </main>
   </body>
@@ -137,6 +156,16 @@ for (const file of files.filter((f) => /\.(html|js|css|json|vtt|svg|txt)$/.test(
     if (pattern.test(text))
       problems.push(`${path.relative(OUT, file)} matches ${pattern}`);
   }
+}
+for (const page of PAGES) {
+  const file = page.path === '/' ? 'index.html' : path.join(page.path, 'index.html');
+  const html = existsSync(path.join(OUT, file))
+    ? readFileSync(path.join(OUT, file), 'utf8')
+    : '';
+  if (!html.includes(`<title>${esc(page.title)}</title>`))
+    problems.push(`${file} lacks its own title`);
+  if (!html.includes(`og:title" content="${esc(page.title)}"`))
+    problems.push(`${file} lacks its own preview title`);
 }
 const home = readFileSync(indexPath, 'utf8');
 for (const needle of ['<title>', 'name="description"', 'rel="icon"', 'og:title']) {
