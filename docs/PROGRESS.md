@@ -8,6 +8,8 @@
 
 **Checked in a browser** (built site): both pages at 1440, 768, 390 and 320 px: no sideways scroll, no console errors, all screenshots load, header fits with four links.
 
+**CI note.** The first CI run of this day failed in an old, unrelated test (`cli/cli.test.ts`, "an interrupt stops all client activity"): a request already in flight when the interrupt arrived was sometimes logged by the fake server after the count was taken (failed about 1 in 5 locally, in isolation). The test now waits 150 ms before counting; 12 of 12 local repeats pass. No product code changed.
+
 **Not done.** FAQ, About, Contact (Day 31, needs the owner's text); per-page link previews and a full audit (Day 32). No independent security audit is claimed or exists; the Security page says what the design does, not that it is certified.
 
 ## Day 29: 2026-12-18
