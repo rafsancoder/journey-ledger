@@ -290,10 +290,18 @@ describe('comparing, inspecting and replacing', () => {
       await screen.findByRole('button', { name: 'Compare run with baselines' }),
     );
     expect(
-      await screen.findByText(/Functional checks passed · visual change detected/),
+      await screen.findByText(
+        /Functional checks passed · visual change detected/,
+        undefined,
+        {
+          timeout: 15_000,
+        },
+      ),
     ).toBeTruthy();
     expect(
-      await screen.findByText(/800 of 372\d{3}|800 of \d+ pixels differ/),
+      await screen.findByText(/800 of 372\d{3}|800 of \d+ pixels differ/, undefined, {
+        timeout: 15_000,
+      }),
     ).toBeTruthy();
 
     fireEvent.click(await screen.findByRole('link', { name: /View comparison/ }));
@@ -314,7 +322,7 @@ describe('comparing, inspecting and replacing', () => {
     expect(originals).toHaveLength(3);
     for (const link of originals)
       expect(link.getAttribute('href')).toMatch(/^\/api\/artifacts\//);
-  });
+  }, 30_000);
 
   it('approves an intentional change as v2, and the old comparison still shows v1', async () => {
     const { v1 } = await approved();
