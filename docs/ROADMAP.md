@@ -4,36 +4,41 @@ Ten separate development days. Each day ends at a reviewed, committed checkpoint
 day starts only on the owner's explicit instruction. If something slips, record the
 blocker in `PROGRESS.md` and adjust this plan openly.
 
-| Day | Milestone                                                         | Status          |
-| --- | ----------------------------------------------------------------- | --------------- |
-| 1   | Research, architecture, repository and project foundation         | Complete        |
-| 2   | Responsive frontend foundation and dashboard shell (add Tailwind) | Complete        |
-| 3   | Local project and journey definitions (schema + validation)       | Complete        |
-| 4   | Playwright execution of bounded supported steps; local service    | Complete        |
-| 5   | Desktop/mobile screenshots and test metadata                      | Complete        |
-| 6   | Explicit visual baseline approval and comparison                  | Complete        |
-| 7   | Accessibility scanning with axe-core                              | Complete        |
-| 8   | Local HTML/Markdown evidence reports; Git commit association      | Complete        |
-| 9   | Integration testing, security hardening, UX improvements          | Complete        |
-| 10  | Final documentation, screenshots, demo and release                | Complete        |
-| 11  | Usability walkthrough and feedback kit (extra day)                | Complete        |
-| 12  | Continuous integration (extra day)                                | Complete        |
-| 13  | Local command-line interface (extra day)                          | Complete        |
-| 14  | Portable journey export and import (extra day)                    | Complete        |
-| 15  | Runnable journey import-and-run example for CI (extra day)        | Complete        |
-| 16  | Read-only comparison of two saved runs                            | Complete        |
-| 17  | Export a comparison as an offline report                          | Complete        |
-| 18  | Integration verification and release candidate 0.2.0              | Complete        |
-| 19  | Local backup, restore and verified recovery drill                 | Complete        |
-| 20  | 3D look, Overview 3D scene and walkthrough video                  | Complete        |
-| 21  | Redesign: welcome page, CSS 3D scene, theme tokens, demo video    | Complete        |
-| 22  | Dashboard and welcome page refinement, captioned narrated video   | Complete        |
-| 23  | Interface refinement across the application, release 0.3.0        | Complete        |
-| 24  | Public site 1: link preview, title, favicon, 404 page             | Complete        |
-| 25  | Public site 2: real product screenshots gallery                   | Complete        |
-| 26  | Public site 3: "what it checks" section and the visitor next step | Complete        |
-| 27  | Public site 4: phone, keyboard, contrast and speed review         | Complete        |
-| 28  | Public site 5: final review, upload, go public (owner decides)    | Ready for owner |
+| Day | Milestone                                                              | Status          |
+| --- | ---------------------------------------------------------------------- | --------------- |
+| 1   | Research, architecture, repository and project foundation              | Complete        |
+| 2   | Responsive frontend foundation and dashboard shell (add Tailwind)      | Complete        |
+| 3   | Local project and journey definitions (schema + validation)            | Complete        |
+| 4   | Playwright execution of bounded supported steps; local service         | Complete        |
+| 5   | Desktop/mobile screenshots and test metadata                           | Complete        |
+| 6   | Explicit visual baseline approval and comparison                       | Complete        |
+| 7   | Accessibility scanning with axe-core                                   | Complete        |
+| 8   | Local HTML/Markdown evidence reports; Git commit association           | Complete        |
+| 9   | Integration testing, security hardening, UX improvements               | Complete        |
+| 10  | Final documentation, screenshots, demo and release                     | Complete        |
+| 11  | Usability walkthrough and feedback kit (extra day)                     | Complete        |
+| 12  | Continuous integration (extra day)                                     | Complete        |
+| 13  | Local command-line interface (extra day)                               | Complete        |
+| 14  | Portable journey export and import (extra day)                         | Complete        |
+| 15  | Runnable journey import-and-run example for CI (extra day)             | Complete        |
+| 16  | Read-only comparison of two saved runs                                 | Complete        |
+| 17  | Export a comparison as an offline report                               | Complete        |
+| 18  | Integration verification and release candidate 0.2.0                   | Complete        |
+| 19  | Local backup, restore and verified recovery drill                      | Complete        |
+| 20  | 3D look, Overview 3D scene and walkthrough video                       | Complete        |
+| 21  | Redesign: welcome page, CSS 3D scene, theme tokens, demo video         | Complete        |
+| 22  | Dashboard and welcome page refinement, captioned narrated video        | Complete        |
+| 23  | Interface refinement across the application, release 0.3.0             | Complete        |
+| 24  | Public site 1: link preview, title, favicon, 404 page                  | Complete        |
+| 25  | Public site 2: real product screenshots gallery                        | Complete        |
+| 26  | Public site 3: "what it checks" section and the visitor next step      | Complete        |
+| 27  | Public site 4: phone, keyboard, contrast and speed review              | Complete        |
+| 28  | Public site 5: final review, upload, go public (owner decides)         | Ready for owner |
+| 29  | Company site 1: structure, navigation, visual system, product page     | Planned         |
+| 30  | Company site 2: how it works, security and privacy page                | Planned         |
+| 31  | Company site 3: FAQ, about and contact pages (owner supplies the text) | Planned         |
+| 32  | Company site 4: polish (motion, imagery, consistency), phone and a11y  | Planned         |
+| 33  | Company site 5: final review, upload, owner decides, then marketing    | Planned         |
 
 ## Public site plan (Days 24 to 28)
 
@@ -50,6 +55,23 @@ day ends at a committed, checked state, and the next day starts only on the owne
 | 28  | Final read-through, rebuild, owner uploads, live check, owner chooses Make public                                                                                                | The live address checked as a visitor; result recorded                     |
 
 Out of scope: analytics or tracking, forms, a custom domain, any hosting of the app itself.
+
+## Company site plan (Days 29 to 33)
+
+A multi-page, company-style public site for JourneyLedger the product, still built by
+`npm run build:site` and uploaded by the owner; it stays **private** until the owner makes it
+public. One day at a time; the next starts on the owner's word. Marketing comes only after Day 33.
+
+| Day | Work                                                                                                                                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 29  | Page structure (Home, Product, How it works, Security, FAQ, About, Contact), shared header and footer, a stronger visual system (type scale, colour, spacing, cards), and a full Product page from the real feature set |
+| 30  | "How it works" with the real screenshots and demo, and a Security and privacy page written from the real design (loopback only, approved origins, no uploads, no credentials, local data)                               |
+| 31  | FAQ from real limits and answers, About and Contact. **The owner supplies the About text and any contact detail**; nothing is invented (no team, customers, prices or reviews)                                          |
+| 32  | Polish: motion with reduced-motion support, imagery consistency, 404 and link previews per page, phone, keyboard, contrast and weight check                                                                             |
+| 33  | Final read-through, rebuild, owner uploads and checks live, owner decides to make it public                                                                                                                             |
+
+Out of scope: analytics or tracking, forms that collect data, a custom domain, hosting the app,
+fake testimonials, prices or customer logos.
 
 ## Acceptance criteria: Day 1
 
