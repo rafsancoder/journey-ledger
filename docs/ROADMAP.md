@@ -36,7 +36,7 @@ blocker in `PROGRESS.md` and adjust this plan openly.
 | 28  | Public site 5: final review, upload, go public (owner decides)         | Ready for owner |
 | 29  | Company site 1: structure, navigation, visual system, product page     | Complete        |
 | 30  | Company site 2: how it works, security and privacy page                | Complete        |
-| 31  | Company site 3: FAQ, about and contact pages (owner supplies the text) | Planned         |
+| 31  | Company site 3: FAQ, about and contact pages (owner supplies the text) | Complete        |
 | 32  | Company site 4: polish (motion, imagery, consistency), phone and a11y  | Planned         |
 | 33  | Company site 5: final review, upload, owner decides, then marketing    | Planned         |
 

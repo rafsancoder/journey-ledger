@@ -1,5 +1,17 @@
 # Progress log
 
+## Day 31: 2026-12-18
+
+**Intended milestone.** Company site 3 of 5: FAQ, About, Contact.
+
+**Owner decisions.** About: product-only (facts, no names or story). Contact: the owner typed one email address and asked for it to be shown publicly; it lives in one constant, `src/features/site/contact.ts`. The owner plans to replace it later with a mailbox named after the product: edit that line and rebuild.
+
+**Done.** `FaqPage` (eleven expandable answers, each from the README), `AboutPage` (four facts, four principles; "made by" says only "an independent project"), `ContactPage` (the address as text and one mailto link, "no form, nothing collected", do not send passwords or private screenshots). Header: the page links show from 1024 px (seven pages), the menu button below that. `scripts/build-site.mjs` now refuses every mail address except the one in `contact.ts`, and the builder's account address; the approved one appears in a single bundle file. Tests: per-page checks allow only that mailto; contact has no form or input; FAQ items are expandable.
+
+**Checked in a browser** (built site): FAQ, About, Contact at 1440, 1024, 768, 390 and 320 px: no sideways scroll, one h1, no console errors, nav fits at 1024, FAQ item opens.
+
+**Not done.** Per-page link previews, motion and imagery polish, the full keyboard, contrast and weight re-audit (Day 32). No response time is promised on the Contact page.
+
 ## Day 30: 2026-12-18
 
 **Intended milestone.** Company site 2 of 5: How it works, Security and privacy.

@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CONTACT_EMAIL } from './contact';
 import { SiteApp } from './SiteApp';
 import { resolvePage, SITE_PAGES } from './pages';
 
@@ -22,6 +23,9 @@ describe('resolvePage', () => {
     expect(resolvePage('#/demo').id).toBe('home');
     expect(resolvePage('#/how-it-works').id).toBe('how');
     expect(resolvePage('#/security').id).toBe('security');
+    expect(resolvePage('#/faq').id).toBe('faq');
+    expect(resolvePage('#/about').id).toBe('about');
+    expect(resolvePage('#/contact').id).toBe('contact');
     expect(resolvePage('#/nonsense').id).toBe('home');
   });
 });
@@ -62,7 +66,12 @@ describe('SiteApp', () => {
     expect(screen.getAllByText(/^Limit:/).length).toBeGreaterThanOrEqual(6);
     for (const a of screen.getAllByRole('link')) {
       const href = a.getAttribute('href') ?? '';
-      expect(href.startsWith('#') || href.startsWith('/media/gallery/'), href).toBe(true);
+      expect(
+        href.startsWith('#') ||
+          href.startsWith('/media/gallery/') ||
+          href === `mailto:${CONTACT_EMAIL}`,
+        href,
+      ).toBe(true);
     }
   });
 });
@@ -77,15 +86,40 @@ describe('every page', () => {
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
       for (const a of screen.getAllByRole('link')) {
         const href = a.getAttribute('href') ?? '';
-        expect(href.startsWith('#') || href.startsWith('/media/gallery/'), href).toBe(
-          true,
-        );
+        expect(
+          href.startsWith('#') ||
+            href.startsWith('/media/gallery/') ||
+            href === `mailto:${CONTACT_EMAIL}`,
+          href,
+        ).toBe(true);
       }
-      const text = container.textContent ?? '';
+      const text = (container.textContent ?? '').split(CONTACT_EMAIL).join('');
       expect(text).not.toMatch(/127\.0\.0\.1|localhost:(?!4180)\d|rafsancoder|@gmail/);
       for (const img of container.querySelectorAll('img')) {
         expect(img.getAttribute('alt')?.length ?? 0).toBeGreaterThan(10);
       }
     },
   );
+});
+
+describe('contact', () => {
+  it('shows exactly the approved address, as text and as one mailto link, and no form', () => {
+    window.location.hash = '#/contact';
+    const { container } = render(<SiteApp />);
+    const mails = screen
+      .getAllByRole('link')
+      .filter((a) => (a.getAttribute('href') ?? '').startsWith('mailto:'));
+    expect(mails.length).toBeGreaterThanOrEqual(1);
+    for (const a of mails) expect(a.getAttribute('href')).toBe(`mailto:${CONTACT_EMAIL}`);
+    expect(container.textContent).toContain(CONTACT_EMAIL);
+    expect(container.querySelector('form, input, textarea')).toBeNull();
+  });
+
+  it('answers every FAQ question inside an expandable item', () => {
+    window.location.hash = '#/faq';
+    const { container } = render(<SiteApp />);
+    const items = container.querySelectorAll('details');
+    expect(items.length).toBeGreaterThanOrEqual(10);
+    for (const d of items) expect(d.querySelector('summary')).not.toBeNull();
+  });
 });

@@ -124,9 +124,15 @@ const forbidden = [
   /127\.0\.0\.1/,
   /localhost:(?!4180\b)\d+/,
   /@gmail\./i,
+  /tahmidahnaf/i,
 ];
+// The only mail address allowed on the page is the one in src/features/site/contact.ts.
+const approvedEmail = /CONTACT_EMAIL = '([^']+)'/.exec(
+  readFileSync('src/features/site/contact.ts', 'utf8'),
+)?.[1];
 for (const file of files.filter((f) => /\.(html|js|css|json|vtt|svg|txt)$/.test(f))) {
-  const text = readFileSync(file, 'utf8');
+  let text = readFileSync(file, 'utf8');
+  if (approvedEmail) text = text.split(approvedEmail).join('');
   for (const pattern of forbidden) {
     if (pattern.test(text))
       problems.push(`${path.relative(OUT, file)} matches ${pattern}`);
