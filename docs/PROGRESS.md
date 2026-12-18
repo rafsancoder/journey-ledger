@@ -1,5 +1,13 @@
 # Progress log
 
+## After Day 33: repository made public, site updated (2026-12-18)
+
+**Audit before publishing.** No secrets or keys in files or in all 64 commits; runtime data (data/, backups, reports) never tracked; all 63 documentation screenshots are synthetic; no Actions secrets, webhooks or release assets; history uses the GitHub noreply address. Found and removed: an account-handle fragment in the site build check (my own change) and a Windows user name path in PROGRESS. Both remain readable in two old commits; the owner chose to publish without rewriting history. The owner then made the repository public (checked as a signed-out visitor: page, raw README and API answer; licence MIT).
+
+**Site changes.** `LINKS` are real in every build; the public site shows the clone and setup commands, "View the code", "Read the setup guide" and a footer "Source code" link; FAQ "Can I try it right now?" now says yes; Security gains "no independent security review"; About gains a Source fact. `scripts/build-site.mjs` strips exactly the repository address from the text before refusing repository, author and any other mail address.
+
+**Not done.** The live site still has the older text until `dist-site` is uploaded again. Link previews on real messaging apps unchecked.
+
 ## Day 33: 2026-12-18
 
 **Intended milestone.** Company site 5 of 5: final read-through, rebuild, owner uploads and decides.

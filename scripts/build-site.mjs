@@ -135,7 +135,7 @@ for (const required of [
 ]) {
   if (!existsSync(path.join(OUT, required))) problems.push(`missing ${required}`);
 }
-// Text files must not point at the private repository, the author, or a local address. (The one
+// Text files must not name the author, point anywhere but the one public repository address, or give a local address. (The one
 // allowed address is the decorative label "localhost:4180" drawn inside the 3D scene.)
 const forbidden = [
   /rafsancoder/i,
@@ -146,12 +146,17 @@ const forbidden = [
   /[\w.+-]+@[\w-]+\.[a-z]{2,}/i,
 ];
 // The only mail address allowed on the page is the one in src/features/site/contact.ts.
+// The repository is public; its one address (src/features/landing/media.ts) is allowed, no other.
+const approvedRepo = /REPO_URL = '([^']+)'/.exec(
+  readFileSync('src/features/landing/media.ts', 'utf8'),
+)?.[1];
 const approvedEmail = /CONTACT_EMAIL = '([^']+)'/.exec(
   readFileSync('src/features/site/contact.ts', 'utf8'),
 )?.[1];
 for (const file of files.filter((f) => /\.(html|js|css|json|vtt|svg|txt)$/.test(f))) {
   let text = readFileSync(file, 'utf8');
   if (approvedEmail) text = text.split(approvedEmail).join('');
+  if (approvedRepo) text = text.split(approvedRepo).join('');
   for (const pattern of forbidden) {
     if (pattern.test(text))
       problems.push(`${path.relative(OUT, file)} matches ${pattern}`);

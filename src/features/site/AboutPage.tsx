@@ -29,6 +29,7 @@ const FACTS: readonly { label: string; value: string }[] = [
   { label: 'Current version', value: '0.3.0, an early release.' },
   { label: 'Built with', value: 'React, TypeScript, Playwright and axe-core.' },
   { label: 'Origin', value: 'An independent project.' },
+  { label: 'Source', value: 'Open source, MIT licence, on GitHub.' },
 ];
 
 export function AboutPage() {

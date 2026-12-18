@@ -14,7 +14,7 @@ const FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: 'Can I try it right now?',
-    a: 'The source is not public yet. The demo video on the home page shows the whole path on a synthetic website, and the screenshots are real captures of the app. If you would like to know more, use the Contact page.',
+    a: 'Yes. The source is on GitHub under the MIT licence, with a setup guide. You need Node.js and Git; the guide has the few commands, and the demo video on the home page shows the whole path first. It is an early release (0.3.0), so read the limits on the Product page.',
   },
   {
     q: 'Which websites can it test?',

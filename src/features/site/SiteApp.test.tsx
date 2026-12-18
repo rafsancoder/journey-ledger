@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LINKS } from '../landing/media';
 import { CONTACT_EMAIL } from './contact';
 import { SiteApp } from './SiteApp';
 import { resolveLocation, resolvePage, SITE_PAGES } from './pages';
@@ -69,7 +70,9 @@ describe('SiteApp', () => {
       expect(
         href.startsWith('#') ||
           href.startsWith('/media/gallery/') ||
-          href === `mailto:${CONTACT_EMAIL}`,
+          href === `mailto:${CONTACT_EMAIL}` ||
+          href === LINKS.repository ||
+          href === LINKS.docs,
         href,
       ).toBe(true);
     }
@@ -89,11 +92,17 @@ describe('every page', () => {
         expect(
           href.startsWith('#') ||
             href.startsWith('/media/gallery/') ||
-            href === `mailto:${CONTACT_EMAIL}`,
+            href === `mailto:${CONTACT_EMAIL}` ||
+            href === LINKS.repository ||
+            href === LINKS.docs,
           href,
         ).toBe(true);
       }
-      const text = (container.textContent ?? '').split(CONTACT_EMAIL).join('');
+      const text = (container.textContent ?? '')
+        .split(CONTACT_EMAIL)
+        .join('')
+        .split(LINKS.repository)
+        .join('');
       expect(text).not.toMatch(
         /127\.0\.0\.1|localhost:(?!4180)\d|rafsancoder|[\w.+-]+@[\w-]+\.[a-z]{2,}/i,
       );

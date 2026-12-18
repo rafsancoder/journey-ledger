@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { LandingPage } from './LandingPage';
 import { existsSync } from 'node:fs';
-import { CHECKS, DEMO, GALLERY } from './media';
+import { CHECKS, DEMO, GALLERY, LINKS } from './media';
 
 beforeEach(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -81,17 +81,23 @@ describe('welcome page', () => {
 describe('public site copy', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it('has no link to the app or to the repository when built for the public site', () => {
+  it('links to the public code and setup guide, never to the app, when built for the public site', () => {
     vi.stubEnv('VITE_PUBLIC_SITE', 'true');
     render(<LandingPage />);
     expect(screen.queryByText('Open app')).toBeNull();
-    expect(screen.queryByText('Repository')).toBeNull();
-    expect(screen.queryByText('Documentation')).toBeNull();
-    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    // Only in-page links and the full-size gallery images: nothing leads to the app or the repository.
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href') ?? '');
+    // In-page links, full-size gallery images, and exactly the public repository and its guide.
     expect(
-      hrefs.every((h) => h === '#/welcome' || (h ?? '').startsWith('/media/gallery/')),
+      hrefs.every(
+        (h) =>
+          h === '#/welcome' ||
+          h.startsWith('/media/gallery/') ||
+          h === LINKS.repository ||
+          h === LINKS.docs,
+      ),
     ).toBe(true);
+    expect(hrefs).toContain(LINKS.repository);
+    expect(screen.getByText(/git clone/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Play the demo video/ })).toBeTruthy();
   });
 });
