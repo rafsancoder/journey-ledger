@@ -7,7 +7,7 @@ import data from './pages.json';
  * the build writes as its own HTML file, so a shared link shows that page's own title and preview.
  */
 export interface SitePage {
-  id: 'home' | 'product' | 'how' | 'security' | 'faq' | 'about' | 'contact';
+  id: 'home' | 'product' | 'how' | 'start' | 'security' | 'faq' | 'about' | 'contact';
   label: string;
   hash: string;
   path: string;

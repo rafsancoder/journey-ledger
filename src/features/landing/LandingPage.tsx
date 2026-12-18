@@ -666,9 +666,8 @@ export function LandingPage({ chrome = true }: { chrome?: boolean } = {}) {
                   <pre className="mx-auto mt-6 max-w-lg overflow-x-auto rounded-card bg-ink px-5 py-4 text-left font-mono text-[13px] leading-6 text-white">
                     {`git clone ${LINKS.repository}.git
 cd journey-ledger
-npm ci
-npm run browser:install
-npm run dev`}
+npm run setup
+npm run quickstart`}
                   </pre>
                   <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                     <a
@@ -679,13 +678,8 @@ npm run dev`}
                     >
                       View the code
                     </a>
-                    <a
-                      href={LINKS.docs}
-                      target="_blank"
-                      rel="noopener"
-                      className={pillLight}
-                    >
-                      Read the setup guide
+                    <a href="#/get-started" className={pillLight}>
+                      Step-by-step guide
                     </a>
                     <a href="#/welcome" onClick={watch} className={pillLight}>
                       Watch the demo
@@ -693,8 +687,8 @@ npm run dev`}
                   </div>
                   <p className="mx-auto mt-6 max-w-xl text-[15px] text-muted">
                     Open source under the MIT licence. An early release (0.3.0) for one
-                    person on one computer; the setup guide says how to open it once the
-                    dev command is running.
+                    person on one computer; the guide shows each step, from install to
+                    your first run.
                   </p>
                 </>
               ) : (

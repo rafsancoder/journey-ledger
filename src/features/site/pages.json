@@ -24,6 +24,14 @@
     "description": "Six stages from describing a journey to exporting a report, how a run can end, and the four parts that all run on one computer."
   },
   {
+    "id": "start",
+    "label": "Get started",
+    "hash": "#/get-started",
+    "path": "/get-started/",
+    "title": "Get started: run JourneyLedger on your computer",
+    "description": "Five steps from the public code to your first passed journey: requirements, install, one start command, your first run and what to do if something is busy."
+  },
+  {
     "id": "security",
     "label": "Security",
     "hash": "#/security",

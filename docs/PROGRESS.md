@@ -1,5 +1,9 @@
 # Progress log
 
+## After Day 33: easier install (2026-12-18)
+
+The visitor question was "where is the working page?". The tool cannot run on a static page (it needs Node, Chromium and a data folder), so the owner chose an easier install over a demo or a hosted app. Checked from a fresh clone of the public repository on spare ports (the owner's stack on the usual ports untouched): clone 8 s, `npm ci` 6 s, Chromium already present on this machine (so the download time is not measured), service, demo site and web app started, the demo seeded, "Run journey" on the first demo journey showed "All 3 steps succeeded." with three screenshots, no page errors. `npm run quickstart` printed the ready message after seeding. A busy port now prints a plain message (tested against the owner's running stack). Not measured: a first Chromium download, macOS.
+
 ## After Day 33: repository made public, site updated (2026-12-18)
 
 **Audit before publishing.** No secrets or keys in files or in all 64 commits; runtime data (data/, backups, reports) never tracked; all 63 documentation screenshots are synthetic; no Actions secrets, webhooks or release assets; history uses the GitHub noreply address. Found and removed: an account-handle fragment in the site build check (my own change) and a Windows user name path in PROGRESS. Both remain readable in two old commits; the owner chose to publish without rewriting history. The owner then made the repository public (checked as a signed-out visitor: page, raw README and API answer; licence MIT).

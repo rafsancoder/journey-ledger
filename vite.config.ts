@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 const apiPort = Number(process.env.JOURNEYLEDGER_PORT ?? 8787);
+const webPort = Number(process.env.JOURNEYLEDGER_WEB_PORT ?? 5173);
 
 // One config for dev server, build and tests. Vitest reads the `test` block.
 export default defineConfig({
@@ -10,7 +11,7 @@ export default defineConfig({
   server: {
     // Bind to loopback only: the dev server must not be exposed on the network.
     host: '127.0.0.1',
-    port: 5173,
+    port: webPort,
     strictPort: true,
     // The service writes screenshots and reports under ./data. Vite must not watch them: on Windows
     // a watched folder cannot be renamed (the report is published by renaming its temp folder:

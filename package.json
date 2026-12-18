@@ -9,7 +9,9 @@
     "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
+    "setup": "npm ci && npm run browser:install",
     "dev": "node scripts/dev.mjs",
+    "quickstart": "node scripts/dev.mjs --seed",
     "dev:web": "vite",
     "server": "node server/main.ts",
     "demo": "node server/demo/main.ts",
