@@ -1,5 +1,13 @@
 # Progress log
 
+## Day 28: 2026-12-18
+
+**Intended milestone.** Public site 5 of 5: final read-through, rebuild, owner upload, live check, owner decides.
+
+**Done by me.** Read every visible line of the built page and its link-preview tags: claims match the product (no feature overstated, "not scanned" never "zero", source stated as not public, no contact detail, no repository or author name). One change: the public closing heading. Rebuilt `dist-site` with the Netlify address; its self-check passes.
+
+**Left to the owner.** (1) Upload the rebuilt `dist-site` folder. (2) Check the live address on a phone. (3) Decide on "Make public" in Netlify; I never change visibility. The link preview on real messaging apps remains untested until it is public.
+
 ## Day 27: 2026-12-18
 
 **Intended milestone.** Public site 4 of 5: phone, tablet, keyboard, contrast, reduced motion, weight.
