@@ -7,6 +7,7 @@ Format: newest first. Dates are real calendar dates (UTC).
 ### Added
 
 - `npm run build:site` builds `dist-site/`, a public copy of the welcome page and demo video only (no app, no repository links), and checks its own output for leaks. See [docs/PUBLIC_SITE.md](docs/PUBLIC_SITE.md). Nothing is deployed by the repository.
+- Day 32: each public page has its own folder address (`/product/`, `/faq/`, ...) written by `npm run build:site` as its own HTML file with its own title, description and link-preview tags; a shared page link opens that page. Pages ease in (none with reduced motion). Page list moved to `src/features/site/pages.json`, read by the app and the build.
 - Day 31: public site pages FAQ (eleven plain answers from the README), About (product-only facts and principles) and Contact (one public email address chosen by the owner, no form). The site build allows exactly that address and refuses any other mail address.
 - Day 30: public site pages "How it works" (six stages with real screenshots, how a run can end, the four parts) and "Security" (what the design protects and, as plainly, what it does not), both written from the README and decisions D-010 to D-015.
 - Day 29: the public site is now multi-page (hash routes): shared header, mobile menu and footer, and a Product page written from the real feature list with a limit stated next to every capability, the three step types, the CLI and portable journeys, and a "What it does not do" list. "Watch the demo" opens the home page at the video.

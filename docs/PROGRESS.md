@@ -1,5 +1,22 @@
 # Progress log
 
+## Day 32: 2026-12-18
+
+**Intended milestone.** Company site 4 of 5: per-page previews, polish, full re-audit.
+
+**Done.** (1) `pages.json` is the single list of pages (title, description, hash, folder path), used by the app and by `scripts/build-site.mjs`. (2) The build writes `index.html` for home and `<folder>/index.html` for the other six pages, each with its own title, description, canonical and Open Graph tags; its self-check fails if a page file lacks its own title or preview title. (3) The router opens a page from its folder address when there is no hash (a hash wins, so in-site links work from any folder). (4) A short fade-in on each page, off for reduced motion. (5) The wording of the 404 page now says "site".
+
+**Re-audit of the built site** (Chromium, served with folder addresses like Netlify does), all seven pages:
+
+- Layout: no sideways scroll and exactly one h1 at 320, 390, 768, 1024, 1440 and 1920 px; no console errors or failed requests.
+- axe-core (WCAG 2.x A/AA, best practice): no violations except the known skip-link "region" notice. Contrast hits appeared only when sampled while the new fade-in was still running (opacity was below 1) and disappeared once settled: after 1.5 s none; this is a measurement caveat, not a fix. Colour contrast stays "needs review" in axe because of the translucent header (my earlier own measure covers it).
+- Keyboard: every tab stop on every page has a visible focus style.
+- Reduced motion: no running animations on any page.
+- Weight, first load per page: 329 to 419 KB (the video is not requested until played).
+- Folder addresses show the right page, title and preview title; a hash link from `/product/` goes to the FAQ and Back returns to the product page.
+
+**Not measured.** Real link previews on messaging apps (the site is private, so crawlers cannot fetch it), load time on a real network, screen readers, real phones. The video-poster contrast against the animated 3D hero is still unmeasured. Imagery: kept to the four real captures; no new images.
+
 ## Day 31: 2026-12-18
 
 **Intended milestone.** Company site 3 of 5: FAQ, About, Contact.

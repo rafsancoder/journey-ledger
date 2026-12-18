@@ -1,0 +1,58 @@
+[
+  {
+    "id": "home",
+    "label": "Home",
+    "hash": "#/",
+    "path": "/",
+    "title": "JourneyLedger: turn every user journey into evidence",
+    "description": "JourneyLedger runs short browser journeys against a local website and keeps the result, screenshots, visual comparison and accessibility scan as separate, reviewable evidence."
+  },
+  {
+    "id": "product",
+    "label": "Product",
+    "hash": "#/product",
+    "path": "/product/",
+    "title": "Product: what JourneyLedger does and where it stops",
+    "description": "Projects, journeys, runs in a real browser, screenshot evidence, visual baselines, an accessibility scan and offline reports, each with its limit stated."
+  },
+  {
+    "id": "how",
+    "label": "How it works",
+    "hash": "#/how-it-works",
+    "path": "/how-it-works/",
+    "title": "How it works: from a few steps to reviewable evidence",
+    "description": "Six stages from describing a journey to exporting a report, how a run can end, and the four parts that all run on one computer."
+  },
+  {
+    "id": "security",
+    "label": "Security",
+    "hash": "#/security",
+    "path": "/security/",
+    "title": "Security and privacy: what stays on your computer",
+    "description": "What the local-first design protects, and, as plainly, what it does not: approved addresses, no credentials, no uploads, not a sandbox for hostile sites."
+  },
+  {
+    "id": "faq",
+    "label": "FAQ",
+    "hash": "#/faq",
+    "path": "/faq/",
+    "title": "FAQ: plain answers about JourneyLedger",
+    "description": "Short answers about uploads, requirements, supported browsers, logins, accessibility scans, visual differences, scripting and team use."
+  },
+  {
+    "id": "about",
+    "label": "About",
+    "hash": "#/about",
+    "path": "/about/",
+    "title": "About JourneyLedger: evidence, not a verdict",
+    "description": "What JourneyLedger is, its current version and the principles behind it: evidence kept apart, limits stated, local-first, and you decide."
+  },
+  {
+    "id": "contact",
+    "label": "Contact",
+    "hash": "#/contact",
+    "path": "/contact/",
+    "title": "Contact: questions about JourneyLedger",
+    "description": "How to reach the JourneyLedger project by email. This website has no form and collects nothing."
+  }
+]
