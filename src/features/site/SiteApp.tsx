@@ -3,6 +3,7 @@ import { LandingPage } from '../landing/LandingPage';
 import { AboutPage } from './AboutPage';
 import { ContactPage } from './ContactPage';
 import { FaqPage } from './FaqPage';
+import { GetStartedPage } from './GetStartedPage';
 import { HowItWorksPage } from './HowItWorksPage';
 import { ProductPage } from './ProductPage';
 import { SecurityPage } from './SecurityPage';
@@ -34,6 +35,8 @@ export function SiteApp() {
         <ProductPage />
       ) : page.id === 'how' ? (
         <HowItWorksPage />
+      ) : page.id === 'start' ? (
+        <GetStartedPage />
       ) : page.id === 'security' ? (
         <SecurityPage />
       ) : page.id === 'faq' ? (

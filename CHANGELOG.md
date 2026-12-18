@@ -7,6 +7,7 @@ Format: newest first. Dates are real calendar dates (UTC).
 ### Added
 
 - `npm run build:site` builds `dist-site/`, a public copy of the welcome page and demo video only (no app, no repository links), and checks its own output for leaks. See [docs/PUBLIC_SITE.md](docs/PUBLIC_SITE.md). Nothing is deployed by the repository.
+- Easier install: `npm run setup` (install packages and Chromium) and `npm run quickstart` (start everything and add the demo project with its four journeys). `npm run dev` and `quickstart` now say which port is busy, and the web port can be set with `JOURNEYLEDGER_WEB_PORT`. New "Get started" page on the public site, README quick start. Run from a fresh clone of the public repository.
 - The repository is now public (MIT). The public site says so: setup commands, "View the code" and setup-guide links, a "Source code" footer link, an updated FAQ answer, an About fact and a Security limit (no independent review). The site build allows exactly the one repository address.
 - Day 33: final read-through of all seven public pages (two wording fixes), final checklist in docs/PUBLIC_SITE.md. Ready for the owner to upload and publish.
 - Day 32: each public page has its own folder address (`/product/`, `/faq/`, ...) written by `npm run build:site` as its own HTML file with its own title, description and link-preview tags; a shared page link opens that page. Pages ease in (none with reduced motion). Page list moved to `src/features/site/pages.json`, read by the app and the build.

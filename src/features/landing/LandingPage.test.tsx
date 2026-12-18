@@ -91,6 +91,7 @@ describe('public site copy', () => {
       hrefs.every(
         (h) =>
           h === '#/welcome' ||
+          h === '#/get-started' ||
           h.startsWith('/media/gallery/') ||
           h === LINKS.repository ||
           h === LINKS.docs,
@@ -98,6 +99,7 @@ describe('public site copy', () => {
     ).toBe(true);
     expect(hrefs).toContain(LINKS.repository);
     expect(screen.getByText(/git clone/)).toBeTruthy();
+    expect(screen.getByText(/npm run quickstart/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Play the demo video/ })).toBeTruthy();
   });
 });

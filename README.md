@@ -102,11 +102,25 @@ How the runner treats them:
 
 ## Getting started
 
+**Quick start** (clone, install once, start with the demo included):
+
+```powershell
+git clone https://github.com/rafsancoder/journey-ledger.git
+cd journey-ledger
+npm run setup        # npm ci + downloads Chromium (about 1 GB on disk), once
+npm run quickstart   # starts everything, adds the demo project and four example journeys, prints the address to open
+```
+
+The same steps one by one, without the demo examples:
+
 ```powershell
 npm ci                    # installs exactly what package-lock.json says (use npm install only to change dependencies)
 npm run browser:install   # one-time: downloads Chromium for Playwright (about 1 GB on disk)
 npm run dev               # starts the service, the demo website AND the web app
 ```
+
+If a port is already in use, `npm run dev` and `npm run quickstart` say which one and what to do (an earlier
+start still open is the usual cause). The web app's port can be changed with `JOURNEYLEDGER_WEB_PORT`.
 
 Then open <http://127.0.0.1:5173>. All three processes bind to loopback (`127.0.0.1`) only.
 Press Ctrl+C once to stop them all. If you skip the browser install, a run ends as an
@@ -115,6 +129,8 @@ Press Ctrl+C once to stop them all. If you skip the browser install, a run ends 
 
 | Command                   | What it does                                                            |
 | ------------------------- | ----------------------------------------------------------------------- |
+| `npm run setup`           | `npm ci` and the one-time Chromium download                             |
+| `npm run quickstart`      | `npm run dev` plus the demo project and its four journeys               |
 | `npm run dev`             | Service (127.0.0.1:8787) + demo site (127.0.0.1:4180) + web app (:5173) |
 | `npm run server`          | Only the local service                                                  |
 | `npm run demo`            | Only the demo website                                                   |
