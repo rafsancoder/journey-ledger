@@ -6,6 +6,8 @@
 
 **Done by me.** Read every visible line of the six inner pages (home was read on Day 28) against the README. Two fixes: About said "every page" states its limits (Contact does not), now it names Product, Security and FAQ; the About fact "Made by: An independent project" is now "Origin". Everything else matches the product: limits stated next to claims, no price, customer, review or team, one contact address chosen by the owner, no forms or analytics. Rebuilt `dist-site` with the Netlify address; its self-check passes (every page file has its own title and preview title; only the approved email appears). Final checklist in docs/PUBLIC_SITE.md.
 
+**CI note.** The first CI run of this commit failed in an unrelated test, `src/features/visual/visual.test.tsx` ("says Functional checks passed ... opens the comparison viewer"): it waits on a real pixel comparison with the default 1 s wait, which a loaded CI machine exceeded (6 of 6 local repeats passed). That wait is now 15 s (test limit 30 s). No product code changed; this commit only touched docs and one About text.
+
 **Left to the owner.** Upload `dist-site`, check it live on a phone and a computer, decide on "Make public". I do not change visibility. Link previews can be checked on real apps only after it is public.
 
 **Known mismatch.** The demo video's last line says "Open the app, or follow the setup guide"; the public site has neither. Re-recording the outro would fix it (not done: it changes the video the owner already uploaded).
