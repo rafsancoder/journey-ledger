@@ -55,3 +55,7 @@ The site is seven pages; `npm run build:site -- --url https://<your-site>.netlif
 The contact address is one line in `src/features/site/contact.ts`; change it, rebuild and upload to replace it.
 
 The repository became public on 2026-12-18. The demo video's closing line ("Open the app, or follow the setup guide") now matches the site, which links to the code and the setup guide (the video still says "open the app", which the site cannot do).
+
+## Search engines
+
+The build writes `robots.txt` (allow all, points to the sitemap) and `sitemap.xml` (every page; only when built with `--url`). To appear in Google the owner adds the site in Google Search Console, verifies it, submits the sitemap and requests indexing of the home page; that needs their Google sign-in, and indexing takes days to weeks with no promise of rank. A custom domain would help ranking and is not done.

@@ -54,6 +54,7 @@ const baseHtml = readFileSync(path.join(OUT, 'index.html'), 'utf8');
 for (const page of PAGES) {
   const address = SITE_URL ? `${SITE_URL}${page.path}` : '';
   const tags = [
+    '<meta name="robots" content="index, follow" />',
     '<meta property="og:type" content="website" />',
     `<meta property="og:title" content="${esc(page.title)}" />`,
     `<meta property="og:description" content="${esc(page.description)}" />`,
@@ -85,6 +86,31 @@ for (const page of PAGES) {
   }
 }
 const indexPath = path.join(OUT, 'index.html');
+
+// Search engines: a robots.txt that allows everything and (with an address) a sitemap of every page.
+// Both are public pages with nothing private in them. Without --url the sitemap would need
+// invented addresses, so it is left out.
+writeFileSync(
+  path.join(OUT, 'robots.txt'),
+  [
+    'User-agent: *',
+    'Allow: /',
+    ...(SITE_URL ? [`Sitemap: ${SITE_URL}/sitemap.xml`] : []),
+    '',
+  ].join('\n'),
+);
+if (SITE_URL) {
+  writeFileSync(
+    path.join(OUT, 'sitemap.xml'),
+    [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...PAGES.map((page) => `  <url><loc>${SITE_URL}${page.path}</loc></url>`),
+      '</urlset>',
+      '',
+    ].join('\n'),
+  );
+}
 
 // A plain page for addresses that do not exist (Netlify and Cloudflare serve /404.html on its own).
 writeFileSync(
@@ -128,6 +154,8 @@ const problems = [];
 for (const required of [
   'index.html',
   '404.html',
+  'robots.txt',
+  ...(SITE_URL ? ['sitemap.xml'] : []),
   'favicon.svg',
   'media/journeyledger-demo.webm',
   'media/journeyledger-demo-poster.jpg',
