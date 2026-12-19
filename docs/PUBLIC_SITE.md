@@ -59,3 +59,5 @@ The repository became public on 2026-12-18. The demo video's closing line ("Open
 ## Search engines
 
 The build writes `robots.txt` (allow all, points to the sitemap) and `sitemap.xml` (every page; only when built with `--url`). To appear in Google the owner adds the site in Google Search Console, verifies it, submits the sitemap and requests indexing of the home page; that needs their Google sign-in, and indexing takes days to weeks with no promise of rank. A custom domain would help ranking and is not done.
+
+The file `public/googlee912f1fda5643e97.html` is Google Search Console's ownership proof for the Netlify address. It is public by design and must stay on the site for the verification to hold.
