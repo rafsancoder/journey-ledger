@@ -3,3 +3,6 @@ dist-site
 coverage
 node_modules
 package-lock.json
+
+# Google Search Console ownership file: must stay byte-for-byte as Google gives it
+public/googlee912f1fda5643e97.html
