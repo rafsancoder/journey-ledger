@@ -36,6 +36,8 @@ export const REPO_URL = 'https://github.com/rafsancoder/journey-ledger';
 export const LINKS = {
   repository: REPO_URL,
   docs: `${REPO_URL}#readme`,
+  /** GitHub builds this archive of the current code; no sign-in is needed to download it. */
+  zip: `${REPO_URL}/archive/refs/heads/main.zip`,
 } as const;
 
 /**

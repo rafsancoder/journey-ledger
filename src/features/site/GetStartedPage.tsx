@@ -7,7 +7,7 @@ import { H2, PageHero } from './parts';
 const STEPS: readonly { title: string; text: string; code?: string }[] = [
   {
     title: 'Get the code',
-    text: 'Needs Git. The code is public and free to use (MIT licence).',
+    text: 'The code is public and free to use (MIT licence). With Git, use these commands. Without Git, press Download (ZIP) at the top of this page, unpack the folder and open a terminal inside it.',
     code: `git clone ${LINKS.repository}.git\ncd journey-ledger`,
   },
   {
@@ -57,22 +57,26 @@ export function GetStartedPage() {
         title="From the code to your first passed journey."
         actions={
           <>
+            <a href={LINKS.zip} rel="noopener" className={pillDark}>
+              Download (ZIP)
+            </a>
             <a
               href={LINKS.repository}
               target="_blank"
               rel="noopener"
-              className={pillDark}
+              className={pillLight}
             >
               View the code
             </a>
             <a href={DEMO_HASH} className={pillLight}>
-              Watch the demo first
+              Watch the demo
             </a>
           </>
         }
       >
-        JourneyLedger runs on your own computer, so there is nothing to sign up for. About
-        ten minutes the first time, most of it the browser download.
+        JourneyLedger runs on your own computer, so there is nothing to sign up for. You
+        also need Node.js. About ten minutes the first time, most of it the browser
+        download.
       </PageHero>
 
       <section

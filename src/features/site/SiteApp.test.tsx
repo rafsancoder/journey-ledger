@@ -72,7 +72,8 @@ describe('SiteApp', () => {
           href.startsWith('/media/gallery/') ||
           href === `mailto:${CONTACT_EMAIL}` ||
           href === LINKS.repository ||
-          href === LINKS.docs,
+          href === LINKS.docs ||
+          href === LINKS.zip,
         href,
       ).toBe(true);
     }
@@ -94,7 +95,8 @@ describe('every page', () => {
             href.startsWith('/media/gallery/') ||
             href === `mailto:${CONTACT_EMAIL}` ||
             href === LINKS.repository ||
-            href === LINKS.docs,
+            href === LINKS.docs ||
+            href === LINKS.zip,
           href,
         ).toBe(true);
       }

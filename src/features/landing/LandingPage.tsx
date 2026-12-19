@@ -436,16 +436,16 @@ export function LandingPage({ chrome = true }: { chrome?: boolean } = {}) {
                 clear report.
               </p>
               <div className="lp-reveal mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                {publicSite ? null : (
+                {publicSite ? (
+                  <a href={LINKS.zip} rel="noopener" className={pillDark}>
+                    Download (ZIP)
+                  </a>
+                ) : (
                   <a href="#/" className={pillDark}>
                     Open app
                   </a>
                 )}
-                <a
-                  href="#/welcome"
-                  onClick={watch}
-                  className={publicSite ? pillDark : pillLight}
-                >
+                <a href="#/welcome" onClick={watch} className={pillLight}>
                   <svg
                     viewBox="0 0 24 24"
                     className="size-4"
@@ -459,13 +459,13 @@ export function LandingPage({ chrome = true }: { chrome?: boolean } = {}) {
               </div>
 
               <p className="lp-reveal mt-6 text-sm text-muted">
-                Needs Node.js and Chromium on your own computer.{' '}
+                Free and open source. Needs Node.js and Chromium on your own computer.{' '}
                 <a
                   href="#/welcome"
                   onClick={go('start')}
                   className="font-medium text-accent underline"
                 >
-                  {publicSite ? 'How to try it' : 'See the setup commands'}
+                  {publicSite ? 'How to use it, step by step' : 'See the setup commands'}
                 </a>
               </p>
             </div>

@@ -94,7 +94,8 @@ describe('public site copy', () => {
           h === '#/get-started' ||
           h.startsWith('/media/gallery/') ||
           h === LINKS.repository ||
-          h === LINKS.docs,
+          h === LINKS.docs ||
+          h === LINKS.zip,
       ),
     ).toBe(true);
     expect(hrefs).toContain(LINKS.repository);
